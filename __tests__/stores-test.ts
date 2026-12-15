@@ -1,0 +1,253 @@
+import { cardFromReflection, cardText } from '@/features/reflect/card';
+import { buildDemoClarity } from '@/features/reflect/engine/demo-engine';
+import { startersFor } from '@/features/reflect/flow';
+import { answersOf, useSessionStore } from '@/features/reflect/session-store';
+import { STARTERS } from '@/features/reflect/taxonomy';
+import { buildReflection } from '@/features/reflections/build';
+import {
+  dueRevisits,
+  migrateV1,
+  migrateV2,
+  progressOf,
+  useReflectionsStore,
+} from '@/features/reflections/store';
+import type { Reflection } from '@/features/reflections/types';
+
+const TEXT =
+  'My friends made plans for the weekend without me. I saw it on Instagram. They always do this.';
+
+function startSession() {
+  const store = useSessionStore.getState();
+  store.start(TEXT);
+  store.setFollowUps([{ text: 'Who is this with?', why: 'So it fits' }]);
+  store.setClarity(buildDemoClarity({ text: TEXT, answers: [] }));
+}
+
+const card = (id: string, changes: Partial<Reflection> = {}): Reflection => ({
+  id,
+  savedAt: '2026-12-10T10:00:00.000Z',
+  topic: 'friendship',
+  title: 'Left out of plans',
+  summary: 'Plans were made without me.',
+  feelings: ['left-out'],
+  needs: ['belonging'],
+  lines: [],
+  unknowns: [],
+  perspectives: [],
+  honestQuestion: '',
+  concern: null,
+  nextStep: { kind: 'ask', note: 'Ask Maya' },
+  words: { text: 'They went bowling without me.', answers: [] },
+  reminder: null,
+  revisits: [],
+  resolved: false,
+  ...changes,
+});
+
+beforeEach(() => {
+  useSessionStore.getState().reset();
+  useReflectionsStore.setState({ reflections: [] });
+});
+
+describe('the session in memory', () => {
+  test('starts the editable lines as copies of the AI’s reading, facts first', () => {
+    startSession();
+    const { lines, feelings, nextStep } = useSessionStore.getState();
+    expect(lines.map((line) => [line.side, line.text])).toEqual([
+      ['known', 'My friends made plans for the weekend without me'],
+      ['known', 'I saw it on Instagram'],
+      ['assumed', 'They always do this'],
+    ]);
+    expect(feelings).toEqual(['left-out', 'hurt']);
+    // The app never chooses the next step.
+    expect(nextStep).toBeNull();
+  });
+
+  test('a line the person calls a fact loses its thinking habit', () => {
+    startSession();
+    const assumed = useSessionStore.getState().lines.find((line) => line.side === 'assumed');
+    expect(assumed?.trap?.id).toBe('always-never');
+    useSessionStore.getState().updateLine(assumed!.id, { side: 'known' });
+    const moved = useSessionStore.getState().lines.find((line) => line.id === assumed!.id);
+    expect(moved).toMatchObject({ side: 'known', trap: null });
+  });
+
+  test('rewording the situation clears the questions and reading, but not the free-session count', () => {
+    startSession();
+    useSessionStore.getState().markCounted();
+    useSessionStore.getState().setText(`${TEXT} Again.`);
+    const state = useSessionStore.getState();
+    expect(state.followUps).toBeNull();
+    expect(state.clarity).toBeNull();
+    expect(state.counted).toBe(true);
+  });
+
+  test('skipped questions drop out of the answers', () => {
+    startSession();
+    const [question] = useSessionStore.getState().followUps ?? [];
+    expect(answersOf(useSessionStore.getState())).toEqual([]);
+    useSessionStore.getState().answer(question.id, '  My two closest friends  ');
+    expect(answersOf(useSessionStore.getState())).toEqual([
+      { question: 'Who is this with?', answer: 'My two closest friends' },
+    ]);
+  });
+
+  test('a saved card keeps the person’s words and puts their chosen perspective first', () => {
+    startSession();
+    useSessionStore.getState().choosePerspective(2);
+    useSessionStore.getState().setNextStep({ kind: 'ask', note: 'Ask Maya about it' });
+    const reflection = buildReflection(useSessionStore.getState(), new Date(2026, 11, 14));
+    expect(reflection?.perspectives[0]).toMatch(/shifted in the friendship/);
+    expect(reflection?.perspectives).toHaveLength(3);
+    expect(reflection?.words.text).toBe(TEXT);
+    expect(reflection?.nextStep).toEqual({ kind: 'ask', note: 'Ask Maya about it' });
+    expect(reflection?.reminder).toBeNull();
+  });
+
+  test('reset forgets everything', () => {
+    startSession();
+    useSessionStore.getState().reset();
+    expect(useSessionStore.getState()).toMatchObject({ text: '', clarity: null, lines: [] });
+  });
+});
+
+describe('saved cards', () => {
+  test('cards from before the Clarity Session keep their content', () => {
+    const migrated = migrateV2({
+      id: 'old',
+      savedAt: '2026-12-01T10:00:00.000Z',
+      topic: 'dating',
+      title: 'Left on read',
+      happened: 'She read it on Sunday',
+      feelings: ['anxious', 'numb'],
+      lines: [{ id: 'k', side: 'known', text: 'It shows as seen', trap: null }],
+      unknowns: ['Her day'],
+      possibilities: ['She was busy.'],
+      honestQuestion: 'Do you know?',
+      concern: null,
+      nextStep: { kind: 'wait', note: 'Give it a day' },
+      checkIn: {
+        dueAt: '2026-12-03T10:00:00.000Z',
+        notificationId: null,
+        answeredAt: '2026-12-03T12:00:00.000Z',
+        outcome: 'went-well',
+        note: 'Asked her. All good.',
+      },
+      messages: [
+        { role: 'user', text: 'She left me on read' },
+        { role: 'guide', text: 'What happened?' },
+        { role: 'user', text: 'Since Sunday' },
+      ],
+    });
+    expect(migrated).toMatchObject({
+      summary: 'She read it on Sunday',
+      feelings: ['anxious'],
+      perspectives: ['She was busy.'],
+      words: { text: 'She left me on read\n\nSince Sunday', answers: [] },
+      reminder: null,
+      resolved: false,
+    });
+    expect(migrated.revisits).toEqual([
+      {
+        at: '2026-12-03T12:00:00.000Z',
+        stepTaken: 'yes',
+        happened: 'Asked her. All good.',
+        seeNow: '',
+      },
+    ]);
+  });
+
+  test('a check-in that hadn’t happened yet becomes a reminder', () => {
+    const migrated = migrateV2(
+      migrateV1({
+        id: 'v1',
+        savedAt: '2026-12-01T10:00:00.000Z',
+        unpack: { title: 'Goa trip', happened: ['A trip happened without me'] },
+      }),
+    );
+    expect(migrated).toMatchObject({ title: 'Goa trip', summary: 'A trip happened without me' });
+    expect(migrated.lines[0]).toMatchObject({ side: 'known', text: 'A trip happened without me' });
+
+    const pending = migrateV2({
+      id: 'p',
+      savedAt: '2026-12-01T10:00:00.000Z',
+      checkIn: {
+        dueAt: '2026-12-03T10:00:00.000Z',
+        notificationId: 'n1',
+        answeredAt: null,
+        outcome: null,
+        note: '',
+      },
+    });
+    expect(pending.reminder).toEqual({ at: '2026-12-03T10:00:00.000Z', notificationId: 'n1' });
+  });
+
+  test('a revisit is due once its day comes, and answering it settles the reminder', () => {
+    const now = new Date('2026-12-14T12:00:00.000Z');
+    const reminder = { at: '2026-12-14T10:00:00.000Z', notificationId: 'n1' };
+    useReflectionsStore.setState({
+      reflections: [
+        card('due', { reminder }),
+        card('later', { reminder: { at: '2026-12-20T10:00:00.000Z', notificationId: null } }),
+        card('settled', { reminder, resolved: true }),
+      ],
+    });
+    expect(dueRevisits(useReflectionsStore.getState().reflections, now).map((r) => r.id)).toEqual([
+      'due',
+    ]);
+
+    useReflectionsStore
+      .getState()
+      .addRevisit(
+        'due',
+        { at: now.toISOString(), stepTaken: 'yes', happened: 'We talked', seeNow: '' },
+        true,
+      );
+    const answered = useReflectionsStore.getState().reflections[0];
+    expect(answered).toMatchObject({ reminder: null, resolved: true });
+    expect(dueRevisits(useReflectionsStore.getState().reflections, now)).toEqual([]);
+  });
+
+  test('progress is plain counts, never a score', () => {
+    const took = { at: 'x', stepTaken: 'yes' as const, happened: '', seeNow: '' };
+    expect(
+      progressOf([
+        card('a', { revisits: [took], resolved: true }),
+        card('b', { nextStep: { kind: 'boundary', note: '' }, revisits: [took] }),
+        card('c', { nextStep: { kind: 'wait', note: '' }, revisits: [took] }),
+        card('d'),
+      ]),
+    ).toEqual({ saved: 4, revisited: 3, conversations: 1, boundaries: 1, resolved: 1 });
+  });
+
+  test('a card can be shared as plain text', () => {
+    const text = cardText(
+      cardFromReflection(
+        card('a', {
+          lines: [{ id: 'k', side: 'known', text: 'They went bowling', trap: null }],
+          perspectives: ['It came together fast.'],
+        }),
+      ),
+    );
+    expect(text).toBe(
+      [
+        'Left out of plans',
+        'What happened\nPlans were made without me.',
+        'What I feel\nLeft out',
+        'What I know\n• They went bowling',
+        'Another perspective\nIt came together fast.',
+        'What matters to me\nFeeling included',
+        'My next step\nAsk: Ask Maya',
+      ].join('\n\n'),
+    );
+  });
+});
+
+describe('starter prompts', () => {
+  test('the ones closest to what the person asked for come first', () => {
+    const order = startersFor(['friendship']);
+    expect(order).toHaveLength(3);
+    expect(STARTERS[order[0]].interests).toContain('friendship');
+    expect(startersFor([])).toEqual([0, 1, 2]);
+  });
+});

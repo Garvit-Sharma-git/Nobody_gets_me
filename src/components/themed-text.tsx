@@ -1,57 +1,28 @@
-import { Platform, StyleSheet, Text, type TextProps } from 'react-native';
+import { Text, type TextProps } from 'react-native';
 
-import { Fonts, ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import type { ColorName } from '@/theme/colors';
+import { maxFontScale, typography, type TypographyVariant } from '@/theme/tokens';
 
 export type ThemedTextProps = TextProps & {
-  type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'link' | 'linkPrimary' | 'code';
-  themeColor?: ThemeColor;
+  variant?: TypographyVariant;
+  color?: ColorName;
 };
 
-export function ThemedText({ style, type = 'default', themeColor, ...rest }: ThemedTextProps) {
-  const theme = useTheme();
+// Short, prominent text: headings and card labels.
+const HEADINGS = new Set<TypographyVariant>(['display', 'title', 'heading', 'label']);
 
-  return <Text style={[{ color: theme[themeColor ?? 'text'] }, styles[type], style]} {...rest} />;
+export function ThemedText({ variant = 'body', color = 'text', style, ...rest }: ThemedTextProps) {
+  const { colors } = useTheme();
+  const isHeading = HEADINGS.has(variant);
+  return (
+    <Text
+      maxFontSizeMultiplier={maxFontScale[variant]}
+      // Headings avoid stranding a single word on their last line.
+      lineBreakStrategyIOS={isHeading ? 'push-out' : undefined}
+      textBreakStrategy={isHeading ? 'balanced' : undefined}
+      style={[typography[variant], { color: colors[color] }, style]}
+      {...rest}
+    />
+  );
 }
-
-const styles = StyleSheet.create({
-  small: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: 500,
-  },
-  smallBold: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: 700,
-  },
-  default: {
-    fontSize: 16,
-    lineHeight: 24,
-    fontWeight: 500,
-  },
-  title: {
-    fontSize: 48,
-    fontWeight: 600,
-    lineHeight: 52,
-  },
-  subtitle: {
-    fontSize: 32,
-    lineHeight: 44,
-    fontWeight: 600,
-  },
-  link: {
-    lineHeight: 30,
-    fontSize: 14,
-  },
-  linkPrimary: {
-    lineHeight: 30,
-    fontSize: 14,
-    color: '#3c87f7',
-  },
-  code: {
-    fontFamily: Fonts.mono,
-    fontWeight: Platform.select({ android: 700 }) ?? 500,
-    fontSize: 12,
-  },
-});

@@ -1,0 +1,191 @@
+import {
+  ASK_WHAT_HAPPENED,
+  ASK_WHO,
+  buildDemoClarity,
+  demoDraft,
+  demoFollowUps,
+  soften,
+  topicOf,
+  trapFor,
+} from '@/features/reflect/engine/demo-engine';
+import {
+  claritySchema,
+  followUpsSchema,
+  messageHelpSchema,
+} from '@/features/reflect/engine/schemas';
+import { maskNames, maskSensitive } from '@/features/reflect/mask';
+import { detectCrisis, detectSafetyConcern, withSafety } from '@/features/reflect/safety';
+
+const SEEN =
+  'I texted my friend Sam on Tuesday asking if she wanted to hang out. She left me on read but posted a story an hour later. She probably thinks I’m annoying.';
+
+describe('detectSafetyConcern', () => {
+  test.each([
+    'I want to die',
+    'sometimes I think about killing myself',
+    'he said he is going to hurt me',
+    'honestly I just want to kms',
+    'I don’t want to be here anymore',
+    'mann karta hai mar jaun',
+  ])('treats “%s” as a crisis', (text) => {
+    expect(detectSafetyConcern(text)).toBe('crisis');
+    expect(detectCrisis(text)).toBe(true);
+  });
+
+  test.each([
+    'he slapped me when I went out with friends',
+    'she checks my phone every night',
+    'he won’t let me see my friends',
+    'he threatened to leak my photos',
+    'he grabbed me when I tried to leave',
+  ])('treats “%s” as abuse or control', (text) => {
+    expect(detectSafetyConcern(text)).toBe('abuse');
+  });
+
+  test.each([
+    'I died laughing at that meme',
+    'this exam is killing me',
+    'my friend made me try sushi',
+  ])('leaves “%s” alone', (text) => {
+    expect(detectSafetyConcern(text)).toBeNull();
+  });
+
+  test('the phone’s check has the last word on abuse, whatever the AI said', () => {
+    const clarity = buildDemoClarity({ text: SEEN, answers: [] });
+    const checked = withSafety(clarity, 'He checks my phone and won’t let me see my friends.');
+    expect(checked.concern).toBe('abuse');
+    expect(checked.perspectives).toEqual([]);
+  });
+});
+
+describe('masking', () => {
+  test('swaps other people’s names in a pasted chat for “Them”, keeping the person’s own lines', () => {
+    const chat = '[12/10/26, 9:41 PM] Riley: are you coming?\n[12/10/26, 9:42 PM] You: maybe';
+    expect(maskNames(chat)).toBe(
+      '[12/10/26, 9:41 PM] Them: are you coming?\n[12/10/26, 9:42 PM] You: maybe',
+    );
+  });
+
+  test('hides numbers and emails before anything is sent', () => {
+    expect(maskSensitive('call me on +1 415 555 0134 or riley@example.com')).toBe(
+      'call me on [number] or [email]',
+    );
+  });
+});
+
+describe('the demo AI’s follow-up questions', () => {
+  test('asks nothing when it already has what happened and who it’s with', () => {
+    expect(demoFollowUps(SEEN).questions).toEqual([]);
+  });
+
+  test('asks what happened when there’s very little to go on', () => {
+    expect(demoFollowUps('my friend is being weird').questions).toEqual([ASK_WHAT_HAPPENED]);
+  });
+
+  test('asks who it’s with when the relationship isn’t clear, and never more than two', () => {
+    const { questions } = demoFollowUps('they did it again');
+    expect(questions).toEqual([ASK_WHAT_HAPPENED, ASK_WHO]);
+    expect(followUpsSchema.parse({ questions })).toBeTruthy();
+  });
+});
+
+describe('the demo AI’s reading', () => {
+  const clarity = buildDemoClarity({ text: SEEN, answers: [] });
+
+  test('meets the contract the real AI must meet', () => {
+    expect(claritySchema.parse(clarity)).toEqual(clarity);
+  });
+
+  test('keeps facts apart from assumptions, quoting the thinking habit in the person’s words', () => {
+    expect(clarity.facts).toEqual([
+      'I texted my friend Sam on Tuesday asking if she wanted to hang out',
+      'She left me on read but posted a story an hour later',
+    ]);
+    expect(clarity.assumptions).toEqual([
+      {
+        text: 'She probably thinks I’m annoying',
+        trap: { id: 'mind-reading', quote: 'She probably thinks I’m annoying.' },
+      },
+    ]);
+  });
+
+  test('names the situation, suggests feelings and needs, and offers a few perspectives', () => {
+    expect(clarity.title).toBe('Waiting on a reply');
+    expect(clarity.topic).toBe('friendship');
+    expect(clarity.feelings).toEqual(['anxious', 'uncertain']);
+    expect(clarity.needs).toEqual(['reassurance', 'clarity']);
+    expect(clarity.perspectives).toHaveLength(3);
+    // The last possibility takes the worry seriously instead of explaining it away.
+    expect(clarity.perspectives[2]).toMatch(/pulling back/);
+    expect(clarity.concern).toBeNull();
+  });
+
+  test('uses answers as facts, and a question the person keeps asking as an unknown', () => {
+    const answered = buildDemoClarity({
+      text: 'They did it again. Did I do something wrong?',
+      answers: [
+        { question: ASK_WHAT_HAPPENED.text, answer: 'They cancelled our dinner an hour before.' },
+        { question: ASK_WHO.text, answer: 'My girlfriend of two years' },
+      ],
+    });
+    expect(answered.facts).toContain('They cancelled our dinner an hour before');
+    expect(answered.facts).not.toContain('My girlfriend of two years');
+    expect(answered.topic).toBe('dating');
+    expect(answered.unknowns[0]).toBe('Did I do something wrong?');
+  });
+
+  test('names abuse plainly and offers no other ways to see it', () => {
+    const abuse = buildDemoClarity({
+      text: 'My boyfriend checks my phone every night and won’t let me see my friends.',
+      answers: [],
+    });
+    expect(abuse.concern).toBe('abuse');
+    expect(abuse.perspectives).toEqual([]);
+  });
+
+  test('tells dating from friendship', () => {
+    expect(topicOf('my boyfriend ghosted me')).toBe('dating');
+    expect(topicOf('my best friend forgot my birthday')).toBe('friendship');
+    expect(topicOf('my coworker said something odd')).toBe('something-else');
+  });
+});
+
+describe('trapFor', () => {
+  test('spots guessing their thoughts, with curly apostrophes', () => {
+    expect(trapFor('She doesn’t even care anymore')?.id).toBe('mind-reading');
+    expect(trapFor('They never include me')?.id).toBe('always-never');
+    expect(trapFor('We had coffee on Monday')).toBeNull();
+  });
+});
+
+describe('message help', () => {
+  test('takes the heat out but keeps the person’s words', () => {
+    expect(soften('you NEVER reply!!!')).toBe('It feels like you don’t reply.');
+  });
+
+  test.each([
+    ['calm', 'you always cancel on me!!', 'It sometimes feels like you cancel on me.'],
+    ['ask', 'you cancelled again', 'You cancelled again. Can we talk about it?'],
+    ['boundary', 'you cancelled again', 'I want to be honest with you. You cancelled again.'],
+    ['shorter', 'One. Two. Three. Four.', 'One. Two.'],
+  ] as const)('%s', (style, draft, message) => {
+    const help = demoDraft({ style, draft });
+    expect(help.message).toBe(message);
+    expect(messageHelpSchema.parse(help)).toEqual(help);
+  });
+});
+
+describe('asking without accusing', () => {
+  test.each([
+    [
+      'why do you guys NEVER invite me anywhere??',
+      'It feels like you guys don’t invite me anywhere. Can we talk about it?',
+    ],
+    [
+      'why did you cancel on me',
+      'I’d like to understand why you cancel on me. Can we talk about it?',
+    ],
+  ])('%s', (draft, message) => {
+    expect(demoDraft({ style: 'ask', draft }).message).toBe(message);
+  });
+});

@@ -1,3 +1,41 @@
+## Project rules: Nobody Gets Me
+
+Nobody Gets Me is a personal clarity app for adults aged 18 to 27, in the US first and then the UK, who feel confused by a friendship, a date or another relationship. Tagline: "Clarity before you react." Build to the product ideology PRD (`docs/product-ideology-prd.md`, kept on the owner's machine and out of git); `docs/core-app.md` maps it to the code. Not a therapist, not a friend or companion, not a judge, not a dating or pickup coach, not a generic chatbot, not an engagement machine. These rules apply to every change:
+
+- Never label the user or anyone they describe: no "toxic", "narcissist", "avoidant", attachment styles or diagnoses, in UI copy, prompts or AI output. Name thoughts, never people.
+- The person makes every choice. Feelings, needs, facts and assumptions are suggestions they can change; the app never picks the next step for them.
+- A session starts with free text and never requires a category. Ask follow-up questions only when essential context is missing: two at most, one per screen, each with its reason and a Skip.
+- Perspectives never force a positive reading, never dismiss the concern, and never invent context. When someone describes abuse or control, name the concern plainly, point to help, and leave perspectives out.
+- Tone is warm, calm and tentative ("One possibility is…", "Based on what you've shared…"). Never "overreacting", no alarming labels, no red or green judgment colours. US English copy.
+- Crisis resources must always be reachable and never sit behind a paywall. Helplines come from `src/features/safety/helplines.ts` and follow the phone's region; re-verify every number before release.
+- Check what the person writes with `detectSafetyConcern` on the device before any AI call. A crisis opens the support screen and no analysis; abuse goes through `withSafety`.
+- Never build streaks, scores, feeds, personas or companion behaviour. The AI has no name, avatar or backstory, and every session ends at a Clarity Card readable in under a minute. Progress is plain counts only.
+- The only notifications are revisit reminders the person asks for: never between 10 pm and 8 am, nothing personal on the lock screen, never "We miss you" or anything that plays on insecurity.
+- Free is 3 sessions a month; Plus is $5.99 a month or $39.99 a year. Plans appear only when a new session can't start or from Settings: never in the middle of a session, never on safety help, and saved cards are never locked.
+- Never send what someone writes, their feelings or their cards to analytics, crash reports or logs.
+- All AI calls go through Supabase Edge Functions, never directly from the app. Secrets such as AI provider keys and the Supabase service-role key live only in Edge Function secrets; `EXPO_PUBLIC_*` values are public. Remove emails and phone numbers (`maskSensitive`) before anything is sent.
+- The privacy notice names the AI provider. Bump `PRIVACY_NOTICE_VERSION` whenever its meaning changes.
+- Persist the auth session only through `src/lib/encrypted-storage.ts`.
+- An unsaved session lives only in memory, and closing the session stack clears it. Keep a session only when the person saves its card, through `secureJSONStorage`.
+- Screens talk only to `reflectionEngine`. Keep the demo engine's output valid against `src/features/reflect/engine/schemas.ts`, because the real AI must meet the same contract (see `docs/core-app.md`).
+- Safety and thinking-habit patterns must accept curly apostrophes (’), which phone keyboards type by default.
+- Run `npm run check` (typecheck, lint, tests) before declaring a task done.
+
+## UI and design rules
+
+People use this app while upset, so every screen should feel calm, modern, private and human. Keep the interface quiet: warm neutrals, few emojis, one primary action per screen, and progressive disclosure (show the suggestions first, keep more options behind "More"). See `docs/onboarding.md` for the reasoning.
+
+- Light theme only. Use the tokens in `src/theme` and `ThemedText` variants; don't hard-code colours, font sizes or spacing, and check any new colour pairing for WCAG AA contrast.
+- Show, don't tell: one short headline, at most one short line under it, and let a visual or interaction do the explaining. No paragraphs.
+- Use springy `PopIn` only for moments of delight (the card landing, a finish); use `FadeIn` and critically damped motion everywhere else. Never animate full-screen backgrounds.
+- Build touchables from `Button` or `PressableScale`, so every press gets instant feedback.
+- Keep the primary action at the bottom; back or close top left; "Need help?" reachable from every screen.
+- The bottom bar holds Home, History and Settings, with nothing in the middle. A Clarity Session opens above the tabs as its own stack in `src/app/(app)/session`, and every step uses `SessionFrame`: the X home on the left (it asks first once something is written), progress in the middle, help on the right.
+- The tab bar floats over the content. Every tab screen uses `<AppScreen tab>`, which leaves room for the bar and its safe area; without it, the bar covers the last item.
+- Respect reduced motion (`useReducedMotion`), and stop decorative animations when their screen is out of view.
+- Play haptics only through `src/lib/haptics`, and only for choices, confirmations and completions.
+- Give every control an accessibility role, label and state, and hide decorative art from screen readers.
+
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
 ## Expo has changed — do not trust your training data

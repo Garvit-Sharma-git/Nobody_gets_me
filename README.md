@@ -1,56 +1,94 @@
-# Welcome to your Expo app 👋
+# Nobody Gets Me
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Clarity before you react. A private place for adults aged 18 to 27, in the US first and then the
+UK, to make sense of a confusing friendship or dating situation before deciding what to do. It is
+not therapy, not an AI companion and not a judge.
 
-## Get started
+## Tech stack
 
-1. Install dependencies
+- **App:** Expo SDK 58, React Native 0.88, TypeScript, Expo Router (routes in `src/app`)
+- **Backend:** Supabase (Postgres, Auth, Edge Functions), with local config in `supabase/`
+- **Data fetching:** TanStack Query
+- **Session security:** the login session is encrypted at rest with AES-256-GCM (expo-crypto); the key lives in the device keystore (expo-secure-store)
+- **Quality:** Jest with React Native Testing Library, ESLint, Prettier
+- **Builds and releases:** Expo cloud builds, submit and over-the-air updates (`eas.json`)
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Getting started
 
 ```bash
-npm run reset-project
+npm install
+cp .env.example .env.local   # fill in once the Supabase project exists
+npm start                    # scan the QR code with the Expo Go app on your phone
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+The app runs without Supabase configured. First launch opens onboarding. Until the AI backend is
+connected, a rules-based demo AI stands in, labelled "Demo AI" on screen. In development builds,
+Settings has a Developer section to add sample cards, reset the free sessions and restart
+onboarding.
 
-### Other setup steps
+- Onboarding's strategy and design principles: `docs/onboarding.md`.
+- The core app's screens, privacy rules and AI contract: `docs/core-app.md`.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Scripts
 
-## Learn more
+| Command           | What it does                                         |
+| ----------------- | ---------------------------------------------------- |
+| `npm start`       | Start the development server                         |
+| `npm run android` | Start and open on a connected Android device         |
+| `npm run check`   | Typecheck, lint and test; run before every commit    |
+| `npm test`        | Run the unit and routing tests                       |
+| `npm run format`  | Format all files with Prettier                       |
+| `npm run doctor`  | Check dependency versions and config with Expo Doctor |
 
-To learn more about developing your project with Expo, look at the following resources:
+## Project structure
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```
+src/
+  app/           Screens and layouts (Expo Router). Only route files live here.
+  components/    Shared UI components: buttons, option cards, chips, text
+  features/      Feature logic and components: onboarding, reflect (the Clarity Session and AI
+                 engine), reflections (saved cards), revisit, feedback, plans, safety, privacy
+  hooks/         Shared hooks
+  lib/           Env config, Supabase client, encrypted storage, haptics, query client
+  theme/         Colours, fonts, spacing, typography and motion
+__tests__/       Tests, named *-test.ts or *-test.tsx
+docs/            Product and design notes: onboarding and the core app
+supabase/        Local Supabase config; migrations and edge functions go here
+```
 
-## Join the community
+## Backend setup
 
-Join our community of developers creating universal apps.
+1. Create a Supabase project in a US region. Check UK data-transfer rules before the UK launch.
+2. Put the project URL and publishable key in `.env.local`.
+3. Link the local folder: `supabase link --project-ref <project-ref>`.
+4. Put secrets, such as AI provider keys, in Edge Function secrets with `supabase secrets set`.
+   Never put them in `EXPO_PUBLIC_*` variables, which anyone with the app can read.
+5. Build the `reflect` Edge Function to the contract in `docs/core-app.md`, then set
+   `EXPO_PUBLIC_USE_REMOTE_AI=1` to switch from the demo AI to the real one.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Builds and the Play Store
+
+1. Link the project to an Expo account: `npx eas-cli@latest login`, then `npx eas-cli@latest init`.
+2. Add the Supabase values as Expo environment variables. `.env.local` is not uploaded to cloud builds.
+3. Tester build (installable APK): `npx eas-cli@latest build --profile preview --platform android`.
+4. Store build (AAB): `npx eas-cli@latest build --profile production --platform android`.
+5. Upload the first AAB by hand in Play Console. After that, `npx eas-cli@latest submit` sends
+   builds to the closed testing track as drafts.
+
+New personal Play developer accounts must run a closed test with at least 12 testers, opted in
+for 14 continuous days, before they can publish to production.
+
+Expo Go only includes Expo's bundled native modules. Once the app adds a library with its own
+native code, such as RevenueCat, use a development build: `--profile development`.
+
+## Before the first store upload
+
+- `com.nobodygetsme.app` is the Android package name and iOS bundle ID. It cannot be changed after
+  the first Play upload, so change it in `app.json` now if you want a different one.
+- The app icon and splash screen are still Expo placeholders.
+- `LICENSE` is the MIT license that came with Expo's starter template. Replace or delete it if the
+  app stays closed-source.
+
+## Product and safety rules
+
+See the rules at the top of `AGENTS.md`. They apply to every change, human or AI.

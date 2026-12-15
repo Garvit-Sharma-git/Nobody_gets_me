@@ -1,0 +1,92 @@
+import { checkPin, readLock, savePin } from '@/features/lock/pin';
+import { freeSessionsLeft, nextReset, usePlansStore } from '@/features/plans/store';
+import { REVISIT_TEXT, revisitTime, scheduleRevisit } from '@/features/revisit/schedule';
+import {
+  HELP,
+  helplineLabel,
+  localHelp,
+  regionFrom,
+  spokenNumber,
+} from '@/features/safety/helplines';
+
+describe('revisit reminders', () => {
+  test('land on the chosen day, at the same time', () => {
+    expect(revisitTime('tomorrow', new Date(2026, 11, 14, 18, 30))).toEqual(
+      new Date(2026, 11, 15, 18, 30),
+    );
+    expect(revisitTime('next-week', new Date(2026, 11, 14, 9, 0))).toEqual(
+      new Date(2026, 11, 21, 9, 0),
+    );
+  });
+
+  test('never between 10 pm and 8 am', () => {
+    expect(revisitTime('three-days', new Date(2026, 11, 14, 23, 15))).toEqual(
+      new Date(2026, 11, 17, 10, 0),
+    );
+    expect(revisitTime('tomorrow', new Date(2026, 11, 14, 6, 0))).toEqual(
+      new Date(2026, 11, 15, 10, 0),
+    );
+  });
+
+  test('say nothing personal on the lock screen', async () => {
+    const Notifications = jest.requireMock('expo-notifications');
+    await scheduleRevisit('card-1', new Date(2026, 11, 16, 10, 0));
+    expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ content: { body: REVISIT_TEXT, data: { revisit: 'card-1' } } }),
+    );
+    expect(REVISIT_TEXT).toBe('You asked to revisit this today. Would you like to check in?');
+  });
+});
+
+describe('helplines', () => {
+  test('follow the phone’s region', () => {
+    expect(regionFrom('US')).toBe('US');
+    expect(regionFrom('PR')).toBe('US');
+    expect(regionFrom('gb')).toBe('GB');
+    expect(regionFrom('IN')).toBe('IN');
+    expect(regionFrom('DE')).toBe('other');
+    expect(regionFrom(null)).toBe('other');
+    expect(localHelp()).toBe(HELP.US);
+  });
+
+  test('put the crisis line first, and abuse lines first for abuse', () => {
+    expect(HELP.US.crisis[0].number).toBe('988');
+    expect(HELP.US.abuse[0].number).toBe('1-800-799-7233');
+    expect(HELP.GB.crisis[0].number).toBe('116 123');
+    expect(HELP.GB.youth[0].number).toBe('0800 1111');
+    expect(HELP.other.crisis[0].url).toBe('https://findahelpline.com');
+  });
+
+  test('read numbers digit by digit, and say how to reach a text line', () => {
+    expect(spokenNumber('116 123')).toBe('1 1 6 1 2 3');
+    expect(helplineLabel(HELP.US.crisis[0])).toBe('Call 988 Lifeline on 9 8 8');
+    expect(helplineLabel(HELP.US.crisis[1])).toBe('Text HOME to 7 4 1 7 4 1, Crisis Text Line');
+  });
+});
+
+describe('the app lock', () => {
+  test('keeps only a salted hash, and checks the PIN against it', async () => {
+    await savePin('2580', false);
+    const stored = await readLock();
+    expect(stored?.hash).not.toContain('2580');
+    expect(await checkPin('2580')).toBe(true);
+    expect(await checkPin('1111')).toBe(false);
+  });
+});
+
+describe('free sessions', () => {
+  test('three a month', () => {
+    usePlansStore.getState().reset();
+    expect(freeSessionsLeft(usePlansStore.getState())).toBe(3);
+    usePlansStore.getState().recordSession();
+    usePlansStore.getState().recordSession();
+    expect(freeSessionsLeft(usePlansStore.getState())).toBe(1);
+  });
+
+  test('come back each month', () => {
+    usePlansStore.getState().reset();
+    usePlansStore.getState().recordSession(new Date(2026, 10, 30));
+    expect(freeSessionsLeft(usePlansStore.getState(), new Date(2026, 11, 1))).toBe(3);
+    expect(nextReset(new Date(2026, 11, 14))).toEqual(new Date(2027, 0, 1));
+  });
+});

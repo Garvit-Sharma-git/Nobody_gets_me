@@ -1,0 +1,33 @@
+/**
+ * The colour palette. Nobody Gets Me uses one warm, light theme.
+ * Every text and background pairing meets WCAG AA contrast (4.5:1), so check new pairings
+ * before adding them.
+ */
+export const colors = {
+  background: '#FAF8F5',
+  surface: '#FFFFFF',
+  surfaceMuted: '#F1EDE7',
+  text: '#1F1D1A',
+  textMuted: '#625C53',
+  border: '#E2DCD3',
+  primary: '#2F6B6F',
+  primarySoft: '#E3EFEF',
+  onPrimary: '#FFFFFF',
+  danger: '#B3261E',
+  // Soft pastels for glows, badges and cards. Dark and muted text read well on all of them;
+  // teal text doesn't on lavender or rose, so use roseSoft behind teal.
+  peach: '#F8D9C4',
+  mint: '#CDEBE4',
+  lavender: '#DCD5F5',
+  butter: '#F8EBC0',
+  rose: '#F7D3DC',
+  roseSoft: '#FBE7EC',
+  shadow: 'rgba(43, 33, 24, 0.08)',
+  // Floating chrome, like the tab bar, sits a little higher than cards.
+  shadowFloat: 'rgba(43, 33, 24, 0.12)',
+  // The Untangle button: a lighter teal to start its gradient, and its soft glow.
+  primaryBright: '#4C9296',
+  primaryGlow: 'rgba(47, 107, 111, 0.35)',
+} as const;
+
+export type ColorName = keyof typeof colors;

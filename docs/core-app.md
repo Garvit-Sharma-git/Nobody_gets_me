@@ -1,0 +1,96 @@
+# The core app
+
+The app follows the product ideology PRD (kept privately, out of git): a personal clarity
+app for confusing human situations, for adults aged 18 to 27 in the US first, then the UK.
+Tagline: **Clarity before you react.** Not a therapist, not a companion, not a judge, not a
+dating coach, and not an engagement machine. Every session ends at a Clarity Card.
+
+## Navigation
+
+Three tabs in a floating bar: **Home**, **History** and **Settings**. A Clarity Session opens
+above the tabs as its own stack (`src/app/(app)/session`). Every step has an X at the top left
+that goes home (it asks "Leave?" once something is written), a progress bar in the middle, and
+"Need help?" on the right. Closing the session in any way unmounts its stack, which clears
+everything that wasn't saved.
+
+## Home
+
+"Clarity before you react." One card, "What's on your mind?", with **Start a clarity session**
+and a plain count of free sessions left. Below it, three starter prompts ("A conversation you
+keep replaying?"), ordered by what the person said they'd like help with, and their two most
+recent cards. A revisit the person asked for waits at the top when it's due.
+
+## A Clarity Session
+
+| Step | Screen | What happens |
+| --- | --- | --- |
+| 1 | What's on your mind? | Free text, no category to pick. Optional starter prompts. "Private. Nothing is saved unless you choose to." |
+| 1 | One more thing | Zero to two follow-up questions, only when essential context is missing, one per screen, each with its reason and a Skip. |
+| 2 | It sounds like you might be feeling… | Suggested feelings (up to 3) and needs ("And you may be looking for…"), already ticked and easy to change. More options wait behind "More". |
+| 3 | What you know, and what you might be assuming | Two lists. Every line can be reworded, moved across, removed or added. Assumptions name a thinking habit, never a person. What's still unknown, and one honest question. |
+| 4 | A few other ways to see it | Two or three possibilities. They never force a positive reading, never dismiss the worry, never invent context. The person picks one for their card. Skipped when there's a safety concern. |
+| 5 | What feels right for now? | Ask, Wait, Express, Set a boundary, Let go, Reflect more, each explained neutrally. Nothing is chosen in advance. An optional line in their own words. |
+| 6 | Your Clarity Card | What happened, what I feel, what I know, what I may be assuming, another perspective, what matters to me, my next step. Save it, make a small edit, flag it, or finish without saving. |
+| – | Close | "You don't need to solve the whole situation right now. You've taken a step toward understanding it." An optional revisit reminder, "Help me say it" for Ask, Express and Boundary, and Done. |
+
+## Other screens
+
+| Screen | What it holds |
+| --- | --- |
+| History | Plain counts (cards saved, revisited, conversations had, boundaries set, resolved), search once there are four cards, and every card newest first. |
+| Saved card | The card, Edit, Share (as text), Help me say it, a reminder, "Looking back", "What you wrote" (collapsed), a flag and a two-tap delete. |
+| Revisit | Did you take the next step? What happened after that? Do you see it differently now? "This feels resolved". Every answer is optional and joins the card. |
+| Help me say it | The person's draft and a suggested version side by side. "Keep mine" and "Use this one" are equal choices; both copy. Nothing is ever sent. |
+| Feedback | Not helpful, Got it wrong, Felt judgmental, Unsafe or harmful, and an optional note. "Unsafe" shows help lines. Kept encrypted on the phone until the backend exists. |
+| Plans | Free: 3 sessions a month. Plus: unlimited, $5.99 a month or $39.99 a year. Payments aren't connected yet. |
+| Settings | App lock, Face ID or fingerprint, privacy notice, revisit reminders, plan, help, delete all cards, delete everything, withdraw consent. |
+
+## Rules that shape the experience
+
+- **Nothing that hooks.** No streaks, scores, feeds, personas or guilt. Progress is counts only,
+  and nothing goes down when someone takes a break.
+- **Reminders only when asked.** A revisit reminder is scheduled only when the person picks a
+  day. It says "You asked to revisit this today. Would you like to check in?", never arrives
+  between 10 pm and 8 am, and shows nothing personal on the lock screen. If notifications are
+  off, it waits on Home.
+- **Three free sessions a month.** A session counts once the AI lays it out. When they're used
+  up, the plans explain why before a new session starts. Never mid-session, never on safety help,
+  and saved cards are never locked.
+- **Unsaved sessions are never kept.** Saving keeps the card and the person's words together,
+  encrypted on the phone with AES-256-GCM; deleting removes both.
+- **Safety comes first.** What someone writes is checked on the phone before any AI call. Crisis
+  words open a support screen with free lines and no analysis. Abuse or control is named plainly,
+  the right lines are offered, and other perspectives are left out (`withSafety`).
+- **Helplines follow the phone's region** (`src/features/safety/helplines.ts`): 988, Crisis Text
+  Line, 911 and the National Domestic Violence Hotline in the US; Samaritans, Shout, 999 and the
+  National Domestic Abuse Helpline in the UK; Tele-MANAS, 112, 181 and Childline in India;
+  findahelpline.com anywhere else. Verify every number before launch.
+
+## The AI engine
+
+Screens only talk to `reflectionEngine` in `src/features/reflect/engine`:
+
+- **Demo AI:** rules on the phone, labelled "Demo AI". It works only from the person's words.
+- **Real AI:** the Supabase Edge Function `reflect`, on with `EXPO_PUBLIC_USE_REMOTE_AI=1` once
+  Supabase is configured. Emails, phone numbers and chat names are removed on the phone first.
+
+The function receives `{ action, ...payload }`. Answers are validated against `schemas.ts`.
+
+| Action | Payload | Returns |
+| --- | --- | --- |
+| `follow-ups` | `text` | `{ questions: [{ text, why }] }`, zero to two, only for missing essential context |
+| `clarify` | `text`, `answers` | `title`, `summary`, `topic`, `feelings`, `needs`, `facts`, `assumptions` (each with a `trap` quoting the person, or `null`), `unknowns`, `perspectives` (none for abuse), `honestQuestion`, `concern` |
+| `draft` | `style` (`calm`, `shorter`, `ask`, `boundary`), `draft`, `nextStep` | `{ message, tip }`, in the person's own voice |
+
+The real AI must meet the PRD's tone rules, with a test set before launch: warm and calm, never
+"overreacting", no labels or diagnoses for anyone, tentative language ("One possibility is…",
+"Based on what you've shared…"), feelings and needs offered as suggestions, and the next step
+always the person's choice.
+
+## Not built yet
+
+- Voice input, weekly reflection and export beyond sharing a card as text (P1).
+- Screenshots and pattern insights (P2).
+- Accounts, server storage and store payments: they need the backend and a development build.
+- Storage will need a move: every saved card sits in one encrypted entry, and Android struggles
+  with a single entry over about 2 MB. Move cards to SQLite before people save hundreds.

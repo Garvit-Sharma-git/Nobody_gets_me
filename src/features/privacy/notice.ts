@@ -1,0 +1,62 @@
+/**
+ * The in-app privacy notice.
+ *
+ * DRAFT FOR LEGAL REVIEW. This text describes the product as built, for the US and the UK,
+ * and must be reviewed by a lawyer (US state privacy and consumer health data laws, UK GDPR)
+ * before launch. Bump PRIVACY_NOTICE_VERSION whenever the meaning changes: everyone is then
+ * asked to agree again.
+ */
+export const PRIVACY_NOTICE_VERSION = '2026-12-14-draft';
+
+export type NoticeSection = { title: string; paragraphs: string[] };
+
+export const PRIVACY_NOTICE: NoticeSection[] = [
+  {
+    title: 'The short version',
+    paragraphs: [
+      'What you write is used only to help you think it through. Cards you save stay on this phone, encrypted. You can delete them, or everything, at any time.',
+    ],
+  },
+  {
+    title: 'What we collect',
+    paragraphs: [
+      'What you write in a session: the situation, your answers, and any message you ask for help with.',
+      'The cards you choose to save, and any feedback you send about a response.',
+      'Basic technical information such as your device type and app version. This never includes what you write.',
+    ],
+  },
+  {
+    title: 'Which AI reads your words',
+    paragraphs: [
+      'To create your session, what you write is sent through our server to Anthropic, the company that makes the Claude AI models. Anthropic processes it under its commercial terms, which don’t allow it to train its models on your words.',
+      'Before anything is sent, the app removes email addresses and phone numbers it can find.',
+      'In this preview, the AI isn’t connected yet. A demo runs on your phone instead, and nothing you write leaves it.',
+    ],
+  },
+  {
+    title: 'Where it’s kept',
+    paragraphs: [
+      'Sessions you don’t save are kept only in memory and disappear when you close them.',
+      'Cards you save are encrypted and stored only on this phone. You can add an app lock in Settings.',
+      'We never sell your information or use it for advertising.',
+    ],
+  },
+  {
+    title: 'Your choices',
+    paragraphs: [
+      'You can edit or delete any card, or delete everything, in Settings.',
+      'You can withdraw your consent at any time. The app can’t start new sessions without it, and you can delete your saved cards instead.',
+      'Depending on where you live, you may have more rights, such as asking what we hold about you. In the UK, you can also complain to the Information Commissioner’s Office.',
+    ],
+  },
+  {
+    title: 'Not emergency help',
+    paragraphs: [
+      'Nobody Gets Me can’t respond to emergencies. If you might be in danger, contact your local emergency number or a crisis line. The Need help button shows free lines wherever you are.',
+    ],
+  },
+  {
+    title: 'Age',
+    paragraphs: ['Nobody Gets Me is only for people aged 18 and over.'],
+  },
+];

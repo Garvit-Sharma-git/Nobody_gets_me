@@ -1,0 +1,311 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Share, StyleSheet, TextInput, View } from 'react-native';
+
+import { AppScreen } from '@/components/app-screen';
+import { BackButton } from '@/components/back-button';
+import { Button } from '@/components/button';
+import { ConfirmButton } from '@/components/confirm-button';
+import { FadeIn } from '@/components/fade-in';
+import { Icon } from '@/components/icon';
+import { PressableScale } from '@/components/pressable-scale';
+import { TextArea } from '@/components/text-area';
+import { ThemedText } from '@/components/themed-text';
+import { cardFromReflection, cardText } from '@/features/reflect/card';
+import { ClarityCardView } from '@/features/reflect/components/clarity-card-view';
+import { FlagButton } from '@/features/reflect/components/flag-button';
+import { NEXT_STEPS, SAYS_SOMETHING, STEP_TAKEN } from '@/features/reflect/taxonomy';
+import { useReflectionsStore } from '@/features/reflections/store';
+import { ReminderPicker } from '@/features/revisit/components/reminder-picker';
+import { cancelRevisit } from '@/features/revisit/schedule';
+import { useTheme } from '@/hooks/use-theme';
+import { friendlyDate } from '@/lib/dates';
+import { radius, spacing, typography } from '@/theme/tokens';
+
+/** One saved card: read it, look back on it, tweak it, share it, or delete it. */
+export default function SavedCardScreen() {
+  const router = useRouter();
+  const { colors } = useTheme();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const reflection = useReflectionsStore((state) => state.reflections.find((r) => r.id === id));
+  const update = useReflectionsStore((state) => state.update);
+  const remove = useReflectionsStore((state) => state.remove);
+  const [editing, setEditing] = useState(false);
+  const [showWords, setShowWords] = useState(false);
+  const [title, setTitle] = useState(reflection?.title ?? '');
+  const [summary, setSummary] = useState(reflection?.summary ?? '');
+  const [note, setNote] = useState(reflection?.nextStep?.note ?? '');
+
+  if (!reflection) {
+    return (
+      <AppScreen left={<BackButton />} centered>
+        <ThemedText variant="title" style={styles.centered}>
+          This card is gone
+        </ThemedText>
+      </AppScreen>
+    );
+  }
+
+  const step = reflection.nextStep;
+  const card = cardFromReflection(reflection);
+  const input = [
+    styles.input,
+    typography.callout,
+    { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text },
+  ];
+
+  if (editing) {
+    return (
+      <AppScreen
+        keyboard
+        left={<BackButton />}
+        footer={
+          <>
+            <Button
+              testID="edit-save"
+              label="Save changes"
+              onPress={() => {
+                update(reflection.id, {
+                  title: title.trim() || reflection.title,
+                  summary: summary.trim() || reflection.summary,
+                  nextStep: step ? { ...step, note: note.trim() } : step,
+                });
+                setEditing(false);
+              }}
+            />
+            <Button variant="quiet" label="Cancel" onPress={() => setEditing(false)} />
+          </>
+        }>
+        <ThemedText variant="title" accessibilityRole="header">
+          Edit card
+        </ThemedText>
+        <View style={styles.edit}>
+          <ThemedText variant="overline" color="textMuted">
+            TITLE
+          </ThemedText>
+          <TextInput
+            testID="edit-title"
+            accessibilityLabel="Title"
+            value={title}
+            onChangeText={setTitle}
+            maxLength={60}
+            style={input}
+          />
+          <ThemedText variant="overline" color="textMuted">
+            WHAT HAPPENED
+          </ThemedText>
+          <TextArea
+            testID="edit-summary"
+            accessibilityLabel="What happened"
+            value={summary}
+            onChangeText={setSummary}
+            maxLength={240}
+            minHeight={96}
+          />
+          {step ? (
+            <>
+              <ThemedText variant="overline" color="textMuted">
+                MY NEXT STEP · {NEXT_STEPS[step.kind].label.toUpperCase()}
+              </ThemedText>
+              <TextInput
+                testID="edit-step"
+                accessibilityLabel="Your next step"
+                value={note}
+                onChangeText={setNote}
+                placeholder={NEXT_STEPS[step.kind].example}
+                placeholderTextColor={colors.textMuted}
+                maxLength={140}
+                style={input}
+              />
+            </>
+          ) : null}
+        </View>
+      </AppScreen>
+    );
+  }
+
+  const answers = reflection.words.answers;
+
+  return (
+    <AppScreen
+      left={<BackButton />}
+      footer={
+        reflection.resolved ? undefined : (
+          <Button
+            testID="revisit-now"
+            label="Revisit this card"
+            icon="time-outline"
+            onPress={() =>
+              router.push({ pathname: '/revisit/[id]', params: { id: reflection.id } })
+            }
+          />
+        )
+      }>
+      <FadeIn order={0}>
+        <ClarityCardView card={card} />
+      </FadeIn>
+
+      <View style={styles.tools}>
+        <Button
+          testID="edit-card"
+          variant="quiet"
+          icon="create-outline"
+          label="Edit"
+          onPress={() => setEditing(true)}
+        />
+        <Button
+          testID="share-card"
+          variant="quiet"
+          icon="share-outline"
+          label="Share"
+          accessibilityHint="Shares the card as text, wherever you choose"
+          onPress={() => void Share.share({ message: cardText(card) }).catch(() => {})}
+        />
+      </View>
+
+      {step && SAYS_SOMETHING.includes(step.kind) && !reflection.resolved ? (
+        <Button
+          testID="say-it"
+          variant="secondary"
+          icon="chatbubble-ellipses-outline"
+          label="Help me say it"
+          onPress={() => router.push({ pathname: '/say-it', params: { id: reflection.id } })}
+        />
+      ) : null}
+
+      {reflection.resolved ? null : <ReminderPicker reflectionId={reflection.id} />}
+
+      {reflection.revisits.length > 0 ? (
+        <View style={styles.section}>
+          <ThemedText variant="heading" accessibilityRole="header">
+            Looking back
+          </ThemedText>
+          {reflection.revisits.map((revisit) => (
+            <View
+              key={revisit.at}
+              style={[
+                styles.revisit,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}>
+              <ThemedText variant="caption" color="textMuted">
+                {friendlyDate(revisit.at)}
+                {revisit.stepTaken
+                  ? ` · Took the step: ${STEP_TAKEN[revisit.stepTaken].label}`
+                  : ''}
+              </ThemedText>
+              {revisit.happened ? (
+                <ThemedText variant="callout">{revisit.happened}</ThemedText>
+              ) : null}
+              {revisit.seeNow ? (
+                <ThemedText variant="callout" color="textMuted">
+                  {revisit.seeNow}
+                </ThemedText>
+              ) : null}
+            </View>
+          ))}
+          {reflection.resolved ? (
+            <View style={styles.resolved}>
+              <Icon name="checkmark-circle" size={18} color="primary" />
+              <ThemedText variant="label" color="primary">
+                This feels resolved
+              </ThemedText>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
+      {reflection.words.text ? (
+        <View style={styles.section}>
+          <PressableScale
+            testID="toggle-words"
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showWords }}
+            accessibilityLabel={showWords ? 'Hide what you wrote' : 'Show what you wrote'}
+            onPress={() => setShowWords(!showWords)}
+            style={styles.wordsToggle}>
+            <ThemedText variant="heading" style={styles.flex}>
+              What you wrote
+            </ThemedText>
+            <Icon name={showWords ? 'chevron-up' : 'chevron-down'} size={20} color="textMuted" />
+          </PressableScale>
+          {showWords ? (
+            <View style={[styles.words, { backgroundColor: colors.surfaceMuted }]}>
+              <ThemedText variant="callout">{reflection.words.text}</ThemedText>
+              {answers.map((pair) => (
+                <View key={pair.question} style={styles.answer}>
+                  <ThemedText variant="caption" color="textMuted">
+                    {pair.question}
+                  </ThemedText>
+                  <ThemedText variant="callout">{pair.answer}</ThemedText>
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
+      <FlagButton place="card" />
+
+      <ConfirmButton
+        testID="delete-card"
+        label="Delete this card"
+        confirmLabel="Tap again to delete it"
+        onConfirm={() => {
+          void cancelRevisit(reflection.reminder?.notificationId);
+          remove(reflection.id);
+          router.back();
+        }}
+      />
+    </AppScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  centered: {
+    textAlign: 'center',
+  },
+  tools: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginTop: -spacing.sm,
+  },
+  section: {
+    gap: spacing.sm,
+  },
+  revisit: {
+    borderRadius: radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    gap: spacing.xs,
+    padding: spacing.sm + spacing.xs,
+  },
+  resolved: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.xs + 2,
+  },
+  wordsToggle: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    minHeight: 44,
+  },
+  words: {
+    borderRadius: radius.md,
+    gap: spacing.sm,
+    padding: spacing.md,
+  },
+  answer: {
+    gap: 2,
+  },
+  edit: {
+    gap: spacing.sm,
+  },
+  input: {
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    minHeight: 48,
+    paddingHorizontal: spacing.sm + spacing.xs,
+  },
+  flex: {
+    flex: 1,
+  },
+});
