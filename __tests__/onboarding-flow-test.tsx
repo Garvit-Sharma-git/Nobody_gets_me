@@ -97,10 +97,15 @@ describe('onboarding', () => {
 
     expect(await screen.findByText('Know it, or guessing?')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('try-known'));
+    // The second half of a double tap doesn't sort the next thought unread.
+    await fireEvent.press(screen.getByTestId('try-known'));
+    expect(screen.getByText(SORT_LINES[0].takeaway)).toBeTruthy();
+    await act(async () => jest.advanceTimersByTime(DOUBLE_TAP_MS));
     await fireEvent.press(screen.getByTestId('try-assumed'));
     expect(
       screen.getByText('“On purpose” might be true. The silence is the part you can see.'),
     ).toBeTruthy();
+    await act(async () => jest.advanceTimersByTime(DOUBLE_TAP_MS));
     await fireEvent.press(screen.getByTestId('try-assumed'));
     // The first two stay where they were put, and the last one, which was both, is split.
     expect(await screen.findByText('That’s the whole idea.')).toBeTruthy();
@@ -122,6 +127,7 @@ describe('onboarding', () => {
     expect(screen.getByText('This isn’t emergency help. In an emergency, call 911.')).toBeTruthy();
     expect(screen.getByLabelText('Call 988 Lifeline on 9 8 8')).toBeTruthy();
     expect(screen.getByLabelText(/^Call National Domestic Violence Hotline/)).toBeTruthy();
+    expect(screen.getByText('Domestic violence 1-800-799-7233')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('promise-accept'));
 
     expect(await screen.findByText('What would you like help with?')).toBeTruthy();

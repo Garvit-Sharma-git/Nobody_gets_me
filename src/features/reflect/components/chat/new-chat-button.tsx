@@ -8,20 +8,23 @@ import { chatGuide } from '@/features/reflect/guide';
 import { useSessionStore } from '@/features/reflect/session-store';
 import { useSequence } from '@/hooks/use-sequence';
 import { useTheme } from '@/hooks/use-theme';
+import { DOUBLE_TAP_MS } from '@/lib/double-tap';
 import { radius, spacing } from '@/theme/tokens';
 
 /**
  * Starts a new chat. Once the person has written something that isn't saved, the first tap asks
- * "Start over?" and the second clears it, so a stray tap never throws their words away.
+ * "Start over?" and the second clears it. A double tap only asks, so a slip never throws their
+ * words away.
  */
 export function NewChatButton({ confirm }: { confirm: boolean }) {
   const { colors } = useTheme();
-  const [armed, setArmed] = useState(false);
+  const [armedAt, setArmedAt] = useState<number | null>(null);
+  const armed = armedAt !== null;
 
-  useSequence(armed, (schedule) => schedule(() => setArmed(false), 4000));
+  useSequence(armed, (schedule) => schedule(() => setArmedAt(null), 4000));
 
   const startOver = () => {
-    setArmed(false);
+    setArmedAt(null);
     useSessionStore.getState().reset();
     chatGuide.openConversation();
   };
@@ -34,7 +37,15 @@ export function NewChatButton({ confirm }: { confirm: boolean }) {
       accessibilityHint={armed ? 'Tap again to clear this chat. Nothing in it is kept.' : undefined}
       hitSlop={8}
       pressedScale={0.94}
-      onPress={() => (armed || !confirm ? startOver() : setArmed(true))}
+      onPress={() => {
+        if (!confirm) {
+          startOver();
+        } else if (armedAt === null) {
+          setArmedAt(Date.now());
+        } else if (Date.now() - armedAt >= DOUBLE_TAP_MS) {
+          startOver();
+        }
+      }}
       style={[
         styles.button,
         armed

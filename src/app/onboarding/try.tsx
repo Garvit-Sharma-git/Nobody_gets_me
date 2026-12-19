@@ -27,6 +27,7 @@ export default function TryScreen() {
   const { fontScale, width } = useWindowDimensions();
   const [placed, setPlaced] = useState<LineSide[]>([]);
   const [finished, setFinished] = useState(false);
+  const [settling, setSettling] = useState(false);
   const sorted = placed.length === SORT_LINES.length;
   // Room for a two-line takeaway, so the deck never jumps.
   const twoLines = 2 * typography.body.lineHeight * Math.min(fontScale, maxFontScale.body);
@@ -36,6 +37,8 @@ export default function TryScreen() {
   // The last card flies off before everything changes at once. Until then the same two buttons
   // stay put, so a double tap can't press the one that replaces them.
   useSequence(sorted, (schedule) => schedule(() => setFinished(true), DOUBLE_TAP_MS));
+  // The next thought is under those buttons too, so a double tap mustn't sort it unread.
+  useSequence(settling, (schedule) => schedule(() => setSettling(false), DOUBLE_TAP_MS));
   const explained = finished ? placed.length : Math.min(placed.length, SORT_LINES.length - 1);
   const takeaway = explained > 0 ? SORT_LINES[explained - 1].takeaway : null;
 
@@ -46,8 +49,15 @@ export default function TryScreen() {
     const next = SORT_LINES[placed.length + 1];
     haptic(next ? 'selection' : 'success');
     setPlaced([...placed, side]);
+    setSettling(true);
     // Nothing the reader is on has changed, so say what did.
     announce(`${SORT_LINES[placed.length].takeaway} ${next ? next.text : FINISHED}`);
+  };
+
+  const tap = (side: LineSide) => {
+    if (!settling) {
+      place(side);
+    }
   };
 
   return (
@@ -81,7 +91,7 @@ export default function TryScreen() {
                   testID={`try-${side}`}
                   variant="secondary"
                   label={SIDE_LABEL[side]}
-                  onPress={() => place(side)}
+                  onPress={() => tap(side)}
                 />
               </View>
             ))}

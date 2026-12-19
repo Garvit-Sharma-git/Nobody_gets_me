@@ -28,7 +28,8 @@ in `src/features/onboarding/content.ts`. Most other words are in each screen and
   someone picks. A takeaway names the thought it's about, because the next one is already on top,
   and never says a worry isn't true. Habits are things people do, never a type of person.
 - **A double tap never decides anything.** Every step's buttons sit in the same place, so a new
-  screen ignores taps for its first half second, and a button that changes waits for the scene.
+  screen ignores taps for its first half second, the sorting buttons do the same for each new
+  thought, and a button that changes waits for the scene.
 - **One stage.** Scenes play on a deep teal panel (`Stage`), where the pastels stand out. The app
   stays light around it, and only the scene moves, never the background.
 - **Reduced motion:** everything appears in place, and every swipe has a button.

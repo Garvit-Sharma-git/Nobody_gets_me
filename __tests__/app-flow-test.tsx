@@ -360,7 +360,10 @@ describe('a clarity session in the chat', () => {
 
     await fireEvent.press(screen.getByTestId('new-chat'));
     expect(await screen.findByLabelText('Start over, without saving')).toBeTruthy();
+    // A double tap only asks.
     await fireEvent.press(screen.getByTestId('new-chat'));
+    expect(useSessionStore.getState().messages.length).toBeGreaterThan(1);
+    await tapAgain('new-chat');
 
     await waitFor(() =>
       expect(useSessionStore.getState().messages.map((message) => message.text)).toEqual([
