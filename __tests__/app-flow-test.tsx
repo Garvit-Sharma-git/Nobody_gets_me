@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Clipboard from 'expo-clipboard';
 import * as SecureStore from 'expo-secure-store';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
-import { Share } from 'react-native';
+import { Share, StyleSheet } from 'react-native';
 
 import TabsLayout from '@/app/(app)/(tabs)/_layout';
 import HistoryScreen from '@/app/(app)/(tabs)/history';
@@ -25,10 +25,14 @@ import RootLayout from '@/app/_layout';
 import HelpScreen from '@/app/help';
 import NotForYouScreen from '@/app/not-for-you';
 import OnboardingLayout from '@/app/onboarding/_layout';
+import HabitScreen from '@/app/onboarding/habit';
 import WelcomeScreen from '@/app/onboarding/index';
 import PreferencesScreen from '@/app/onboarding/preferences';
 import PromiseScreen from '@/app/onboarding/promise';
+import ReadyScreen from '@/app/onboarding/ready';
+import TryScreen from '@/app/onboarding/try';
 import PrivacyNoticeScreen from '@/app/privacy-notice';
+import { LONGEST_WAIT_MS } from '@/components/launch-cover';
 import { useCallsStore } from '@/features/calls/store';
 import type { Call } from '@/features/calls/types';
 import { CALL_TIMING } from '@/features/calls/use-call';
@@ -59,8 +63,11 @@ const routes = {
   'not-for-you': NotForYouScreen,
   'onboarding/_layout': OnboardingLayout,
   'onboarding/index': WelcomeScreen,
+  'onboarding/try': TryScreen,
   'onboarding/promise': PromiseScreen,
   'onboarding/preferences': PreferencesScreen,
+  'onboarding/habit': HabitScreen,
+  'onboarding/ready': ReadyScreen,
   '(app)/_layout': AppLayout,
   '(app)/(tabs)/_layout': TabsLayout,
   '(app)/(tabs)/index': HomeScreen,
@@ -573,6 +580,25 @@ describe('settings and privacy', () => {
     expect(screen.queryByTestId('lock-screen')).toBeNull();
   });
 
+  test('opening with the lock on goes from the splash to the lock, never to what’s behind it', async () => {
+    await useLockStore.getState().enable('2580', false);
+    // As on a cold start: the phone knows about the lock, but the app hasn't read it yet.
+    useLockStore.setState({ loaded: false, enabled: false, locked: false });
+    await renderRouter(routes, { initialUrl: '/' });
+
+    // Both are there from the first frame, with the splash on top.
+    const hidden = { includeHiddenElements: true };
+    const splash = await screen.findByTestId('launch-cover', hidden);
+    const lock = screen.getByTestId('lock-screen');
+    const layer = (view: typeof lock) => StyleSheet.flatten(view.props.style).zIndex ?? 0;
+    expect(layer(splash)).toBeGreaterThan(layer(lock));
+
+    await act(async () => jest.advanceTimersByTime(LONGEST_WAIT_MS));
+    await act(async () => jest.advanceTimersByTime(LONGEST_WAIT_MS));
+    expect(screen.queryByTestId('launch-cover', hidden)).toBeNull();
+    expect(screen.getByTestId('lock-screen')).toBeTruthy();
+  });
+
   test('turning revisit reminders off cancels the ones already set', async () => {
     useReflectionsStore.setState({
       reflections: [
@@ -591,7 +617,16 @@ describe('settings and privacy', () => {
   });
 
   test('delete everything clears the phone and starts again at welcome', async () => {
-    useReflectionsStore.setState({ reflections: [saved('r1', 'One')] });
+    useReflectionsStore.setState({
+      reflections: [saved('r1', 'One', { reminder: { at, notificationId: 'n1' } })],
+    });
+    useFeedbackStore.getState().add({ place: 'card', reason: 'inaccurate', note: 'My words' });
+    usePlansStore.getState().recordSession();
+    usePreferencesStore.getState().setRevisitReminders(false);
+    await useLockStore.getState().enable('2580', false);
+    // A chat that was never saved, with a message still being typed.
+    useSessionStore.getState().start('Something I never saved');
+    useSessionStore.getState().setDraft('Half a thought');
     useCallsStore.setState({
       calls: [
         {
@@ -612,10 +647,19 @@ describe('settings and privacy', () => {
     await fireEvent.press(await screen.findByTestId('delete-everything'));
     await fireEvent.press(screen.getByTestId('delete-everything'));
 
-    expect(await screen.findByTestId('welcome-continue')).toBeTruthy();
+    expect(await screen.findByTestId('welcome-untangle')).toBeTruthy();
     expect(screen).toHavePathname('/onboarding');
     expect(useReflectionsStore.getState().reflections).toHaveLength(0);
     expect(useCallsStore.getState().calls).toHaveLength(0);
+    expect(useFeedbackStore.getState().items).toHaveLength(0);
+    expect(usePlansStore.getState().used).toBe(0);
+    expect(usePreferencesStore.getState().revisitReminders).toBe(true);
+    expect(useSessionStore.getState()).toMatchObject({ text: '', draft: '', messages: [] });
+    expect(useOnboardingStore.getState()).toMatchObject(initialOnboardingData);
+    const Notifications = jest.requireMock('expo-notifications');
+    expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith('n1');
+    await waitFor(() => expect(useLockStore.getState().enabled).toBe(false));
+    expect(await SecureStore.getItemAsync('ngm.lock')).toBeNull();
   });
 
   test('withdrawing consent goes back to the promise step', async () => {

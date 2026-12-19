@@ -12,15 +12,14 @@ import { Icon, type IconName } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-scale';
 import { ThemedText } from '@/components/themed-text';
 import { useCallsStore } from '@/features/calls/store';
-import { useFeedbackStore } from '@/features/feedback/store';
 import { canUseBiometrics, useLockStore } from '@/features/lock/store';
 import { useOnboardingStore } from '@/features/onboarding/store';
 import { freeSessionsLeft, FREE_SESSIONS_PER_MONTH, usePlansStore } from '@/features/plans/store';
 import { usePreferencesStore } from '@/features/preferences/store';
+import { cancelAllReminders, deleteEverything } from '@/features/privacy/delete-everything';
 import { reflectionEngine } from '@/features/reflect/engine';
 import { sampleReflections } from '@/features/reflections/samples';
 import { useReflectionsStore } from '@/features/reflections/store';
-import { cancelRevisit } from '@/features/revisit/schedule';
 import { useTheme } from '@/hooks/use-theme';
 import { radius, spacing } from '@/theme/tokens';
 
@@ -135,12 +134,6 @@ export default function SettingsScreen() {
     canUseBiometrics().then(setHasBiometrics);
   }, []);
 
-  const cancelAllReminders = () => {
-    for (const reflection of useReflectionsStore.getState().reflections) {
-      void cancelRevisit(reflection.reminder?.notificationId);
-    }
-  };
-
   return (
     <AppScreen left={<BackButton />}>
       <FadeIn order={0}>
@@ -249,17 +242,7 @@ export default function SettingsScreen() {
           testID="delete-everything"
           label="Delete everything"
           confirmLabel="Tap again to delete it all"
-          onConfirm={() => {
-            cancelAllReminders();
-            useReflectionsStore.getState().clear();
-            useCallsStore.getState().clear();
-            useFeedbackStore.getState().clear();
-            usePlansStore.getState().reset();
-            usePreferencesStore.getState().reset();
-            void useLockStore.getState().disable();
-            // Onboarding resets last; the route guards then open the welcome screen.
-            resetOnboarding();
-          }}
+          onConfirm={deleteEverything}
         />
         <ThemedText variant="caption" color="textMuted">
           Delete everything removes your saved chats, calls, feedback, app lock and settings from

@@ -4,8 +4,11 @@ import * as Notifications from 'expo-notifications';
 import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { LaunchCover } from '@/components/launch-cover';
 import { LockGate } from '@/features/lock/components/lock-gate';
 import { useLockStore } from '@/features/lock/store';
 import { useAppStatus, useOnboardingHydrated } from '@/features/onboarding/store';
@@ -17,7 +20,7 @@ import { queryClient } from '@/lib/query-client';
 import { fontAssets } from '@/theme/fonts';
 
 // Keep the splash screen up until fonts and saved progress are ready, so the first frame
-// people see is the right screen, in the right typeface, with no flicker.
+// people see is the right screen, in the right typeface, with no flicker. `LaunchCover` hides it.
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 // A revisit reminder that arrives while the app is open still shows, quietly.
@@ -53,18 +56,13 @@ export default function RootLayout() {
   const hydrated = onboardingHydrated && reflectionsHydrated && lockLoaded;
   const status = useAppStatus();
   const { colors } = useTheme();
+  const [firstScreenUp, setFirstScreenUp] = useState(false);
   const ready = hydrated && (fontsLoaded || fontError !== null);
 
   // The lock is read before anything shows, so a locked app never flashes its content.
   useEffect(() => {
     void useLockStore.getState().load();
   }, []);
-
-  useEffect(() => {
-    if (ready) {
-      SplashScreen.hide();
-    }
-  }, [ready]);
 
   if (!ready) {
     return null;
@@ -84,40 +82,51 @@ export default function RootLayout() {
   };
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider value={navigationTheme}>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            animation: 'fade',
-            contentStyle: { backgroundColor: colors.background },
-          }}>
-          {/* Exactly one of these groups is available at a time. */}
-          <Stack.Protected guard={status === 'ready'} redirectTo={entry}>
-            <Stack.Screen name="(app)" />
-          </Stack.Protected>
-          <Stack.Protected guard={status === 'onboarding'} redirectTo={entry}>
-            <Stack.Screen name="onboarding" />
-          </Stack.Protected>
-          <Stack.Protected guard={status === 'blocked'} redirectTo={entry}>
-            <Stack.Screen name="not-for-you" />
-          </Stack.Protected>
+    <GestureHandlerRootView style={styles.root}>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider value={navigationTheme}>
+          <Stack
+            screenListeners={{ transitionEnd: () => setFirstScreenUp(true) }}
+            screenOptions={{
+              headerShown: false,
+              animation: 'fade',
+              contentStyle: { backgroundColor: colors.background },
+            }}>
+            {/* Exactly one of these groups is available at a time. */}
+            <Stack.Protected guard={status === 'ready'} redirectTo={entry}>
+              <Stack.Screen name="(app)" />
+            </Stack.Protected>
+            <Stack.Protected guard={status === 'onboarding'} redirectTo={entry}>
+              <Stack.Screen name="onboarding" />
+            </Stack.Protected>
+            <Stack.Protected guard={status === 'blocked'} redirectTo={entry}>
+              <Stack.Screen name="not-for-you" />
+            </Stack.Protected>
 
-          {/* Always available, so help is one tap away from any screen. */}
-          <Stack.Screen
-            name="help"
-            options={{
-              presentation: 'formSheet',
-              sheetAllowedDetents: [0.62, 1],
-              sheetGrabberVisible: true,
-              sheetCornerRadius: 24,
-            }}
-          />
-          <Stack.Screen name="privacy-notice" options={{ presentation: 'modal' }} />
-        </Stack>
-        <LockGate />
-        <StatusBar style="dark" />
-      </ThemeProvider>
-    </QueryClientProvider>
+            {/* Always available, so help is one tap away from any screen. */}
+            <Stack.Screen
+              name="help"
+              options={{
+                presentation: 'formSheet',
+                sheetAllowedDetents: [0.62, 1],
+                sheetGrabberVisible: true,
+                sheetCornerRadius: 24,
+              }}
+            />
+            <Stack.Screen name="privacy-notice" options={{ presentation: 'modal' }} />
+          </Stack>
+          <LockGate />
+          <StatusBar style="dark" />
+          {/* After the status bar, because the last one mounted sets its colour. */}
+          <LaunchCover firstScreenUp={firstScreenUp} />
+        </ThemeProvider>
+      </QueryClientProvider>
+    </GestureHandlerRootView>
   );
 }
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+});

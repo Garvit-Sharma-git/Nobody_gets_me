@@ -7,7 +7,7 @@ export type OnboardingData = {
   privacyConsent: { version: string; acceptedAt: string } | null;
   safetyAcknowledgedAt: string | null;
   completedAt: string | null;
-  /** What the person would like help with. Optional; it only orders the starter prompts. */
+  /** What the person would like help with. Optional; it orders the starter prompts and picks the example card. */
   interests: Interest[];
 };
 

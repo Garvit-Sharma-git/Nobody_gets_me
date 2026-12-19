@@ -61,7 +61,7 @@ export const PRIVACY_NOTICE: NoticeSection[] = [
   {
     title: 'Not emergency help',
     paragraphs: [
-      'Nobody Gets Me can’t respond to emergencies. If you might be in danger, contact your local emergency number or a crisis line. The Need help button shows free lines wherever you are.',
+      'Nobody Gets Me can’t respond to emergencies. If you might be in danger, contact your local emergency number or a crisis line. “Need help now?” in Settings shows free lines for your region, any time.',
     ],
   },
   {

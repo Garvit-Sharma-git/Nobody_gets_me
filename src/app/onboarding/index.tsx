@@ -1,38 +1,37 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { Button } from '@/components/button';
 import { FadeIn } from '@/components/fade-in';
-import { Icon, type IconName } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
-import { UntangleMark } from '@/components/untangle-mark';
 import PreferencesScreen from '@/app/onboarding/preferences';
 import PromiseScreen from '@/app/onboarding/promise';
 import { OnboardingScreen } from '@/features/onboarding/components/onboarding-screen';
+import { UntangleScene } from '@/features/onboarding/components/untangle-scene';
+import { UNTANGLED } from '@/features/onboarding/content';
 import { useGoToStep } from '@/features/onboarding/navigation';
 import { resumeStep } from '@/features/onboarding/steps';
 import { useOnboardingStore } from '@/features/onboarding/store';
 import { PRIVACY_NOTICE_VERSION } from '@/features/privacy/notice';
-import { useTheme } from '@/hooks/use-theme';
-import { radius, spacing } from '@/theme/tokens';
+import { useSequence } from '@/hooks/use-sequence';
+import { announce } from '@/lib/announce';
+import { spacing } from '@/theme/tokens';
 
-const STEPS: { icon: IconName; title: string; line: string }[] = [
-  { icon: 'create-outline', title: 'Say what happened', line: 'In your own words' },
-  { icon: 'git-compare-outline', title: 'Sort it out', line: 'Feelings, facts and assumptions' },
-  { icon: 'footsteps-outline', title: 'Choose your next step', line: 'On a card you can keep' },
-];
+const PAYOFF = 'Clarity before you react.';
 
 /**
  * Where onboarding opens: the welcome screen, or the step someone left off at, such as the
  * promise step after a new privacy notice. The step is shown in place rather than redirected
  * to, because the route guards swap this group in during the same render, before a redirect
- * could run. It's decided once, so the screen never changes underneath later steps.
+ * could run. It's decided once, so the screen never changes underneath later steps. The one
+ * exception is someone who deletes their data from the promise step: they're new again.
  */
 export default function OnboardingStart() {
   const [startAt] = useState(() =>
     resumeStep(useOnboardingStore.getState(), PRIVACY_NOTICE_VERSION),
   );
-  if (startAt === 'promise') {
+  const finishedBefore = useOnboardingStore((state) => state.completedAt !== null);
+  if (startAt === 'promise' && finishedBefore) {
     return <PromiseScreen />;
   }
   if (startAt === 'preferences') {
@@ -41,61 +40,54 @@ export default function OnboardingStart() {
   return <WelcomeScreen />;
 }
 
-/** Screen one of three: what the app does, in three steps. */
+/**
+ * The hook: one short reply, and everything a mind does with it. The button untangles the scene,
+ * which shows what the app is for faster than a paragraph could.
+ */
 function WelcomeScreen() {
-  const { colors } = useTheme();
   const goTo = useGoToStep();
+  const [untangled, setUntangled] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+
+  // The button changes once the scene has moved, so a double tap can't skip what it came to show.
+  useSequence(untangled, (schedule) => schedule(() => setRevealed(true), DOUBLE_TAP_MS));
+
+  const untangle = () => {
+    if (!untangled) {
+      setUntangled(true);
+      announce(`${UNTANGLED.label} ${PAYOFF}`);
+    }
+  };
 
   return (
     <OnboardingScreen
       step="welcome"
       showBack={false}
-      centered
       footer={
         <>
           <Button
-            testID="welcome-continue"
-            label="Get started"
-            icon="arrow-forward"
+            testID={revealed ? 'welcome-continue' : 'welcome-untangle'}
+            label={revealed ? 'Try it yourself' : 'Untangle it'}
+            icon={revealed ? 'arrow-forward' : undefined}
             haptic="confirm"
-            onPress={() => goTo('promise')}
+            onPress={() => (revealed ? goTo('try') : untangle())}
           />
           <ThemedText variant="caption" color="textMuted" style={styles.centered}>
             No sign-up needed
           </ThemedText>
         </>
       }>
-      <FadeIn order={0} style={styles.copy}>
-        <View style={[styles.mark, { backgroundColor: colors.primary }]}>
-          <UntangleMark size={30} />
-        </View>
+      <UntangleScene untangled={untangled} />
+      <FadeIn key={untangled ? 'after' : 'before'} order={untangled ? 4 : 1} style={styles.copy}>
         <ThemedText variant="display" accessibilityRole="header">
-          Clarity before you react.
+          {untangled ? PAYOFF : 'One text.\nA hundred theories.'}
         </ThemedText>
         <ThemedText color="textMuted">
-          When a friend or a date leaves you confused, talk it through one calm step at a time.
+          {untangled
+            ? 'Nobody Gets Me is for the friendships and dates that leave you confused.'
+            : 'You know the feeling.'}
         </ThemedText>
       </FadeIn>
-      <View style={styles.steps}>
-        {STEPS.map((step, index) => (
-          <FadeIn key={step.title} order={index + 2}>
-            <View
-              accessible
-              accessibilityLabel={`Step ${index + 1}: ${step.title}. ${step.line}`}
-              style={[styles.step, { backgroundColor: colors.surface }]}>
-              <View style={[styles.icon, { backgroundColor: colors.primarySoft }]}>
-                <Icon name={step.icon} size={20} color="primary" />
-              </View>
-              <View style={styles.flex}>
-                <ThemedText variant="label">{step.title}</ThemedText>
-                <ThemedText variant="caption" color="textMuted">
-                  {step.line}
-                </ThemedText>
-              </View>
-            </View>
-          </FadeIn>
-        ))}
-      </View>
     </OnboardingScreen>
   );
 }
@@ -103,35 +95,6 @@ function WelcomeScreen() {
 const styles = StyleSheet.create({
   copy: {
     gap: spacing.sm,
-  },
-  mark: {
-    alignItems: 'center',
-    borderRadius: radius.pill,
-    height: 56,
-    justifyContent: 'center',
-    marginBottom: spacing.sm,
-    width: 56,
-  },
-  steps: {
-    gap: spacing.sm,
-  },
-  step: {
-    alignItems: 'center',
-    borderRadius: radius.lg,
-    flexDirection: 'row',
-    gap: spacing.sm + spacing.xs,
-    padding: spacing.sm + spacing.xs,
-  },
-  icon: {
-    alignItems: 'center',
-    borderRadius: radius.pill,
-    height: 40,
-    justifyContent: 'center',
-    width: 40,
-  },
-  flex: {
-    flex: 1,
-    gap: 2,
   },
   centered: {
     textAlign: 'center',

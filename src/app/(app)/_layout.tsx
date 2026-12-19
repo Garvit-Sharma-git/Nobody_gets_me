@@ -1,9 +1,11 @@
 import * as Notifications from 'expo-notifications';
 import { Stack, useRouter } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
+import { useOnboardingStore } from '@/features/onboarding/store';
+import { useStartSession } from '@/features/reflect/use-start-session';
 import { useTheme } from '@/hooks/use-theme';
 
 /**
@@ -12,10 +14,15 @@ import { useTheme } from '@/hooks/use-theme';
  */
 export const unstable_settings = { anchor: '(tabs)' };
 
+/**
+ * The last reminder opened. It's kept outside the component because this layout goes away and
+ * comes back, such as after withdrawing consent, and the phone still hands over the old one.
+ */
+let handledReminder: string | null = null;
+
 /** Opens the card a revisit reminder was about, including when it launched the app. */
 function useReminderTaps() {
   const router = useRouter();
-  const handled = useRef<string | null>(null);
   useEffect(() => {
     // Notifications only exist on phones; the web preview has none.
     if (Platform.OS === 'web') {
@@ -26,8 +33,8 @@ function useReminderTaps() {
       // Reminders from before the Clarity Session called themselves check-ins.
       const id = data?.revisit ?? data?.checkIn;
       const key = response?.notification.request.identifier ?? null;
-      if (typeof id === 'string' && key !== null && handled.current !== key) {
-        handled.current = key;
+      if (typeof id === 'string' && key !== null && handledReminder !== key) {
+        handledReminder = key;
         router.push({ pathname: '/revisit/[id]', params: { id } });
       }
     };
@@ -41,10 +48,23 @@ function useReminderTaps() {
   }, [router]);
 }
 
+/** Opens the chat straight away when onboarding ended with "Start my first session". */
+function useFirstSession() {
+  const startSession = useStartSession();
+  const wanted = useOnboardingStore((state) => state.openFirstSession);
+  useEffect(() => {
+    if (wanted) {
+      useOnboardingStore.getState().clearFirstSession();
+      startSession();
+    }
+  }, [startSession, wanted]);
+}
+
 export default function AppLayout() {
   const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
   useReminderTaps();
+  useFirstSession();
   const sheet = { presentation: 'modal' } as const;
   return (
     <Stack

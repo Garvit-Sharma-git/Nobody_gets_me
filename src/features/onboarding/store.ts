@@ -3,19 +3,26 @@ import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import type { Habit } from '@/features/onboarding/content';
 import { getAppStatus } from '@/features/onboarding/steps';
 import type { AppStatus, OnboardingData } from '@/features/onboarding/types';
 import { PRIVACY_NOTICE_VERSION } from '@/features/privacy/notice';
 import type { Interest } from '@/features/reflect/taxonomy';
 
 type OnboardingActions = {
+  /** What they said they usually do. It words the last step, and is never saved. */
+  habit: Habit | null;
+  setHabit: (habit: Habit | null) => void;
+  /** Set when onboarding ends with "Start my first session". Never saved. */
+  openFirstSession: boolean;
+  clearFirstSession: () => void;
   blockAsUnderage: () => void;
   /** Withdraws consent; the app can't create anything new until it's given again. */
   withdrawPrivacy: () => void;
   /** The promise step: 18 or older, privacy notice agreed, safety note seen. */
   acceptPromise: (version: string) => void;
-  /** The last step: what they'd like help with, which may be nothing. */
-  complete: (interests: Interest[]) => void;
+  /** The last step: finishes onboarding with what they picked earlier, which may be nothing. */
+  complete: (interests: Interest[], options?: { startSession?: boolean }) => void;
   setInterests: (interests: Interest[]) => void;
   reset: () => void;
 };
@@ -51,9 +58,19 @@ export const useOnboardingStore = create<OnboardingData & OnboardingActions>()(
             safetyAcknowledgedAt: state.safetyAcknowledgedAt ?? at,
           };
         }),
-      complete: (interests) => set({ completedAt: now(), interests }),
+      habit: null,
+      setHabit: (habit) => set({ habit }),
+      openFirstSession: false,
+      clearFirstSession: () => set({ openFirstSession: false }),
+      complete: (interests, options) =>
+        set({
+          completedAt: now(),
+          interests,
+          habit: null,
+          openFirstSession: options?.startSession ?? false,
+        }),
       setInterests: (interests) => set({ interests }),
-      reset: () => set(initialOnboardingData),
+      reset: () => set({ ...initialOnboardingData, habit: null, openFirstSession: false }),
     }),
     {
       name: 'ngm.onboarding',

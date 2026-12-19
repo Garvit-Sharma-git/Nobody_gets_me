@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { Chip } from '@/components/chip';
 import { FadeIn } from '@/components/fade-in';
 import { ThemedText } from '@/components/themed-text';
 import { OnboardingScreen } from '@/features/onboarding/components/onboarding-screen';
+import { OptionRow } from '@/features/onboarding/components/option-row';
+import { INTEREST_LOOK } from '@/features/onboarding/content';
+import { useGoToStep } from '@/features/onboarding/navigation';
 import { useOnboardingStore } from '@/features/onboarding/store';
 import { INTERESTS, type Interest } from '@/features/reflect/taxonomy';
 import { spacing } from '@/theme/tokens';
@@ -13,49 +15,59 @@ import { spacing } from '@/theme/tokens';
 const ORDER = Object.keys(INTERESTS) as Interest[];
 
 /**
- * Screen three of three, and optional: what the person would like help with. It only decides
- * which starter prompts show first. Finishing opens Home through the route guards.
+ * Optional: what the person would like help with. It only decides which starter prompts show
+ * first, and which example card closes onboarding.
  */
 export default function PreferencesScreen() {
-  const complete = useOnboardingStore((state) => state.complete);
-  const [picked, setPicked] = useState<Interest[]>([]);
+  const goTo = useGoToStep();
+  const setInterests = useOnboardingStore((state) => state.setInterests);
+  const [picked, setPicked] = useState<Interest[]>(() => useOnboardingStore.getState().interests);
 
   return (
     <OnboardingScreen
       step="preferences"
       footer={
-        <Button
-          testID="preferences-done"
-          label={picked.length > 0 ? 'Continue' : 'Skip for now'}
-          haptic="success"
-          onPress={() => complete(picked)}
-        />
+        <>
+          <Button
+            testID="preferences-done"
+            label={picked.length > 0 ? 'Continue' : 'Skip'}
+            haptic="confirm"
+            onPress={() => {
+              setInterests(picked);
+              goTo('habit');
+            }}
+          />
+          <ThemedText variant="caption" color="textMuted" style={styles.centered}>
+            Picks your starter prompts. Stays on this phone.
+          </ThemedText>
+        </>
       }>
       <FadeIn order={0} style={styles.header}>
         <ThemedText variant="title" accessibilityRole="header">
           What would you like help with?
         </ThemedText>
-        <ThemedText color="textMuted">Optional. Pick any that fit.</ThemedText>
+        <ThemedText color="textMuted">Pick any that fit.</ThemedText>
       </FadeIn>
-      <FadeIn order={1}>
-        <View accessibilityLabel="What you’d like help with" style={styles.chips}>
-          {ORDER.map((id) => {
-            const selected = picked.includes(id);
-            return (
-              <Chip
-                key={id}
+      <View accessibilityLabel="What you’d like help with" style={styles.options}>
+        {ORDER.map((id, index) => {
+          const selected = picked.includes(id);
+          return (
+            <FadeIn key={id} order={index + 1}>
+              <OptionRow
                 testID={`interest-${id}`}
                 role="checkbox"
                 label={INTERESTS[id].label}
+                icon={INTEREST_LOOK[id].icon}
+                tint={INTEREST_LOOK[id].tint}
                 selected={selected}
                 onSelect={() =>
                   setPicked(selected ? picked.filter((item) => item !== id) : [...picked, id])
                 }
               />
-            );
-          })}
-        </View>
-      </FadeIn>
+            </FadeIn>
+          );
+        })}
+      </View>
     </OnboardingScreen>
   );
 }
@@ -64,9 +76,10 @@ const styles = StyleSheet.create({
   header: {
     gap: spacing.xs,
   },
-  chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
+  options: {
+    gap: spacing.sm + spacing.xs,
+  },
+  centered: {
+    textAlign: 'center',
   },
 });

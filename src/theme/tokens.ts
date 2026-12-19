@@ -60,6 +60,12 @@ export const maxFontScale: Record<TypographyVariant, number> = {
 };
 
 /**
+ * Above this text-size setting, things that sit side by side stack, and decoration makes way, so
+ * words don't break in the middle.
+ */
+export const largeText = 1.4;
+
+/**
  * Motion. Press feedback is fast; everything else settles with a critically damped spring
  * (no bounce) so movement feels calm rather than playful.
  */

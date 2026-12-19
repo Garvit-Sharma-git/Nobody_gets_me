@@ -1,20 +1,34 @@
 import type { AppStatus, OnboardingData } from '@/features/onboarding/types';
 
 /**
- * Three short screens, and no sign-up before the first session:
- * 1. welcome explains what the app does, in three steps;
- * 2. promise sets expectations (not a therapist, not a companion, not a judge), and records
+ * Short, hands-on, and no sign-up before the first session:
+ * 1. welcome shows the problem and lets the person untangle it;
+ * 2. try is a quick go at the app's one big idea: what you know and what you're guessing;
+ * 3. promise sets expectations (not a therapist, not a companion, not a judge), and records
  *    the 18+ confirmation, privacy consent and the safety note in one tap;
- * 3. preferences asks, optionally, what the person would like help with.
+ * 4. preferences asks, optionally, what the person would like help with;
+ * 5. habit asks, optionally, what they usually do; it shapes the next screen and isn't saved;
+ * 6. ready shows an example card that fits their answers, and opens the first session.
+ * Nothing is asked about the person until they've agreed to the promise step.
  */
-export const ONBOARDING_STEPS = ['welcome', 'promise', 'preferences'] as const;
+export const ONBOARDING_STEPS = [
+  'welcome',
+  'try',
+  'promise',
+  'preferences',
+  'habit',
+  'ready',
+] as const;
 
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 
 export const STEP_HREF = {
   welcome: '/onboarding',
+  try: '/onboarding/try',
   promise: '/onboarding/promise',
   preferences: '/onboarding/preferences',
+  habit: '/onboarding/habit',
+  ready: '/onboarding/ready',
 } as const satisfies Record<OnboardingStep, string>;
 
 /** True once everything the promise step records is on file for the current notice. */

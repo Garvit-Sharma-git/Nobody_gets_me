@@ -41,7 +41,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     flexDirection: 'row',
     gap: spacing.xs + 2,
-    minHeight: minTouchTarget - 4,
+    minHeight: minTouchTarget,
     paddingHorizontal: spacing.sm + spacing.xs + 2,
   },
 });

@@ -89,7 +89,8 @@ native code, such as RevenueCat, use a development build: `--profile development
 
 - `com.nobodygetsme.app` is the Android package name and iOS bundle ID. It cannot be changed after
   the first Play upload, so change it in `app.json` now if you want a different one.
-- The app icon and splash screen are still Expo placeholders.
+- The app icon and splash screen are in `app.json`, with the art in `assets/`. iPhones use the
+  layered `assets/app.icon`, which opens in Apple's Icon Composer.
 - `LICENSE` is the MIT license that came with Expo's starter template. Replace or delete it if the
   app stays closed-source.
 
