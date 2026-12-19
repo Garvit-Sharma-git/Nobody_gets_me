@@ -1,20 +1,37 @@
 import { StyleSheet, View } from 'react-native';
 
+import { Button } from '@/components/button';
 import { FadeIn } from '@/components/fade-in';
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { OnboardingScreen } from '@/features/onboarding/components/onboarding-screen';
+import { useOnboardingStore } from '@/features/onboarding/store';
 import { HelplineList } from '@/features/safety/helpline-list';
 import { localHelp } from '@/features/safety/helplines';
 import { useTheme } from '@/hooks/use-theme';
 import { radius, spacing } from '@/theme/tokens';
 
-/** Shown to anyone under 18. Kind, with real places to turn, and no way to argue past it. */
+/**
+ * Shown to anyone under 18. Kind, with real places to turn, and no way to argue past it. Only a
+ * development build can start onboarding again, so testing this path never locks anyone out.
+ */
 export default function NotForYouScreen() {
   const { colors } = useTheme();
   const help = localHelp();
   return (
-    <OnboardingScreen step={null} showBack={false}>
+    <OnboardingScreen
+      step={null}
+      showBack={false}
+      footer={
+        __DEV__ ? (
+          <Button
+            testID="dev-restart-onboarding"
+            variant="quiet"
+            label="Developer: restart onboarding"
+            onPress={() => useOnboardingStore.getState().reset()}
+          />
+        ) : null
+      }>
       <FadeIn order={0}>
         <View style={[styles.badge, { backgroundColor: colors.roseSoft }]}>
           <Icon name="heart-outline" size={28} color="primary" />

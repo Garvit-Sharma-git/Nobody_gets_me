@@ -152,3 +152,34 @@ jest.mock('expo-speech-recognition', () => {
   globalThis as { expo?: { modules?: Record<string, unknown> } }
 ).expo!.modules!.ExpoSpeechRecognition =
   jest.requireMock('expo-speech-recognition').ExpoSpeechRecognitionModule;
+
+// Photos: the picker is closed without choosing, unless a test hands back a screenshot.
+jest.mock('expo-image-picker', () => ({
+  launchImageLibraryAsync: jest.fn(async () => ({ canceled: true, assets: null })),
+}));
+
+// The phone's text recognition. Tests choose what it "reads" with `extractTextFromImage`.
+jest.mock('expo-text-extractor', () => ({
+  isSupported: true,
+  extractTextFromImage: jest.fn(async () => []),
+}));
+(globalThis as { expo?: { modules?: Record<string, unknown> } }).expo!.modules!.ExpoTextExtractor =
+  jest.requireMock('expo-text-extractor');
+
+// The app's cache, where the picker leaves its copy of a photo. Deleted files are listed.
+jest.mock('expo-file-system', () => {
+  const deleted: string[] = [];
+  class File {
+    uri: string;
+    constructor(uri: string) {
+      this.uri = uri;
+    }
+    get exists() {
+      return !deleted.includes(this.uri);
+    }
+    delete() {
+      deleted.push(this.uri);
+    }
+  }
+  return { File, Paths: { cache: { uri: 'file:///cache/' } }, __deleted: deleted };
+});

@@ -109,3 +109,24 @@ describe('speech recognition in Expo Go', () => {
     }
   });
 });
+
+describe('reading photos in Expo Go', () => {
+  test('is skipped without loading the package when its native module is missing', async () => {
+    const modules = (globalThis as { expo: { modules: Record<string, unknown> } }).expo.modules;
+    const present = modules.ExpoTextExtractor;
+    delete modules.ExpoTextExtractor;
+    try {
+      await jest.isolateModulesAsync(async () => {
+        // A fresh copy of the module, which hasn't looked for text recognition yet.
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        const { canReadPhotos, readPhotoWords } = require('@/features/reflect/photo-text');
+        expect(canReadPhotos()).toBe(false);
+        expect(await readPhotoWords('file:///cache/ImagePicker/shot.jpg')).toEqual({
+          kind: 'failed',
+        });
+      });
+    } finally {
+      modules.ExpoTextExtractor = present;
+    }
+  });
+});

@@ -17,6 +17,7 @@ import {
 } from '@/features/reflect/engine/schemas';
 import { maskNames, maskSensitive } from '@/features/reflect/mask';
 import { detectCrisis, detectSafetyConcern, withSafety } from '@/features/reflect/safety';
+import { cleanScreenshotText } from '@/features/reflect/photo-text';
 
 const SEEN =
   'I texted my friend Sam on Tuesday asking if she wanted to hang out. She left me on read but posted a story an hour later. She probably thinks I’m annoying.';
@@ -251,5 +252,39 @@ describe('reading replies to the guide', () => {
     });
     expect(read('next-step', 'let it go').nextStep).toEqual({ kind: 'let-go', note: '' });
     expect(read('next-step', 'hmm').nextStep).toBeNull();
+  });
+});
+
+describe('reading a screenshot', () => {
+  test('keeps the messages and names, and drops what the app adds around them', () => {
+    expect(
+      cleanScreenshotText([
+        '9:41 5G 100%',
+        '< Sam',
+        'Today 9:12 PM',
+        'Hey, are you free on Saturday?\nDelivered',
+        'Yesterday',
+        'Read 10:42 PM',
+        'Seen by Sam',
+        'Dec 13, 2026 at 9:41 PM',
+        '...',
+        'iMessage',
+        'Type a message',
+      ]),
+    ).toBe(['Sam', 'Hey, are you free on Saturday?'].join('\n'));
+  });
+
+  test('a message that only mentions a day or a time is kept', () => {
+    expect(
+      cleanScreenshotText([
+        'Tuesday I asked if she wanted to hang out',
+        'Can we talk at 9:30?',
+        'Read it 😅',
+      ]),
+    ).toBe(
+      ['Tuesday I asked if she wanted to hang out', 'Can we talk at 9:30?', 'Read it 😅'].join(
+        '\n',
+      ),
+    );
   });
 });

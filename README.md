@@ -24,11 +24,14 @@ npm start                    # scan the QR code with the Expo Go app on your pho
 The app runs without Supabase configured. First launch opens onboarding. Until the AI backend is
 connected, a rules-based demo AI stands in, labelled "Demo AI" on screen. In development builds,
 Settings has a Developer section to add sample cards, reset the free sessions and restart
-onboarding.
+onboarding, and the "Come back at 18" screen has its own restart button, so trying the under-18
+path never locks you out.
 
 Calls speak in Expo Go, but listening needs the phone's speech recognizer, which comes with a
 development build (`npx eas-cli@latest build --profile development`). Until then, calls in Expo
-Go ask you to type your replies.
+Go ask you to type your replies. The chat's mic and its photo button work the same way: they use
+the phone's own speech and text recognition, so in Expo Go they explain that and you type
+instead.
 
 - Onboarding's strategy and design principles: `docs/onboarding.md`.
 - The core app's screens, privacy rules and AI contract: `docs/core-app.md`.
