@@ -43,6 +43,7 @@ import { initialOnboardingData, useOnboardingStore } from '@/features/onboarding
 import { usePlansStore } from '@/features/plans/store';
 import { usePreferencesStore } from '@/features/preferences/store';
 import { PRIVACY_NOTICE_VERSION } from '@/features/privacy/notice';
+import { DICTATION_TIMING } from '@/features/reflect/use-dictation';
 import { reflectionEngine } from '@/features/reflect/engine';
 import { ASK_WHAT_HAPPENED, ASK_WHO } from '@/features/reflect/engine/demo-engine';
 import {
@@ -689,7 +690,12 @@ const recognizer = () =>
   jest.requireMock('expo-speech-recognition') as {
     __emit: (name: string, event?: unknown) => void;
     ExpoSpeechRecognitionModule: Record<
-      'isRecognitionAvailable' | 'start' | 'abort' | 'setCategoryIOS',
+      | 'isRecognitionAvailable'
+      | 'requestPermissionsAsync'
+      | 'start'
+      | 'stop'
+      | 'abort'
+      | 'setCategoryIOS',
       jest.Mock
     >;
   };
@@ -985,5 +991,169 @@ describe('calls', () => {
     await fireEvent.press(await screen.findByTestId('call-make-card'));
     expect(await screen.findByText(/It sounds like you might be feeling anxious/)).toBeTruthy();
     expect(useSessionStore.getState().callId).toBe('c2');
+  });
+});
+
+const photos = () =>
+  jest.requireMock('expo-image-picker') as { launchImageLibraryAsync: jest.Mock };
+const photoReader = () =>
+  jest.requireMock('expo-text-extractor') as {
+    isSupported: boolean;
+    extractTextFromImage: jest.Mock;
+  };
+const deletedFiles = () =>
+  (jest.requireMock('expo-file-system') as { __deleted: string[] }).__deleted;
+const yourMessages = () =>
+  useSessionStore.getState().messages.filter((message) => message.from === 'you');
+
+/** From Home to the Chat tab, where the guide is waiting. */
+async function openChat() {
+  await renderRouter(routes, { initialUrl: '/' });
+  await fireEvent.press(await screen.findByTestId('tab-chat'));
+  expect(await screen.findByText(OPENER.text)).toBeTruthy();
+}
+
+/** The person picks a photo, and the phone reads these words in it. */
+function pickPhoto(uri: string, words: string[] | Error) {
+  photos().launchImageLibraryAsync.mockResolvedValueOnce({ canceled: false, assets: [{ uri }] });
+  if (words instanceof Error) {
+    photoReader().extractTextFromImage.mockRejectedValueOnce(words);
+  } else {
+    photoReader().extractTextFromImage.mockResolvedValueOnce(words);
+  }
+}
+
+describe('the chat’s tab bar, mic and photos', () => {
+  const timing = { ...DICTATION_TIMING };
+  afterEach(() => Object.assign(DICTATION_TIMING, timing));
+
+  test('on the Chat tab the bar shrinks to icons, and grows back on the others', async () => {
+    await renderRouter(routes, { initialUrl: '/' });
+    expect(await screen.findByText('Home', { includeHiddenElements: false })).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('tab-chat'));
+    expect(await screen.findByText(OPENER.text)).toBeTruthy();
+    // The labels are out of sight, but every tab still says what it is.
+    expect(screen.queryByText('Home', { includeHiddenElements: false })).toBeNull();
+    expect(screen.queryByText('History', { includeHiddenElements: false })).toBeNull();
+    expect(screen.getByTestId('tab-history').props.accessibilityLabel).toBe('History');
+
+    await fireEvent.press(screen.getByTestId('tab-home'));
+    expect(await screen.findByText('Home', { includeHiddenElements: false })).toBeTruthy();
+  });
+
+  test('the mic types what the person says into the box, for them to check and send', async () => {
+    await openChat();
+    await fireEvent.press(screen.getByTestId('chat-mic'));
+    expect(await screen.findByText(/^Listening… tap the mic to stop/)).toBeTruthy();
+    expect(screen.getByTestId('chat-mic').props.accessibilityLabel).toBe('Stop voice typing');
+
+    // Words appear as they're said.
+    await say('I texted my friend Sam', false);
+    expect(screen.getByTestId('chat-input').props.value).toBe('I texted my friend Sam');
+    await say(SEEN);
+    await fireEvent.press(screen.getByTestId('chat-mic'));
+
+    await waitFor(() => expect(screen.queryByText(/^Listening/)).toBeNull());
+    expect(recognizer().ExpoSpeechRecognitionModule.stop).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('chat-input').props.value).toBe(SEEN);
+    // Nothing goes until the person sends it.
+    expect(yourMessages()).toHaveLength(0);
+    await fireEvent.press(screen.getByTestId('chat-send'));
+    expect(await screen.findByTestId('looks-right')).toBeTruthy();
+    expect(yourMessages().map((message) => message.text)).toEqual([SEEN]);
+  });
+
+  test('voice typing follows what’s already written, and a long pause turns the mic off', async () => {
+    DICTATION_TIMING.quietMs = 100;
+    await openChat();
+    await fireEvent.changeText(screen.getByTestId('chat-input'), 'She left me on read.');
+    await fireEvent.press(screen.getByTestId('chat-mic'));
+    expect(await screen.findByText(/^Listening/)).toBeTruthy();
+
+    await say('I think she’s annoyed with me', false);
+    const both = 'She left me on read. I think she’s annoyed with me';
+    expect(screen.getByTestId('chat-input').props.value).toBe(both);
+
+    await waitFor(() => expect(screen.queryByText(/^Listening/)).toBeNull());
+    expect(recognizer().ExpoSpeechRecognitionModule.stop).toHaveBeenCalled();
+    expect(screen.getByTestId('chat-input').props.value).toBe(both);
+  });
+
+  test('leaving the chat turns the mic off', async () => {
+    await openChat();
+    await fireEvent.press(screen.getByTestId('chat-mic'));
+    expect(await screen.findByText(/^Listening/)).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('tab-history'));
+    await waitFor(() => expect(recognizer().ExpoSpeechRecognitionModule.abort).toHaveBeenCalled());
+  });
+
+  test('the mic says how else to talk when it can’t listen, or isn’t allowed to', async () => {
+    const { isRecognitionAvailable, requestPermissionsAsync, start } =
+      recognizer().ExpoSpeechRecognitionModule;
+    isRecognitionAvailable.mockReturnValue(false);
+    try {
+      await openChat();
+      await fireEvent.press(screen.getByTestId('chat-mic'));
+      expect(await screen.findByText(/Try the mic on your keyboard, or type\./)).toBeTruthy();
+    } finally {
+      isRecognitionAvailable.mockReturnValue(true);
+    }
+
+    requestPermissionsAsync.mockResolvedValueOnce({ granted: false });
+    await fireEvent.press(screen.getByTestId('chat-mic'));
+    expect(await screen.findByText(/turn on the microphone for Nobody Gets Me/)).toBeTruthy();
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  test('a screenshot’s words are read on the phone and put in the box to check, and the photo is deleted', async () => {
+    const shot = 'file:///cache/ImagePicker/shot-1.jpg';
+    pickPhoto(shot, ['9:41 5G 100%', '< Sam', 'Are we still on for Saturday?', 'Read 10:42 PM']);
+    await openChat();
+    await fireEvent.changeText(screen.getByTestId('chat-input'), 'She hasn’t answered this.');
+    await fireEvent.press(screen.getByTestId('chat-photo'));
+
+    await waitFor(() =>
+      expect(screen.getByTestId('chat-input').props.value).toBe(
+        'She hasn’t answered this.\n\nFrom my screenshot:\nSam\nAre we still on for Saturday?',
+      ),
+    );
+    expect(screen.getByTestId('chat-note')).toHaveTextContent(/Check them, and add anything/);
+    expect(photoReader().extractTextFromImage).toHaveBeenCalledWith(shot);
+    expect(deletedFiles()).toContain(shot);
+    // Nothing goes until the person sends it.
+    expect(yourMessages()).toHaveLength(0);
+  });
+
+  test('a photo with no words, or one that can’t be read, adds nothing and is still deleted', async () => {
+    pickPhoto('file:///cache/ImagePicker/selfie.jpg', ['9:41']);
+    await openChat();
+    await fireEvent.press(screen.getByTestId('chat-photo'));
+    expect(await screen.findByText(/couldn’t find any words in that photo/)).toBeTruthy();
+
+    pickPhoto('file:///cache/ImagePicker/blurry.jpg', new Error('Model still downloading'));
+    await fireEvent.press(screen.getByTestId('chat-photo'));
+    expect(await screen.findByText(/couldn’t read that photo just now/)).toBeTruthy();
+
+    expect(screen.getByTestId('chat-input').props.value).toBe('');
+    expect(deletedFiles()).toEqual(
+      expect.arrayContaining([
+        'file:///cache/ImagePicker/selfie.jpg',
+        'file:///cache/ImagePicker/blurry.jpg',
+      ]),
+    );
+  });
+
+  test('where photos can’t be read, the picker doesn’t open', async () => {
+    photoReader().isSupported = false;
+    try {
+      await openChat();
+      await fireEvent.press(screen.getByTestId('chat-photo'));
+      expect(await screen.findByText(/Reading photos isn’t available/)).toBeTruthy();
+      expect(photos().launchImageLibraryAsync).not.toHaveBeenCalled();
+    } finally {
+      photoReader().isSupported = true;
+    }
   });
 });

@@ -24,13 +24,14 @@ import type { Stage } from '@/features/reflect/types';
 import { useTheme } from '@/hooks/use-theme';
 import { maxContentWidth, radius, spacing } from '@/theme/tokens';
 
+// Short enough for one line beside the photo and mic buttons, even on a small phone.
 const PLACEHOLDERS: Partial<Record<Stage, string>> = {
-  share: 'Type what’s on your mind…',
+  share: 'Type or tap the mic…',
   'follow-up': 'Type your answer…',
-  feelings: 'Or tell me in your own words…',
-  sort: 'Tell me anything to add…',
-  perspectives: 'Or tell me which fits…',
-  'next-step': 'Or say it in your own words…',
+  feelings: 'Or in your own words…',
+  sort: 'Anything to add?',
+  perspectives: 'Or say which fits…',
+  'next-step': 'Or in your own words…',
 };
 
 /**

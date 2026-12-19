@@ -180,6 +180,39 @@ describe('onboarding', () => {
     expect(screen.getByLabelText('Call 988 Lifeline on 9 8 8')).toBeTruthy();
   });
 
+  test('a development build can restart onboarding from the under-18 screen', async () => {
+    useOnboardingStore.setState({
+      ...initialOnboardingData,
+      ageBlockedAt: '2026-12-19T10:00:00.000Z',
+    });
+    await renderRouter(routes, { initialUrl: '/' });
+
+    expect(await screen.findByText('Come back at 18')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('dev-restart-onboarding'));
+
+    expect(await screen.findByTestId('welcome-untangle')).toBeTruthy();
+    expect(screen).toHavePathname('/onboarding');
+    expect(useOnboardingStore.getState().ageBlockedAt).toBeNull();
+  });
+
+  test('a store build has no way past the under-18 screen', async () => {
+    const globals = globalThis as { __DEV__?: boolean };
+    const wasDev = globals.__DEV__;
+    globals.__DEV__ = false;
+    try {
+      useOnboardingStore.setState({
+        ...initialOnboardingData,
+        ageBlockedAt: '2026-12-19T10:00:00.000Z',
+      });
+      await renderRouter(routes, { initialUrl: '/' });
+
+      expect(await screen.findByText('Come back at 18')).toBeTruthy();
+      expect(screen.queryByTestId('dev-restart-onboarding')).toBeNull();
+    } finally {
+      globals.__DEV__ = wasDev;
+    }
+  });
+
   test('a returning person is asked to agree to an updated privacy notice', async () => {
     useOnboardingStore.setState({
       ...initialOnboardingData,

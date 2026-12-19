@@ -8,7 +8,9 @@ dating coach, and not an engagement machine. Every session ends at a Clarity Car
 ## Navigation
 
 Three tabs in a floating bar: **Home**, **Chat** and **History**. On each, Settings is the gear
-top left and the call button is top right. Settings opens as its own page. Help lines live in
+top left and the call button is top right. Settings opens as its own page. On the Chat tab the
+bar settles into a small pill of icons, so the conversation has the room, and grows back with its
+labels on Home and History; screen readers hear each tab's name either way. Help lines live in
 Settings ("Need help now?") and appear by themselves whenever crisis or abuse words come up.
 
 ## Home
@@ -28,7 +30,7 @@ a tap, and it ends at the Clarity Card. The steps live in one controller,
 
 | Step | What the guide does | What the person can do |
 | --- | --- | --- |
-| What's on your mind? | Asks, with starter prompts as chips. | Type it however it comes out. |
+| What's on your mind? | Asks, with starter prompts as chips. | Type it however it comes out, say it with the mic, or add the words from a screenshot. |
 | Follow-ups | Zero to two questions, only when essential context is missing, each with its reason. | Answer, tap "Skip this question", or type "skip". |
 | Feelings and needs | One warm line that shows it heard them, then "It sounds like you might be feeling…" and what seems to matter. | Tap chips, or say it differently ("more frustrated than anxious"), then "Looks right". |
 | Know vs assuming | Lays out what they know and what they might be assuming, the thinking habit (never a label), what's still unknown, and one honest question. | Tap a line to reword, move or remove it; type anything to add. |
@@ -36,6 +38,13 @@ a tap, and it ends at the Clarity Card. The steps live in one controller,
 | Next step | Ask, Wait, Express, Set a boundary, Let go, Reflect more, explained neutrally, none chosen. | Tap one, or say it: "I'll just ask her", which also becomes the note. |
 | Clarity Card | Shows the card. | Save it, make a small edit, flag it, or finish without saving. |
 | Close | "You don't need to solve the whole situation right now." | A revisit reminder, "Help me say it" for Ask, Express and Boundary, and Done. |
+
+Beside the message box, the photo button (left) reads the words in a screenshot and the mic
+(right) turns speech into text, as the person speaks. Either way the words land in the box for
+the person to check and change; nothing sends by itself. Both use the phone's own recognition,
+on the phone where it can (`src/features/reflect/photo-text.ts` with Apple's Vision or Google's
+ML Kit; `src/features/reflect/use-dictation.ts`), so both need a development build. In Expo Go
+each explains that, and the person types instead.
 
 The conversation stays in memory while the app is open, so switching tabs never loses it. "New
 chat" clears it (asking first once something unsaved is written), and Done starts the next one
@@ -96,6 +105,10 @@ replies and the guide still speaks.
 - **Unsaved chats are never kept.** They live in memory while the app is open. Saving keeps the
   card and the whole chat together, encrypted on the phone with AES-256-GCM; deleting removes
   both.
+- **Photos stay on the phone.** A photo the person picks is read on the phone, its words go
+  into the message box for them to check, and the picker's copy is deleted straight away. The
+  photo is never uploaded, sent to the AI or kept; only the words they send are used, with email
+  addresses and phone numbers removed as usual. Voice typing records nothing either.
 - **Safety comes first.** What someone writes is checked on the phone before any AI call. Crisis
   words open a support screen with free lines and no analysis. Abuse or control is named plainly,
   the right lines are offered, and other perspectives are left out (`withSafety`).
@@ -128,8 +141,8 @@ always the person's choice.
 
 ## Not built yet
 
-- Voice input, weekly reflection and export beyond sharing a card as text (P1).
-- Screenshots and pattern insights (P2).
+- Voice notes, weekly reflection and export beyond sharing a card as text (P1).
+- Understanding a screenshot beyond its words, such as who said what, and pattern insights (P2).
 - Accounts, server storage and store payments: they need the backend and a development build.
 - Storage will need a move: every saved card sits in one encrypted entry, and Android struggles
   with a single entry over about 2 MB. Move cards to SQLite before people save hundreds.

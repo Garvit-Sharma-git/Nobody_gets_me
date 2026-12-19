@@ -6,7 +6,7 @@
  * before launch. Bump PRIVACY_NOTICE_VERSION whenever the meaning changes: everyone is then
  * asked to agree again.
  */
-export const PRIVACY_NOTICE_VERSION = '2026-12-19-draft';
+export const PRIVACY_NOTICE_VERSION = '2026-12-19.2-draft';
 
 export type NoticeSection = { title: string; paragraphs: string[] };
 
@@ -22,6 +22,7 @@ export const PRIVACY_NOTICE: NoticeSection[] = [
     paragraphs: [
       'What you write in a session: the situation, your answers, and any message you ask for help with.',
       'What you say on a call, as a written transcript.',
+      'If you add a photo, such as a screenshot of messages, the words your phone reads in it. The photo itself isn’t collected.',
       'The cards you choose to save, with the chat each came from, and any feedback you send about a response.',
       'Basic technical information such as your device type and app version. This never includes what you write.',
     ],
@@ -44,10 +45,17 @@ export const PRIVACY_NOTICE: NoticeSection[] = [
     ],
   },
   {
-    title: 'Calls',
+    title: 'Talking instead of typing',
     paragraphs: [
-      'If you choose to talk instead of type, your phone turns what you say into text. Where your phone can, this happens on the phone itself. Otherwise your phone’s speech service, from Apple or Google, processes the audio to do it.',
-      'The audio itself is never saved. Each call’s transcript is kept so you can look back, and you can delete any call, or all of them, in Settings.',
+      'If you choose to talk instead of type, with the mic in a chat or on a call, your phone turns what you say into text. Where your phone can, this happens on the phone itself. Otherwise your phone’s speech service, from Apple or Google, processes the audio to do it.',
+      'The audio itself is never saved. Words you say with the mic go into the message box, for you to check before you send them. Each call’s transcript is kept so you can look back, and you can delete any call, or all of them, in Settings.',
+    ],
+  },
+  {
+    title: 'Photos',
+    paragraphs: [
+      'If you add a photo, such as a screenshot of messages, your phone reads the words in it, on the phone itself. Nothing in the photo is sent anywhere to do this.',
+      'The words go into the message box, where you can check and change them before you send them, and then they’re handled like anything else you write. The photo itself is never uploaded or kept: the app’s copy is deleted as soon as its words are read.',
     ],
   },
   {

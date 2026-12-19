@@ -41,7 +41,8 @@ in `src/features/onboarding/content.ts`. Most other words are in each screen and
 ## Special cases
 
 - **Under 18:** a kind "Come back at 18" screen with the local youth lines. The result is saved,
-  so going back doesn't reopen onboarding.
+  so going back doesn't reopen onboarding. Development builds add "Developer: restart onboarding"
+  there, so testing this path never locks you out; store builds have no way past it.
 - **Updated privacy notice or withdrawn consent:** bump `PRIVACY_NOTICE_VERSION` when the
   meaning changes. Returning people see "Before you continue" and agree again, or delete their
   data instead. That clears everything, as "Delete everything" in Settings does, and starts again
