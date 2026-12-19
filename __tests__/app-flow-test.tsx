@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Clipboard from 'expo-clipboard';
 import * as SecureStore from 'expo-secure-store';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
-import { Share } from 'react-native';
+import { Share, StyleSheet } from 'react-native';
 
 import TabsLayout from '@/app/(app)/(tabs)/_layout';
 import HistoryScreen from '@/app/(app)/(tabs)/history';
@@ -25,10 +25,14 @@ import RootLayout from '@/app/_layout';
 import HelpScreen from '@/app/help';
 import NotForYouScreen from '@/app/not-for-you';
 import OnboardingLayout from '@/app/onboarding/_layout';
+import HabitScreen from '@/app/onboarding/habit';
 import WelcomeScreen from '@/app/onboarding/index';
 import PreferencesScreen from '@/app/onboarding/preferences';
 import PromiseScreen from '@/app/onboarding/promise';
+import ReadyScreen from '@/app/onboarding/ready';
+import TryScreen from '@/app/onboarding/try';
 import PrivacyNoticeScreen from '@/app/privacy-notice';
+import { LONGEST_WAIT_MS } from '@/components/launch-cover';
 import { useCallsStore } from '@/features/calls/store';
 import type { Call } from '@/features/calls/types';
 import { CALL_TIMING } from '@/features/calls/use-call';
@@ -52,6 +56,7 @@ import {
 import { useSessionStore } from '@/features/reflect/session-store';
 import { useReflectionsStore } from '@/features/reflections/store';
 import type { Reflection } from '@/features/reflections/types';
+import { DOUBLE_TAP_MS } from '@/lib/double-tap';
 
 const routes = {
   _layout: RootLayout,
@@ -60,8 +65,11 @@ const routes = {
   'not-for-you': NotForYouScreen,
   'onboarding/_layout': OnboardingLayout,
   'onboarding/index': WelcomeScreen,
+  'onboarding/try': TryScreen,
   'onboarding/promise': PromiseScreen,
   'onboarding/preferences': PreferencesScreen,
+  'onboarding/habit': HabitScreen,
+  'onboarding/ready': ReadyScreen,
   '(app)/_layout': AppLayout,
   '(app)/(tabs)/_layout': TabsLayout,
   '(app)/(tabs)/index': HomeScreen,
@@ -119,6 +127,12 @@ const saved = (id: string, title: string, changes: Partial<Reflection> = {}): Re
 async function send(text: string) {
   await fireEvent.changeText(await screen.findByTestId('chat-input'), text);
   await fireEvent.press(screen.getByTestId('chat-send'));
+}
+
+/** The second of the two separate taps that a button which asks twice needs. */
+async function tapAgain(testID: string) {
+  await act(async () => jest.advanceTimersByTime(DOUBLE_TAP_MS));
+  await fireEvent.press(screen.getByTestId(testID));
 }
 
 /** From Home into the chat, sharing what's on the person's mind. */
@@ -346,7 +360,10 @@ describe('a clarity session in the chat', () => {
 
     await fireEvent.press(screen.getByTestId('new-chat'));
     expect(await screen.findByLabelText('Start over, without saving')).toBeTruthy();
+    // A double tap only asks.
     await fireEvent.press(screen.getByTestId('new-chat'));
+    expect(useSessionStore.getState().messages.length).toBeGreaterThan(1);
+    await tapAgain('new-chat');
 
     await waitFor(() =>
       expect(useSessionStore.getState().messages.map((message) => message.text)).toEqual([
@@ -545,7 +562,7 @@ describe('history and revisits', () => {
 
     await fireEvent.press(screen.getByTestId('delete-card'));
     expect(useReflectionsStore.getState().reflections).toHaveLength(1);
-    await fireEvent.press(screen.getByTestId('delete-card'));
+    await tapAgain('delete-card');
     expect(await screen.findByText('Chats you save will show up here')).toBeTruthy();
     share.mockRestore();
   });
@@ -574,6 +591,25 @@ describe('settings and privacy', () => {
     expect(screen.queryByTestId('lock-screen')).toBeNull();
   });
 
+  test('opening with the lock on goes from the splash to the lock, never to what’s behind it', async () => {
+    await useLockStore.getState().enable('2580', false);
+    // As on a cold start: the phone knows about the lock, but the app hasn't read it yet.
+    useLockStore.setState({ loaded: false, enabled: false, locked: false });
+    await renderRouter(routes, { initialUrl: '/' });
+
+    // Both are there from the first frame, with the splash on top.
+    const hidden = { includeHiddenElements: true };
+    const splash = await screen.findByTestId('launch-cover', hidden);
+    const lock = screen.getByTestId('lock-screen');
+    const layer = (view: typeof lock) => StyleSheet.flatten(view.props.style).zIndex ?? 0;
+    expect(layer(splash)).toBeGreaterThan(layer(lock));
+
+    await act(async () => jest.advanceTimersByTime(LONGEST_WAIT_MS));
+    await act(async () => jest.advanceTimersByTime(LONGEST_WAIT_MS));
+    expect(screen.queryByTestId('launch-cover', hidden)).toBeNull();
+    expect(screen.getByTestId('lock-screen')).toBeTruthy();
+  });
+
   test('turning revisit reminders off cancels the ones already set', async () => {
     useReflectionsStore.setState({
       reflections: [
@@ -592,7 +628,16 @@ describe('settings and privacy', () => {
   });
 
   test('delete everything clears the phone and starts again at welcome', async () => {
-    useReflectionsStore.setState({ reflections: [saved('r1', 'One')] });
+    useReflectionsStore.setState({
+      reflections: [saved('r1', 'One', { reminder: { at, notificationId: 'n1' } })],
+    });
+    useFeedbackStore.getState().add({ place: 'card', reason: 'inaccurate', note: 'My words' });
+    usePlansStore.getState().recordSession();
+    usePreferencesStore.getState().setRevisitReminders(false);
+    await useLockStore.getState().enable('2580', false);
+    // A chat that was never saved, with a message still being typed.
+    useSessionStore.getState().start('Something I never saved');
+    useSessionStore.getState().setDraft('Half a thought');
     useCallsStore.setState({
       calls: [
         {
@@ -611,18 +656,30 @@ describe('settings and privacy', () => {
     await renderRouter(routes, { initialUrl: '/settings' });
 
     await fireEvent.press(await screen.findByTestId('delete-everything'));
+    // A double tap is one slip, not two decisions.
     await fireEvent.press(screen.getByTestId('delete-everything'));
+    expect(useReflectionsStore.getState().reflections).toHaveLength(1);
+    await tapAgain('delete-everything');
 
-    expect(await screen.findByTestId('welcome-continue')).toBeTruthy();
+    expect(await screen.findByTestId('welcome-untangle')).toBeTruthy();
     expect(screen).toHavePathname('/onboarding');
     expect(useReflectionsStore.getState().reflections).toHaveLength(0);
     expect(useCallsStore.getState().calls).toHaveLength(0);
+    expect(useFeedbackStore.getState().items).toHaveLength(0);
+    expect(usePlansStore.getState().used).toBe(0);
+    expect(usePreferencesStore.getState().revisitReminders).toBe(true);
+    expect(useSessionStore.getState()).toMatchObject({ text: '', draft: '', messages: [] });
+    expect(useOnboardingStore.getState()).toMatchObject(initialOnboardingData);
+    const Notifications = jest.requireMock('expo-notifications');
+    expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith('n1');
+    await waitFor(() => expect(useLockStore.getState().enabled).toBe(false));
+    expect(await SecureStore.getItemAsync('ngm.lock')).toBeNull();
   });
 
   test('withdrawing consent goes back to the promise step', async () => {
     await renderRouter(routes, { initialUrl: '/settings' });
     await fireEvent.press(await screen.findByTestId('withdraw-consent'));
-    await fireEvent.press(screen.getByTestId('withdraw-consent'));
+    await tapAgain('withdraw-consent');
 
     expect(await screen.findByText('Before you continue')).toBeTruthy();
     expect(screen).toHavePathname('/onboarding');
@@ -911,7 +968,7 @@ describe('calls', () => {
     expect(screen.getByTestId('call-make-card')).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('delete-call'));
-    await fireEvent.press(screen.getByTestId('delete-call'));
+    await tapAgain('delete-call');
     expect(await screen.findByText('Your calls will show up here')).toBeTruthy();
     expect(useCallsStore.getState().calls).toHaveLength(0);
   });

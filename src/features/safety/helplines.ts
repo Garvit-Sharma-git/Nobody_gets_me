@@ -67,7 +67,7 @@ const US_DOMESTIC_VIOLENCE: Helpline = {
   name: 'National Domestic Violence Hotline',
   number: '1-800-799-7233',
   description: 'Free, confidential, 24/7. You can also text START to 88788',
-  pillLabel: 'Domestic violence hotline',
+  pillLabel: 'Domestic violence 1-800-799-7233',
   via: 'call',
 };
 
@@ -104,7 +104,7 @@ const GB_DOMESTIC_ABUSE: Helpline = {
   name: 'National Domestic Abuse Helpline',
   number: '0808 2000 247',
   description: 'Free, confidential, 24/7',
-  pillLabel: 'Domestic abuse helpline',
+  pillLabel: 'Domestic abuse 0808 2000 247',
   via: 'call',
 };
 

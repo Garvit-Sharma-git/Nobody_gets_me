@@ -24,7 +24,7 @@ describe('onboarding status', () => {
     expect(resumeStep(promised, 'v2')).toBe('preferences');
   });
 
-  test('the preferences step finishes onboarding', () => {
+  test('the last step finishes onboarding', () => {
     expect(getAppStatus(done, 'v2')).toBe('ready');
   });
 

@@ -1,38 +1,60 @@
 import { useCanGoBack } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { AppScreen } from '@/components/app-screen';
 import { BackButton } from '@/components/back-button';
+import { StepProgress } from '@/features/onboarding/components/step-progress';
 import type { OnboardingStep } from '@/features/onboarding/steps';
+import { DOUBLE_TAP_MS } from '@/lib/double-tap';
+import { spacing } from '@/theme/tokens';
 
 type OnboardingScreenProps = {
-  /** Current step, or `null` for screens outside onboarding's three steps. */
+  /** Current step, or `null` for screens outside onboarding's steps, which show no progress. */
   step: OnboardingStep | null;
   children: ReactNode;
   footer?: ReactNode;
   showBack?: boolean;
-  /** Vertically centre short content, as on the welcome screen. */
-  centered?: boolean;
-  /** Full-screen layer drawn above everything, such as the finishing celebration. */
-  overlay?: ReactNode;
+  /** The top-right action, such as Skip. */
+  right?: ReactNode;
 };
 
 /** The app frame for onboarding's screens. */
 export function OnboardingScreen({
+  step,
+  right,
   children,
   footer,
   showBack = true,
-  centered = false,
-  overlay,
 }: OnboardingScreenProps) {
   const canGoBack = useCanGoBack() && showBack;
+  const [openedAt] = useState(() => Date.now());
+
   return (
     <AppScreen
       left={canGoBack ? <BackButton /> : null}
-      footer={footer}
-      overlay={overlay}
-      centered={centered}>
+      center={step ? <StepProgress step={step} /> : null}
+      right={right}
+      footer={
+        footer ? (
+          // Every step's buttons sit in the same place, and a screen takes touches while it's still
+          // sliding in. So for a moment this swallows them, and a double tap can't answer the next
+          // step too.
+          <View
+            testID="onboarding-footer"
+            onStartShouldSetResponderCapture={() => Date.now() - openedAt < DOUBLE_TAP_MS}
+            style={styles.footer}>
+            {footer}
+          </View>
+        ) : null
+      }>
       {children}
     </AppScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  footer: {
+    gap: spacing.sm,
+  },
+});

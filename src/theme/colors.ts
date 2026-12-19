@@ -28,6 +28,12 @@ export const colors = {
   // The Untangle button: a lighter teal to start its gradient, and its soft glow.
   primaryBright: '#4C9296',
   primaryGlow: 'rgba(47, 107, 111, 0.35)',
+  // The onboarding stage: one deep teal panel where the pastels really stand out. White and
+  // muted stage text both read well on it, and so do the pastels themselves.
+  stage: '#123F43',
+  stageGlow: '#2B7A7C',
+  onStage: '#FFFFFF',
+  onStageMuted: '#C3DCDB',
 } as const;
 
 export type ColorName = keyof typeof colors;

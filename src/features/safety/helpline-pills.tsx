@@ -22,7 +22,9 @@ export function HelplinePills({ helplines }: { helplines: Helpline[] }) {
           onPress={() => contactHelpline(helpline)}
           style={[styles.pill, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <Icon name={VIA_ICON[helpline.via]} size={16} color="primary" />
-          <ThemedText variant="label">{helpline.pillLabel}</ThemedText>
+          <ThemedText variant="label" style={styles.label}>
+            {helpline.pillLabel}
+          </ThemedText>
         </PressableScale>
       ))}
     </View>
@@ -41,7 +43,13 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     flexDirection: 'row',
     gap: spacing.xs + 2,
-    minHeight: minTouchTarget - 4,
+    maxWidth: '100%',
+    minHeight: minTouchTarget,
     paddingHorizontal: spacing.sm + spacing.xs + 2,
+    paddingVertical: spacing.xs,
+  },
+  // A long name wraps rather than pushing its number off the screen.
+  label: {
+    flexShrink: 1,
   },
 });
