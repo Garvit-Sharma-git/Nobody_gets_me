@@ -15,6 +15,7 @@ import { useOnboardingStore } from '@/features/onboarding/store';
 import { PRIVACY_NOTICE_VERSION } from '@/features/privacy/notice';
 import { useSequence } from '@/hooks/use-sequence';
 import { announce } from '@/lib/announce';
+import { DOUBLE_TAP_MS } from '@/lib/double-tap';
 import { spacing } from '@/theme/tokens';
 
 const PAYOFF = 'Clarity before you react.';

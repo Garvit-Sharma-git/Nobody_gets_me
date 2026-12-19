@@ -14,6 +14,7 @@ import type { LineSide } from '@/features/reflect/types';
 import { useSequence } from '@/hooks/use-sequence';
 import { useTheme } from '@/hooks/use-theme';
 import { announce } from '@/lib/announce';
+import { DOUBLE_TAP_MS } from '@/lib/double-tap';
 import { haptic } from '@/lib/haptics';
 import { largeText, maxFontScale, radius, spacing, typography } from '@/theme/tokens';
 

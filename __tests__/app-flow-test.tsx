@@ -55,6 +55,7 @@ import {
 import { useSessionStore } from '@/features/reflect/session-store';
 import { useReflectionsStore } from '@/features/reflections/store';
 import type { Reflection } from '@/features/reflections/types';
+import { DOUBLE_TAP_MS } from '@/lib/double-tap';
 
 const routes = {
   _layout: RootLayout,
@@ -125,6 +126,12 @@ const saved = (id: string, title: string, changes: Partial<Reflection> = {}): Re
 async function send(text: string) {
   await fireEvent.changeText(await screen.findByTestId('chat-input'), text);
   await fireEvent.press(screen.getByTestId('chat-send'));
+}
+
+/** The second of the two separate taps that a button which asks twice needs. */
+async function tapAgain(testID: string) {
+  await act(async () => jest.advanceTimersByTime(DOUBLE_TAP_MS));
+  await fireEvent.press(screen.getByTestId(testID));
 }
 
 /** From Home into the chat, sharing what's on the person's mind. */
@@ -551,7 +558,7 @@ describe('history and revisits', () => {
 
     await fireEvent.press(screen.getByTestId('delete-card'));
     expect(useReflectionsStore.getState().reflections).toHaveLength(1);
-    await fireEvent.press(screen.getByTestId('delete-card'));
+    await tapAgain('delete-card');
     expect(await screen.findByText('Chats you save will show up here')).toBeTruthy();
     share.mockRestore();
   });
@@ -645,7 +652,10 @@ describe('settings and privacy', () => {
     await renderRouter(routes, { initialUrl: '/settings' });
 
     await fireEvent.press(await screen.findByTestId('delete-everything'));
+    // A double tap is one slip, not two decisions.
     await fireEvent.press(screen.getByTestId('delete-everything'));
+    expect(useReflectionsStore.getState().reflections).toHaveLength(1);
+    await tapAgain('delete-everything');
 
     expect(await screen.findByTestId('welcome-untangle')).toBeTruthy();
     expect(screen).toHavePathname('/onboarding');
@@ -665,7 +675,7 @@ describe('settings and privacy', () => {
   test('withdrawing consent goes back to the promise step', async () => {
     await renderRouter(routes, { initialUrl: '/settings' });
     await fireEvent.press(await screen.findByTestId('withdraw-consent'));
-    await fireEvent.press(screen.getByTestId('withdraw-consent'));
+    await tapAgain('withdraw-consent');
 
     expect(await screen.findByText('Before you continue')).toBeTruthy();
     expect(screen).toHavePathname('/onboarding');
@@ -949,7 +959,7 @@ describe('calls', () => {
     expect(screen.getByTestId('call-make-card')).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('delete-call'));
-    await fireEvent.press(screen.getByTestId('delete-call'));
+    await tapAgain('delete-call');
     expect(await screen.findByText('Your calls will show up here')).toBeTruthy();
     expect(useCallsStore.getState().calls).toHaveLength(0);
   });

@@ -26,7 +26,6 @@ import PrivacyNoticeScreen from '@/app/privacy-notice';
 import { useCallsStore } from '@/features/calls/store';
 import { useFeedbackStore } from '@/features/feedback/store';
 import { useLockStore } from '@/features/lock/store';
-import { SETTLE_MS } from '@/features/onboarding/components/onboarding-screen';
 import { SORT_LINES } from '@/features/onboarding/content';
 import { initialOnboardingData, useOnboardingStore } from '@/features/onboarding/store';
 import { FREE_SESSIONS_PER_MONTH, usePlansStore } from '@/features/plans/store';
@@ -36,6 +35,7 @@ import { OPENER } from '@/features/reflect/guide-lines';
 import { useSessionStore } from '@/features/reflect/session-store';
 import { sampleReflections } from '@/features/reflections/samples';
 import { useReflectionsStore } from '@/features/reflections/store';
+import { DOUBLE_TAP_MS } from '@/lib/double-tap';
 
 const routes = {
   _layout: RootLayout,
@@ -168,9 +168,11 @@ describe('onboarding', () => {
   test('someone under 18 is kindly turned away, with helplines', async () => {
     await renderRouter(routes, { initialUrl: '/onboarding/promise' });
     await fireEvent.press(await screen.findByTestId('promise-under-18'));
-    // One stray tap can't lock an adult out: it asks again first.
+    // One stray tap can't lock an adult out, and neither can a double tap: it asks again first.
     expect(screen.getByText('Tap again if you’re under 18')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('promise-under-18'));
     expect(useOnboardingStore.getState().ageBlockedAt).toBeNull();
+    await act(async () => jest.advanceTimersByTime(DOUBLE_TAP_MS));
     await fireEvent.press(screen.getByTestId('promise-under-18'));
 
     expect(await screen.findByText('Come back at 18')).toBeTruthy();
@@ -287,7 +289,7 @@ describe('onboarding', () => {
     await renderRouter(routes, { initialUrl: '/onboarding/promise' });
     const footer = screen.getByTestId('onboarding-footer');
     expect(footer.props.onStartShouldSetResponderCapture()).toBe(true);
-    await act(async () => jest.advanceTimersByTime(SETTLE_MS));
+    await act(async () => jest.advanceTimersByTime(DOUBLE_TAP_MS));
     expect(footer.props.onStartShouldSetResponderCapture()).toBe(false);
   });
 
@@ -361,6 +363,7 @@ describe('onboarding', () => {
 
     await fireEvent.press(await screen.findByTestId('promise-delete'));
     expect(useReflectionsStore.getState().reflections).toHaveLength(1);
+    await act(async () => jest.advanceTimersByTime(DOUBLE_TAP_MS));
     await fireEvent.press(screen.getByTestId('promise-delete'));
 
     expect(await screen.findByTestId('welcome-untangle')).toBeTruthy();
