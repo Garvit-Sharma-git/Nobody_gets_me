@@ -28,6 +28,7 @@ export function buildReflection(session: Session, now = new Date()): Reflection 
     concern: clarity.concern,
     nextStep: session.nextStep,
     words: { text: session.text.trim(), answers: answersOf(session) },
+    conversation: session.messages.map(({ from, text }) => ({ from, text })),
     reminder: null,
     revisits: [],
     resolved: false,

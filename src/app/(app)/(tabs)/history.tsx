@@ -6,7 +6,13 @@ import { AppScreen } from '@/components/app-screen';
 import { Button } from '@/components/button';
 import { FadeIn } from '@/components/fade-in';
 import { Icon } from '@/components/icon';
+import { SegmentedTabs } from '@/components/segmented-tabs';
+import { SettingsButton } from '@/components/settings-button';
 import { ThemedText } from '@/components/themed-text';
+import { CallButton } from '@/features/calls/components/call-button';
+import { CallRow } from '@/features/calls/components/call-row';
+import { useCallsStore } from '@/features/calls/store';
+import { useStartCall } from '@/features/calls/use-start-call';
 import { useStartSession } from '@/features/reflect/use-start-session';
 import { ProgressCounts } from '@/features/reflections/components/progress-counts';
 import { ReflectionRow } from '@/features/reflections/components/reflection-row';
@@ -24,6 +30,7 @@ function matches(reflection: Reflection, query: string): boolean {
     reflection.summary,
     reflection.words.text,
     reflection.nextStep?.note ?? '',
+    ...(reflection.conversation ?? []).map((line) => line.text),
     ...reflection.lines.map((line) => line.text),
   ]
     .join(' ')
@@ -35,39 +42,84 @@ function matches(reflection: Reflection, query: string): boolean {
     .every((word) => words.includes(word));
 }
 
-/** Every saved card, newest first, with plain counts of what the person has done. */
+/**
+ * History, in two tabs. Chats: every saved chat with its card, newest first, and plain counts of
+ * what the person has done. Calls: every call, with its transcript.
+ */
 export default function HistoryScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const startSession = useStartSession();
+  const startCall = useStartCall();
   const reflections = useReflectionsStore((state) => state.reflections);
+  const calls = useCallsStore((state) => state.calls);
+  const [view, setView] = useState<'chats' | 'calls'>('chats');
   const [query, setQuery] = useState('');
   const due = new Set(dueRevisits(reflections).map((reflection) => reflection.id));
   const shown = query.trim() ? reflections.filter((r) => matches(r, query)) : reflections;
 
   return (
-    <AppScreen tab>
-      <FadeIn order={0}>
+    <AppScreen tab left={<SettingsButton />} right={<CallButton />}>
+      <FadeIn order={0} style={styles.top}>
         <ThemedText variant="title" accessibilityRole="header">
           History
         </ThemedText>
+        <SegmentedTabs
+          label="History"
+          value={view}
+          onChange={setView}
+          options={[
+            { id: 'chats', label: `Chats · ${reflections.length}`, testID: 'history-chats' },
+            { id: 'calls', label: `Calls · ${calls.length}`, testID: 'history-calls' },
+          ]}
+        />
       </FadeIn>
 
-      {reflections.length === 0 ? (
+      {view === 'calls' ? (
+        calls.length === 0 ? (
+          <FadeIn order={1} style={styles.empty}>
+            <View style={[styles.emptyIcon, { backgroundColor: colors.primarySoft }]}>
+              <Icon name="call-outline" size={28} color="primary" />
+            </View>
+            <ThemedText variant="heading" style={styles.centered}>
+              Your calls will show up here
+            </ThemedText>
+            <ThemedText color="textMuted" style={styles.centered}>
+              Each one keeps a transcript of what was said.
+            </ThemedText>
+            <Button
+              testID="history-call"
+              variant="secondary"
+              label="Talk it through on a call"
+              onPress={startCall}
+            />
+          </FadeIn>
+        ) : (
+          <FadeIn order={1} style={styles.list}>
+            {calls.map((call) => (
+              <CallRow
+                key={call.id}
+                call={call}
+                onPress={() => router.push({ pathname: '/calls/[id]', params: { id: call.id } })}
+              />
+            ))}
+          </FadeIn>
+        )
+      ) : reflections.length === 0 ? (
         <FadeIn order={1} style={styles.empty}>
           <View style={[styles.emptyIcon, { backgroundColor: colors.primarySoft }]}>
             <Icon name="albums-outline" size={28} color="primary" />
           </View>
           <ThemedText variant="heading" style={styles.centered}>
-            Cards you save will show up here
+            Chats you save will show up here
           </ThemedText>
           <ThemedText color="textMuted" style={styles.centered}>
-            Each one keeps what happened, what you felt, and the step you chose.
+            Each one keeps its Clarity Card and the conversation it came from.
           </ThemedText>
           <Button
             testID="history-start"
             variant="secondary"
-            label="Start a clarity session"
+            label="Start a chat"
             onPress={() => startSession()}
           />
         </FadeIn>
@@ -86,10 +138,10 @@ export default function HistoryScreen() {
                 <Icon name="search" size={18} color="textMuted" />
                 <TextInput
                   testID="history-search"
-                  accessibilityLabel="Search your cards"
+                  accessibilityLabel="Search your chats"
                   value={query}
                   onChangeText={setQuery}
-                  placeholder="Search your cards"
+                  placeholder="Search your chats"
                   placeholderTextColor={colors.textMuted}
                   selectionColor={colors.primary}
                   returnKeyType="search"
@@ -105,7 +157,7 @@ export default function HistoryScreen() {
           ) : null}
           <FadeIn order={3} style={styles.list}>
             {shown.length === 0 ? (
-              <ThemedText color="textMuted">No cards match “{query.trim()}”.</ThemedText>
+              <ThemedText color="textMuted">No chats match “{query.trim()}”.</ThemedText>
             ) : null}
             {shown.map((reflection) => (
               <ReflectionRow
@@ -125,6 +177,9 @@ export default function HistoryScreen() {
 }
 
 const styles = StyleSheet.create({
+  top: {
+    gap: spacing.md,
+  },
   empty: {
     alignItems: 'center',
     gap: spacing.sm,

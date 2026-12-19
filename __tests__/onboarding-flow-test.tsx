@@ -5,7 +5,8 @@ import { Linking } from 'react-native';
 import TabsLayout from '@/app/(app)/(tabs)/_layout';
 import HistoryScreen from '@/app/(app)/(tabs)/history';
 import HomeScreen from '@/app/(app)/(tabs)/index';
-import SettingsScreen from '@/app/(app)/(tabs)/settings';
+import ChatTab from '@/app/(app)/(tabs)/chat';
+import SettingsScreen from '@/app/(app)/settings';
 import AppLayout from '@/app/(app)/_layout';
 import RootLayout from '@/app/_layout';
 import HelpScreen from '@/app/help';
@@ -31,7 +32,8 @@ const routes = {
   '(app)/(tabs)/_layout': TabsLayout,
   '(app)/(tabs)/index': HomeScreen,
   '(app)/(tabs)/history': HistoryScreen,
-  '(app)/(tabs)/settings': SettingsScreen,
+  '(app)/(tabs)/chat': ChatTab,
+  '(app)/settings': SettingsScreen,
 };
 
 beforeEach(async () => {
@@ -109,11 +111,20 @@ describe('onboarding', () => {
     expect(screen).toHavePathname('/');
   });
 
-  test('help is one tap away, with the lines for this phone’s region', async () => {
+  test('help is in Settings, with the lines for this phone’s region', async () => {
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    const at = '2026-12-13T10:00:00.000Z';
+    useOnboardingStore.setState({
+      ...initialOnboardingData,
+      adultConfirmedAt: at,
+      privacyConsent: { version: PRIVACY_NOTICE_VERSION, acceptedAt: at },
+      safetyAcknowledgedAt: at,
+      completedAt: at,
+    });
     await renderRouter(routes, { initialUrl: '/' });
 
-    await fireEvent.press(await screen.findByLabelText('Need help now?'));
+    await fireEvent.press(await screen.findByTestId('open-settings'));
+    await fireEvent.press(await screen.findByTestId('open-help'));
     expect(await screen.findByLabelText('Text HOME to 7 4 1 7 4 1, Crisis Text Line')).toBeTruthy();
     expect(
       screen.getByLabelText('Call National Domestic Violence Hotline on 1 8 0 0 7 9 9 7 2 3 3'),

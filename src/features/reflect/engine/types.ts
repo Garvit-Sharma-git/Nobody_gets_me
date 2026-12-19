@@ -1,9 +1,13 @@
 import type {
   Answer,
+  CheckStep,
   Clarity,
+  FeelingId,
   MessageHelp,
   MessageStyle,
+  NeedId,
   NextStep,
+  Understanding,
 } from '@/features/reflect/types';
 
 /** Follow-up questions are asked only when essential context is missing, and never more. */
@@ -13,6 +17,14 @@ export type FollowUpsInput = { text: string };
 export type FollowUpsResult = { questions: { text: string; why: string }[] };
 export type ClarifyInput = { text: string; answers: Answer[] };
 export type DraftInput = { style: MessageStyle; draft: string; nextStep: NextStep | null };
+export type UnderstandInput = {
+  step: CheckStep;
+  /** What the person said or typed back. */
+  reply: string;
+  feelings: FeelingId[];
+  needs: NeedId[];
+  perspectives: string[];
+};
 
 /**
  * Everything the app asks of the AI. Screens only talk to this interface, so the demo engine
@@ -26,4 +38,6 @@ export interface ReflectionEngine {
   clarify(input: ClarifyInput): Promise<Clarity>;
   /** Helps say a chosen next step in the person's own voice. Never sends anything. */
   draft(input: DraftInput): Promise<MessageHelp>;
+  /** Reads a reply to a check, such as "more frustrated than anxious" or "the second one". */
+  understand(input: UnderstandInput): Promise<Understanding>;
 }

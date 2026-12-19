@@ -58,55 +58,93 @@ export const NEEDS: Record<NeedId, { label: string }> = {
  * Thinking habits name a way of reading a situation, never a person. They appear beside an
  * assumption that quotes the person's own words.
  */
-export const TRAPS: Record<TrapId, { label: string; meaning: string }> = {
-  'mind-reading': { label: 'Guessing their thoughts', meaning: 'Filling in what they think' },
-  'fortune-telling': { label: 'Predicting the ending', meaning: 'Deciding how it will go' },
-  'worst-case': { label: 'Jumping to the worst', meaning: 'Picking the scariest outcome' },
-  'always-never': { label: 'Always or never', meaning: 'One moment becomes forever' },
-  'its-about-me': { label: 'Taking it personally', meaning: 'Assuming it’s about you' },
-  'all-or-nothing': { label: 'All or nothing', meaning: 'No middle ground' },
-  'feelings-as-facts': { label: 'Feelings as facts', meaning: 'It feels true, so it is' },
-  should: { label: 'Should rules', meaning: 'How things “should” go' },
+export const TRAPS: Record<TrapId, { label: string; meaning: string; spoken: string }> = {
+  'mind-reading': {
+    label: 'Guessing their thoughts',
+    meaning: 'Filling in what they think',
+    spoken: 'guessing what they’re thinking',
+  },
+  'fortune-telling': {
+    label: 'Predicting the ending',
+    meaning: 'Deciding how it will go',
+    spoken: 'predicting how it ends',
+  },
+  'worst-case': {
+    label: 'Jumping to the worst',
+    meaning: 'Picking the scariest outcome',
+    spoken: 'jumping to the worst',
+  },
+  'always-never': {
+    label: 'Always or never',
+    meaning: 'One moment becomes forever',
+    spoken: 'turning one moment into always or never',
+  },
+  'its-about-me': {
+    label: 'Taking it personally',
+    meaning: 'Assuming it’s about you',
+    spoken: 'taking it personally',
+  },
+  'all-or-nothing': {
+    label: 'All or nothing',
+    meaning: 'No middle ground',
+    spoken: 'all-or-nothing thinking',
+  },
+  'feelings-as-facts': {
+    label: 'Feelings as facts',
+    meaning: 'It feels true, so it is',
+    spoken: 'treating a feeling as a fact',
+  },
+  should: {
+    label: 'Should rules',
+    meaning: 'How things “should” go',
+    spoken: 'holding it to how things should go',
+  },
 };
 
 /** The six next steps, each with a neutral explanation. */
 export const NEXT_STEPS: Record<
   NextStepKind,
-  { icon: IconName; label: string; explain: string; example: string }
+  { icon: IconName; label: string; explain: string; example: string; verb: string }
 > = {
   ask: {
     icon: 'chatbubbles-outline',
     label: 'Ask',
+    verb: 'ask',
     explain: 'Have a calm conversation, or ask what’s going on.',
     example: 'Ask if everything’s okay between us',
   },
   wait: {
     icon: 'time-outline',
     label: 'Wait',
+    verb: 'wait',
     explain: 'Give it some time before you react.',
     example: 'Give it a day before doing anything',
   },
   express: {
     icon: 'heart-outline',
     label: 'Express',
+    verb: 'tell them how it affected you',
     explain: 'Tell them how it affected you.',
     example: 'Tell them it hurt to be left out',
   },
   boundary: {
     icon: 'shield-checkmark-outline',
     label: 'Set a boundary',
+    verb: 'set a boundary',
     explain: 'Decide what’s okay for you, and say it.',
     example: 'Say I need plans made with me, not around me',
   },
   'let-go': {
     icon: 'leaf-outline',
     label: 'Let go',
+    verb: 'let it go for now',
     explain: 'Choose not to put more energy into this right now.',
     example: 'Let this one go for now',
   },
   reflect: {
     icon: 'bookmark-outline',
     label: 'Reflect more',
+    verb: 'reflect on it more',
     explain: 'Save it and come back to it later.',
     example: 'Come back to this when I’ve slept on it',
   },

@@ -4,6 +4,7 @@ import {
   buildDemoClarity,
   demoDraft,
   demoFollowUps,
+  demoUnderstand,
   soften,
   topicOf,
   trapFor,
@@ -12,6 +13,7 @@ import {
   claritySchema,
   followUpsSchema,
   messageHelpSchema,
+  understandingSchema,
 } from '@/features/reflect/engine/schemas';
 import { maskNames, maskSensitive } from '@/features/reflect/mask';
 import { detectCrisis, detectSafetyConcern, withSafety } from '@/features/reflect/safety';
@@ -187,5 +189,67 @@ describe('asking without accusing', () => {
     ],
   ])('%s', (draft, message) => {
     expect(demoDraft({ style: 'ask', draft }).message).toBe(message);
+  });
+});
+
+describe('reading replies to the guide', () => {
+  const base = {
+    feelings: ['anxious', 'uncertain'] as const,
+    needs: ['reassurance'] as const,
+    perspectives: [
+      'She may have read it at a busy moment and meant to reply later.',
+      'She might not be sure how to answer.',
+      'She may be pulling back, and asking is the clearest way to know.',
+    ],
+  };
+  const read = (step: 'feelings' | 'sort' | 'perspectives' | 'next-step', reply: string) => {
+    const result = demoUnderstand({
+      ...base,
+      feelings: [...base.feelings],
+      needs: [...base.needs],
+      step,
+      reply,
+    });
+    expect(understandingSchema.parse(result)).toEqual(result);
+    return result;
+  };
+
+  test('a yes moves on', () => {
+    expect(read('feelings', 'Yeah, that’s right').agrees).toBe(true);
+    expect(read('sort', 'yes').agrees).toBe(true);
+  });
+
+  test('feelings can be corrected in the person’s own words', () => {
+    expect(read('feelings', 'more frustrated than anxious').feelings).toEqual([
+      'uncertain',
+      'frustrated',
+    ]);
+    expect(read('feelings', 'not anxious, more like hurt').feelings).toEqual(['uncertain', 'hurt']);
+    expect(read('feelings', 'I just want to feel respected').needs).toEqual([
+      'reassurance',
+      'respect',
+    ]);
+  });
+
+  test('something the person adds lands with the facts or the guesses', () => {
+    expect(read('sort', 'I also know she was at work all day').add).toEqual({
+      side: 'known',
+      text: 'She was at work all day',
+    });
+    expect(read('sort', 'I think she’s mad at me').add?.side).toBe('assumed');
+  });
+
+  test('a perspective can be picked by its place or its words', () => {
+    expect(read('perspectives', 'the second one').perspective).toBe(1);
+    expect(read('perspectives', 'probably she was just busy').perspective).toBe(0);
+  });
+
+  test('a next step can be said in the person’s own words, which become the note', () => {
+    expect(read('next-step', 'I’ll just ask her if we’re still on').nextStep).toEqual({
+      kind: 'ask',
+      note: 'I’ll just ask her if we’re still on',
+    });
+    expect(read('next-step', 'let it go').nextStep).toEqual({ kind: 'let-go', note: '' });
+    expect(read('next-step', 'hmm').nextStep).toBeNull();
   });
 });

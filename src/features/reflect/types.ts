@@ -89,6 +89,8 @@ export type Clarity = {
   honestQuestion: string;
   /** Set when the person describes abuse or control: the concern is named, not explained away. */
   concern: 'abuse' | null;
+  /** One warm, tentative line that shows the situation was heard, such as "Waiting on a reply can make the silence feel loud." */
+  reflection: string;
 };
 
 /** Ways to help someone say their chosen next step in their own voice. */
@@ -101,3 +103,46 @@ export type RevisitWhen = 'tomorrow' | 'three-days' | 'next-week';
 export type StepTaken = 'yes' | 'not-yet' | 'something-else';
 
 export type FeedbackReason = 'not-helpful' | 'inaccurate' | 'judgmental' | 'unsafe';
+
+/** Where a Clarity Session is up to. The same steps run in the chat and on a call. */
+export type Stage =
+  | 'share'
+  | 'follow-up'
+  | 'feelings'
+  | 'sort'
+  | 'perspectives'
+  | 'next-step'
+  | 'card'
+  | 'done'
+  | 'support';
+
+/** What a guide message shows under it, in the chat. */
+export type ChatStep =
+  'concern' | 'feelings' | 'sort' | 'perspectives' | 'next-step' | 'card' | 'done' | 'support';
+
+export type ChatMessage = {
+  id: string;
+  from: 'guide' | 'you';
+  text: string;
+  /** What the guide says aloud on a call, when it differs from what's shown. */
+  spoken?: string;
+  /** The reason under a follow-up question. */
+  why?: string;
+  step?: ChatStep;
+};
+
+/** The steps where the guide checks it has understood, and what it heard in a reply. */
+export type CheckStep = 'feelings' | 'sort' | 'perspectives' | 'next-step';
+
+export type Understanding = {
+  /** The person agreed, so the guide can go on. */
+  agrees: boolean;
+  /** The feelings they described instead, if they corrected them. */
+  feelings: FeelingId[] | null;
+  needs: NeedId[] | null;
+  /** Something to add to what they know, or to what they might be assuming. */
+  add: { side: LineSide; text: string } | null;
+  /** The perspective they picked. */
+  perspective: number | null;
+  nextStep: NextStep | null;
+};

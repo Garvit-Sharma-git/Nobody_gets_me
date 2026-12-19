@@ -15,4 +15,5 @@ product, set expectations, and collect minimal preferences.
   meaning changes. Returning people see "Before you continue" and agree again, or delete their
   data instead. Onboarding's first route shows that step in place, because the route guards swap
   the onboarding group in during the same render, before a redirect could run.
-- **Help everywhere:** "Need help?" sits top right on every screen.
+- **Help:** the promise screen shows the local lines. After onboarding they live in Settings, and
+  appear by themselves whenever crisis or abuse words come up.

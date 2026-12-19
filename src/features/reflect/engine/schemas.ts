@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-import { FEELINGS, NEEDS, TOPICS, TRAPS } from '@/features/reflect/taxonomy';
-import type { FeelingId, NeedId, Topic, TrapId } from '@/features/reflect/types';
+import { FEELINGS, NEEDS, NEXT_STEPS, TOPICS, TRAPS } from '@/features/reflect/taxonomy';
+import type { FeelingId, NeedId, NextStepKind, Topic, TrapId } from '@/features/reflect/types';
 
 /**
  * The contract between the app and the AI backend. Every response is validated before the UI
@@ -15,6 +15,7 @@ const feelingId = z.enum(keysOf<FeelingId>(FEELINGS));
 const needId = z.enum(keysOf<NeedId>(NEEDS));
 const trapId = z.enum(keysOf<TrapId>(TRAPS));
 const topic = z.enum(keysOf<Topic>(TOPICS));
+const nextStepKind = z.enum(keysOf<NextStepKind>(NEXT_STEPS));
 const line = z.string().min(1).max(200);
 
 export const followUpsSchema = z.object({
@@ -37,6 +38,16 @@ export const claritySchema = z.object({
   perspectives: z.array(line).max(3),
   honestQuestion: z.string().min(1).max(200),
   concern: z.enum(['abuse']).nullable(),
+  reflection: z.string().max(200),
+});
+
+export const understandingSchema = z.object({
+  agrees: z.boolean(),
+  feelings: z.array(feelingId).max(3).nullable(),
+  needs: z.array(needId).max(3).nullable(),
+  add: z.object({ side: z.enum(['known', 'assumed']), text: line }).nullable(),
+  perspective: z.number().int().min(0).max(2).nullable(),
+  nextStep: z.object({ kind: nextStepKind, note: z.string().max(140) }).nullable(),
 });
 
 export const messageHelpSchema = z.object({

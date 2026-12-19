@@ -7,7 +7,7 @@ Nobody Gets Me is a personal clarity app for adults aged 18 to 27, in the US fir
 - A session starts with free text and never requires a category. Ask follow-up questions only when essential context is missing: two at most, one per screen, each with its reason and a Skip.
 - Perspectives never force a positive reading, never dismiss the concern, and never invent context. When someone describes abuse or control, name the concern plainly, point to help, and leave perspectives out.
 - Tone is warm, calm and tentative ("One possibility is…", "Based on what you've shared…"). Never "overreacting", no alarming labels, no red or green judgment colours. US English copy.
-- Crisis resources must always be reachable and never sit behind a paywall. Helplines come from `src/features/safety/helplines.ts` and follow the phone's region; re-verify every number before release.
+- Crisis resources must always be reachable and never sit behind a paywall: in Settings ("Need help now?"), on the onboarding promise screen, and automatically whenever crisis or abuse words come up. Helplines come from `src/features/safety/helplines.ts` and follow the phone's region; re-verify every number before release.
 - Check what the person writes with `detectSafetyConcern` on the device before any AI call. A crisis opens the support screen and no analysis; abuse goes through `withSafety`.
 - Never build streaks, scores, feeds, personas or companion behaviour. The AI has no name, avatar or backstory, and every session ends at a Clarity Card readable in under a minute. Progress is plain counts only.
 - The only notifications are revisit reminders the person asks for: never between 10 pm and 8 am, nothing personal on the lock screen, never "We miss you" or anything that plays on insecurity.
@@ -16,8 +16,9 @@ Nobody Gets Me is a personal clarity app for adults aged 18 to 27, in the US fir
 - All AI calls go through Supabase Edge Functions, never directly from the app. Secrets such as AI provider keys and the Supabase service-role key live only in Edge Function secrets; `EXPO_PUBLIC_*` values are public. Remove emails and phone numbers (`maskSensitive`) before anything is sent.
 - The privacy notice names the AI provider. Bump `PRIVACY_NOTICE_VERSION` whenever its meaning changes.
 - Persist the auth session only through `src/lib/encrypted-storage.ts`.
-- An unsaved session lives only in memory, and closing the session stack clears it. Keep a session only when the person saves its card, through `secureJSONStorage`.
-- Screens talk only to `reflectionEngine`. Keep the demo engine's output valid against `src/features/reflect/engine/schemas.ts`, because the real AI must meet the same contract (see `docs/core-app.md`).
+- An unsaved chat lives only in memory while the app is open; "New chat" and Done clear it. A call has its own conversation store (`callSessionStore`), so it never disturbs a chat until the person opens the call there. Keep a chat only when the person saves its card, together with the conversation, through `secureJSONStorage`.
+- The Clarity Session is a guided chat, and a call is the same conversation spoken aloud. Both run the steps in `src/features/reflect/guide.ts`, so change the steps there, once. The guide talks things through and checks each step, but every check can be answered in the person's own words or with a tap, and the session always ends at the Clarity Card; it never becomes open-ended chatting. On a call, the person picks a voice first and a pause ends their turn. Voices are described by how they sound, never named or given a personality. Every call is saved to History with its transcript, encrypted on the phone (by the owner's decision); the audio itself is never kept. Crisis words on a call stop the questions and bring up the help lines.
+- Everything the guide says lives in `src/features/reflect/guide-lines.ts`, written to these tone rules. Screens talk only to `reflectionEngine`. Keep the demo engine's output valid against `src/features/reflect/engine/schemas.ts`, because the real AI must meet the same contract (see `docs/core-app.md`).
 - Safety and thinking-habit patterns must accept curly apostrophes (’), which phone keyboards type by default.
 - Run `npm run check` (typecheck, lint, tests) before declaring a task done.
 
@@ -29,9 +30,10 @@ People use this app while upset, so every screen should feel calm, modern, priva
 - Show, don't tell: one short headline, at most one short line under it, and let a visual or interaction do the explaining. No paragraphs.
 - Use springy `PopIn` only for moments of delight (the card landing, a finish); use `FadeIn` and critically damped motion everywhere else. Never animate full-screen backgrounds.
 - Build touchables from `Button` or `PressableScale`, so every press gets instant feedback.
-- Keep the primary action at the bottom; back or close top left; "Need help?" reachable from every screen.
-- The bottom bar holds Home, History and Settings, with nothing in the middle. A Clarity Session opens above the tabs as its own stack in `src/app/(app)/session`, and every step uses `SessionFrame`: the X home on the left (it asks first once something is written), progress in the middle, help on the right.
-- The tab bar floats over the content. Every tab screen uses `<AppScreen tab>`, which leaves room for the bar and its safe area; without it, the bar covers the last item.
+- Keep the primary action at the bottom; back or close top left on stacked screens. The tab screens have the Settings gear top left and the call button top right; there's no help link in the top bar.
+- The bottom bar holds Home, Chat and History. Settings is its own page, opened from the gear. The Clarity Session is the Chat tab; its edit sheets (`session/edit-line`, `session/edit-card`) open above the tabs. History has two tabs, Chats and Calls.
+- A call screen has exactly three controls, as on any phone call: Speaker, Mute and End. Typing appears only where the phone can't listen.
+- The tab bar floats over the content and steps aside while the keyboard is up. Every tab screen uses `<AppScreen tab>`, which leaves room for the bar and its safe area, and keeps a footer such as the chat's composer just above it; without it, the bar covers the last item.
 - Respect reduced motion (`useReducedMotion`), and stop decorative animations when their screen is out of view.
 - Play haptics only through `src/lib/haptics`, and only for choices, confirmations and completions.
 - Give every control an accessibility role, label and state, and hide decorative art from screen readers.

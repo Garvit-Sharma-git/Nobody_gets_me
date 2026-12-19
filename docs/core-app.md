@@ -7,43 +7,80 @@ dating coach, and not an engagement machine. Every session ends at a Clarity Car
 
 ## Navigation
 
-Three tabs in a floating bar: **Home**, **History** and **Settings**. A Clarity Session opens
-above the tabs as its own stack (`src/app/(app)/session`). Every step has an X at the top left
-that goes home (it asks "Leave?" once something is written), a progress bar in the middle, and
-"Need help?" on the right. Closing the session in any way unmounts its stack, which clears
-everything that wasn't saved.
+Three tabs in a floating bar: **Home**, **Chat** and **History**. On each, Settings is the gear
+top left and the call button is top right. Settings opens as its own page. Help lines live in
+Settings ("Need help now?") and appear by themselves whenever crisis or abuse words come up.
 
 ## Home
 
 "Clarity before you react." One card, "What's on your mind?", with **Start a clarity session**
-and a plain count of free sessions left. Below it, three starter prompts ("A conversation you
-keep replaying?"), ordered by what the person said they'd like help with, and their two most
-recent cards. A revisit the person asked for waits at the top when it's due.
+and a plain count of free sessions left, then three starter prompts ("A conversation you keep
+replaying?"), ordered by what the person said they'd like help with. Both open the Chat tab. A
+revisit the person asked for waits at the top when it's due.
 
-## A Clarity Session
+## A Clarity Session: a guided chat
 
-| Step | Screen | What happens |
+The session is the Chat tab (`src/app/(app)/(tabs)/chat.tsx`). The guide talks the
+situation through a step at a time; every step can be answered in the person's own words or with
+a tap, and it ends at the Clarity Card. The steps live in one controller,
+`src/features/reflect/guide.ts`, shared with calls, and everything the guide says is in
+`src/features/reflect/guide-lines.ts`.
+
+| Step | What the guide does | What the person can do |
 | --- | --- | --- |
-| 1 | What's on your mind? | Free text, no category to pick. Optional starter prompts. "Private. Nothing is saved unless you choose to." |
-| 1 | One more thing | Zero to two follow-up questions, only when essential context is missing, one per screen, each with its reason and a Skip. |
-| 2 | It sounds like you might be feeling… | Suggested feelings (up to 3) and needs ("And you may be looking for…"), already ticked and easy to change. More options wait behind "More". |
-| 3 | What you know, and what you might be assuming | Two lists. Every line can be reworded, moved across, removed or added. Assumptions name a thinking habit, never a person. What's still unknown, and one honest question. |
-| 4 | A few other ways to see it | Two or three possibilities. They never force a positive reading, never dismiss the worry, never invent context. The person picks one for their card. Skipped when there's a safety concern. |
-| 5 | What feels right for now? | Ask, Wait, Express, Set a boundary, Let go, Reflect more, each explained neutrally. Nothing is chosen in advance. An optional line in their own words. |
-| 6 | Your Clarity Card | What happened, what I feel, what I know, what I may be assuming, another perspective, what matters to me, my next step. Save it, make a small edit, flag it, or finish without saving. |
-| – | Close | "You don't need to solve the whole situation right now. You've taken a step toward understanding it." An optional revisit reminder, "Help me say it" for Ask, Express and Boundary, and Done. |
+| What's on your mind? | Asks, with starter prompts as chips. | Type it however it comes out. |
+| Follow-ups | Zero to two questions, only when essential context is missing, each with its reason. | Answer, tap "Skip this question", or type "skip". |
+| Feelings and needs | One warm line that shows it heard them, then "It sounds like you might be feeling…" and what seems to matter. | Tap chips, or say it differently ("more frustrated than anxious"), then "Looks right". |
+| Know vs assuming | Lays out what they know and what they might be assuming, the thinking habit (never a label), what's still unknown, and one honest question. | Tap a line to reword, move or remove it; type anything to add. |
+| Other ways to see it | Two or three possibilities that never force a positive reading, dismiss the worry or invent context. Skipped for abuse. | Pick the one that feels most possible, by tap or "the second one". |
+| Next step | Ask, Wait, Express, Set a boundary, Let go, Reflect more, explained neutrally, none chosen. | Tap one, or say it: "I'll just ask her", which also becomes the note. |
+| Clarity Card | Shows the card. | Save it, make a small edit, flag it, or finish without saving. |
+| Close | "You don't need to solve the whole situation right now." | A revisit reminder, "Help me say it" for Ask, Express and Boundary, and Done. |
+
+The conversation stays in memory while the app is open, so switching tabs never loses it. "New
+chat" clears it (asking first once something unsaved is written), and Done starts the next one
+fresh. Saving keeps the card together with the whole chat.
+
+Crisis words, checked on the phone before any AI call, end the session with free help lines and
+no analysis. Abuse or control is named plainly with the right lines first.
+
+## Calls
+
+The call button (top right on the tabs) opens **Choose a voice**: Calm, Warm or Clear, each
+described by how it sounds and backed by one of the phone's own voices, with a sample to hear.
+The last choice is ready next time. Then the call:
+
+- The guide talks the whole session through out loud, the same steps as the chat: what's on
+  your mind, follow-ups, feelings and needs, what you know and might be assuming (read back as
+  "you texted…"), other ways to see it, and which next step feels right. The person talks; the
+  phone turns it into text live, and a pause ends their turn, as on a phone call.
+- Replies work as in the chat: "yes", "more hurt than angry", "the second one", "I'll just ask
+  her". Staying quiet skips a follow-up, and after one gentle nudge moves past a check.
+- Three controls only: **Speaker** (loudspeaker or earpiece on iPhone; elsewhere a quieter
+  voice), **Mute** (the phone stops listening) and **End**.
+- Crisis words stop the questions; the guide points to the help lines shown on screen.
+- When the card is ready the call ends, and "See your Clarity Card" opens the whole conversation
+  in the Chat tab to look over and save. A call ended early picks up in the chat where it left
+  off. A call has its own conversation, so it never disturbs a chat in progress until the person
+  chooses to open the call there.
+- Every call is saved to **History → Calls** with its transcript, encrypted on the phone, and can
+  be turned into a card later or deleted. The audio is never kept.
+
+Listening uses `expo-speech-recognition` (on the phone where it can be), which needs a
+development build. In Expo Go, and wherever the phone can't listen, the person types their
+replies and the guide still speaks.
 
 ## Other screens
 
 | Screen | What it holds |
 | --- | --- |
-| History | Plain counts (cards saved, revisited, conversations had, boundaries set, resolved), search once there are four cards, and every card newest first. |
-| Saved card | The card, Edit, Share (as text), Help me say it, a reminder, "Looking back", "What you wrote" (collapsed), a flag and a two-tap delete. |
+| History | Two tabs. Chats: plain counts (cards saved, revisited, conversations had, boundaries set, resolved), search once there are four, and every saved chat newest first. Calls: every call with its length, voice and transcript. |
+| Saved chat | The card, Edit, Share (as text), Help me say it, a reminder, "Looking back", the whole conversation (collapsed), a flag and a two-tap delete. |
 | Revisit | Did you take the next step? What happened after that? Do you see it differently now? "This feels resolved". Every answer is optional and joins the card. |
 | Help me say it | The person's draft and a suggested version side by side. "Keep mine" and "Use this one" are equal choices; both copy. Nothing is ever sent. |
 | Feedback | Not helpful, Got it wrong, Felt judgmental, Unsafe or harmful, and an optional note. "Unsafe" shows help lines. Kept encrypted on the phone until the backend exists. |
 | Plans | Free: 3 sessions a month. Plus: unlimited, $5.99 a month or $39.99 a year. Payments aren't connected yet. |
-| Settings | App lock, Face ID or fingerprint, privacy notice, revisit reminders, plan, help, delete all cards, delete everything, withdraw consent. |
+| Settings | Opened from the gear. App lock, Face ID or fingerprint, privacy notice, revisit reminders, plan, help lines, delete all saved chats, delete all calls, delete everything, withdraw consent. |
 
 ## Rules that shape the experience
 
@@ -56,8 +93,9 @@ recent cards. A revisit the person asked for waits at the top when it's due.
 - **Three free sessions a month.** A session counts once the AI lays it out. When they're used
   up, the plans explain why before a new session starts. Never mid-session, never on safety help,
   and saved cards are never locked.
-- **Unsaved sessions are never kept.** Saving keeps the card and the person's words together,
-  encrypted on the phone with AES-256-GCM; deleting removes both.
+- **Unsaved chats are never kept.** They live in memory while the app is open. Saving keeps the
+  card and the whole chat together, encrypted on the phone with AES-256-GCM; deleting removes
+  both.
 - **Safety comes first.** What someone writes is checked on the phone before any AI call. Crisis
   words open a support screen with free lines and no analysis. Abuse or control is named plainly,
   the right lines are offered, and other perspectives are left out (`withSafety`).
@@ -79,8 +117,9 @@ The function receives `{ action, ...payload }`. Answers are validated against `s
 | Action | Payload | Returns |
 | --- | --- | --- |
 | `follow-ups` | `text` | `{ questions: [{ text, why }] }`, zero to two, only for missing essential context |
-| `clarify` | `text`, `answers` | `title`, `summary`, `topic`, `feelings`, `needs`, `facts`, `assumptions` (each with a `trap` quoting the person, or `null`), `unknowns`, `perspectives` (none for abuse), `honestQuestion`, `concern` |
+| `clarify` | `text`, `answers` | `title`, `summary`, `topic`, `feelings`, `needs`, `facts`, `assumptions` (each with a `trap` quoting the person, or `null`), `unknowns`, `perspectives` (none for abuse), `honestQuestion`, `concern`, `reflection` (one warm line) |
 | `draft` | `style` (`calm`, `shorter`, `ask`, `boundary`), `draft`, `nextStep` | `{ message, tip }`, in the person's own voice |
+| `understand` | `step` (`feelings`, `sort`, `perspectives`, `next-step`), `reply`, current `feelings`, `needs`, `perspectives` | `{ agrees, feelings, needs, add, perspective, nextStep }`: what the person's reply to a check means |
 
 The real AI must meet the PRD's tone rules, with a test set before launch: warm and calm, never
 "overreacting", no labels or diagnoses for anyone, tentative language ("One possibility is…",

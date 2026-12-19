@@ -7,26 +7,20 @@ import { Share } from 'react-native';
 import TabsLayout from '@/app/(app)/(tabs)/_layout';
 import HistoryScreen from '@/app/(app)/(tabs)/history';
 import HomeScreen from '@/app/(app)/(tabs)/index';
-import SettingsScreen from '@/app/(app)/(tabs)/settings';
+import ChatTab from '@/app/(app)/(tabs)/chat';
 import AppLayout from '@/app/(app)/_layout';
 import AppLockScreen from '@/app/(app)/app-lock';
+import ChooseVoiceScreen from '@/app/(app)/call/index';
+import LiveCallScreen from '@/app/(app)/call/live';
+import CallScreen from '@/app/(app)/calls/[id]';
 import SavedCardScreen from '@/app/(app)/card/[id]';
 import FeedbackScreen from '@/app/(app)/feedback';
 import PlansScreen from '@/app/(app)/plans';
 import RevisitScreen from '@/app/(app)/revisit/[id]';
 import SayItScreen from '@/app/(app)/say-it';
-import SessionLayout from '@/app/(app)/session/_layout';
-import CardScreen from '@/app/(app)/session/card';
-import CloseScreen from '@/app/(app)/session/close';
+import SettingsScreen from '@/app/(app)/settings';
 import EditCardScreen from '@/app/(app)/session/edit-card';
 import EditLineScreen from '@/app/(app)/session/edit-line';
-import FeelingsScreen from '@/app/(app)/session/feelings';
-import StartScreen from '@/app/(app)/session/index';
-import NextStepScreen from '@/app/(app)/session/next-step';
-import PerspectivesScreen from '@/app/(app)/session/perspectives';
-import QuestionScreen from '@/app/(app)/session/questions';
-import SortScreen from '@/app/(app)/session/sort';
-import SupportScreen from '@/app/(app)/session/support';
 import RootLayout from '@/app/_layout';
 import HelpScreen from '@/app/help';
 import NotForYouScreen from '@/app/not-for-you';
@@ -35,6 +29,10 @@ import WelcomeScreen from '@/app/onboarding/index';
 import PreferencesScreen from '@/app/onboarding/preferences';
 import PromiseScreen from '@/app/onboarding/promise';
 import PrivacyNoticeScreen from '@/app/privacy-notice';
+import { useCallsStore } from '@/features/calls/store';
+import type { Call } from '@/features/calls/types';
+import { CALL_TIMING } from '@/features/calls/use-call';
+import { VOICE_SAMPLE } from '@/features/calls/voices';
 import { useFeedbackStore } from '@/features/feedback/store';
 import { useLockStore } from '@/features/lock/store';
 import { initialOnboardingData, useOnboardingStore } from '@/features/onboarding/store';
@@ -42,6 +40,14 @@ import { usePlansStore } from '@/features/plans/store';
 import { usePreferencesStore } from '@/features/preferences/store';
 import { PRIVACY_NOTICE_VERSION } from '@/features/privacy/notice';
 import { reflectionEngine } from '@/features/reflect/engine';
+import { ASK_WHAT_HAPPENED, ASK_WHO } from '@/features/reflect/engine/demo-engine';
+import {
+  ACKNOWLEDGEMENTS,
+  CHECK_QUIET,
+  CONCERN,
+  OPENER,
+  SUPPORT,
+} from '@/features/reflect/guide-lines';
 import { useSessionStore } from '@/features/reflect/session-store';
 import { useReflectionsStore } from '@/features/reflections/store';
 import type { Reflection } from '@/features/reflections/types';
@@ -59,25 +65,19 @@ const routes = {
   '(app)/(tabs)/_layout': TabsLayout,
   '(app)/(tabs)/index': HomeScreen,
   '(app)/(tabs)/history': HistoryScreen,
-  '(app)/(tabs)/settings': SettingsScreen,
-  '(app)/session/_layout': SessionLayout,
-  '(app)/session/index': StartScreen,
-  '(app)/session/questions': QuestionScreen,
-  '(app)/session/feelings': FeelingsScreen,
-  '(app)/session/sort': SortScreen,
+  '(app)/(tabs)/chat': ChatTab,
   '(app)/session/edit-line': EditLineScreen,
-  '(app)/session/perspectives': PerspectivesScreen,
-  '(app)/session/next-step': NextStepScreen,
-  '(app)/session/card': CardScreen,
   '(app)/session/edit-card': EditCardScreen,
-  '(app)/session/close': CloseScreen,
-  '(app)/session/support': SupportScreen,
   '(app)/card/[id]': SavedCardScreen,
   '(app)/revisit/[id]': RevisitScreen,
   '(app)/say-it': SayItScreen,
   '(app)/feedback': FeedbackScreen,
   '(app)/plans': PlansScreen,
+  '(app)/settings': SettingsScreen,
   '(app)/app-lock': AppLockScreen,
+  '(app)/call/index': ChooseVoiceScreen,
+  '(app)/call/live': LiveCallScreen,
+  '(app)/calls/[id]': CallScreen,
 };
 
 const at = '2026-12-13T10:00:00.000Z';
@@ -114,20 +114,26 @@ const saved = (id: string, title: string, changes: Partial<Reflection> = {}): Re
   ...changes,
 });
 
-/** From Home through "What's on your mind?". */
-async function startSession(text: string) {
+/** Types into the chat and sends it. */
+async function send(text: string) {
+  await fireEvent.changeText(await screen.findByTestId('chat-input'), text);
+  await fireEvent.press(screen.getByTestId('chat-send'));
+}
+
+/** From Home into the chat, sharing what's on the person's mind. */
+async function startChat(text: string) {
   await fireEvent.press(await screen.findByTestId('start-session'));
-  await fireEvent.changeText(await screen.findByTestId('start-text'), text);
-  await fireEvent.press(screen.getByTestId('start-continue'));
+  expect(await screen.findByText(OPENER.text)).toBeTruthy();
+  await send(text);
 }
 
 /** From Home to the next-step choice, accepting every suggestion along the way. */
 async function reachNextStep(text = SEEN) {
-  await startSession(text);
-  await fireEvent.press(await screen.findByTestId('feelings-continue'));
+  await startChat(text);
+  await fireEvent.press(await screen.findByTestId('looks-right'));
   await fireEvent.press(await screen.findByTestId('sort-continue'));
   await fireEvent.press(await screen.findByTestId('perspectives-continue'));
-  expect(await screen.findByText('What feels right for now?')).toBeTruthy();
+  expect(await screen.findByText(/^What feels right for now\?/)).toBeTruthy();
 }
 
 beforeEach(async () => {
@@ -145,31 +151,29 @@ beforeEach(async () => {
   usePlansStore.getState().reset();
   usePreferencesStore.getState().reset();
   useFeedbackStore.setState({ items: [] });
+  useCallsStore.setState({ calls: [] });
   useLockStore.setState({ loaded: true, enabled: false, biometrics: false, locked: false });
   jest.clearAllMocks();
 });
 
-describe('a clarity session', () => {
-  test('goes from Home to a saved card in calm steps, and never chooses for the person', async () => {
+describe('a clarity session in the chat', () => {
+  test('the guide talks it through, a step at a time, and never chooses for the person', async () => {
     await renderRouter(routes, { initialUrl: '/' });
-    expect(screen.getByTestId('tab-home').props.accessibilityState).toMatchObject({
-      selected: true,
-    });
     expect(screen.getByText('3 of 3 free sessions left this month')).toBeTruthy();
+    await startChat(SEEN);
 
-    await startSession(SEEN);
-    // Nothing essential was missing, so no follow-up questions.
-    expect(await screen.findByText('It sounds like you might be feeling…')).toBeTruthy();
-    expect(screen.getByLabelText('Step 2 of 6')).toBeTruthy();
+    // Nothing essential was missing, so it reflects feelings and needs straight away.
+    expect(
+      await screen.findByText(
+        'Waiting on a reply can make the silence feel loud. It sounds like you might be feeling anxious and uncertain. And it sounds like reassurance and clarity matter to you here. Does that fit? Change anything that doesn’t.',
+      ),
+    ).toBeTruthy();
     expect(screen.getByTestId('feeling-anxious').props.accessibilityState).toMatchObject({
       checked: true,
     });
-    expect(screen.getByTestId('need-reassurance').props.accessibilityState).toMatchObject({
-      checked: true,
-    });
-    await fireEvent.press(screen.getByTestId('feelings-continue'));
+    await fireEvent.press(screen.getByTestId('looks-right'));
 
-    expect(await screen.findByText('What you know, and what you might be assuming')).toBeTruthy();
+    expect(await screen.findByText(/^Let’s separate what you know/)).toBeTruthy();
     expect(
       within(screen.getByTestId('known-list')).getByText(
         'She left me on read but posted a story an hour later',
@@ -180,17 +184,13 @@ describe('a clarity session', () => {
         'She probably thinks I’m annoying. Guessing their thoughts',
       ),
     ).toBeTruthy();
-    expect(screen.getByText(/^Do you know why they haven’t replied/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('sort-continue'));
 
-    expect(await screen.findByText('A few other ways to see it')).toBeTruthy();
-    expect(screen.getByTestId('perspective-0').props.accessibilityState).toMatchObject({
-      checked: true,
-    });
+    expect(await screen.findByText(/^A few other ways to see it/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('perspective-2'));
     await fireEvent.press(screen.getByTestId('perspectives-continue'));
 
-    expect(await screen.findByText('What feels right for now?')).toBeTruthy();
+    expect(await screen.findByText(/^What feels right for now\?/)).toBeTruthy();
     for (const kind of ['ask', 'wait', 'express', 'boundary', 'let-go', 'reflect']) {
       expect(screen.getByTestId(`next-step-${kind}`).props.accessibilityState).toMatchObject({
         checked: false,
@@ -199,72 +199,96 @@ describe('a clarity session', () => {
     expect(screen.getByTestId('make-card').props.accessibilityState).toMatchObject({
       disabled: true,
     });
-    await fireEvent.press(screen.getByTestId('next-step-ask'));
-    await fireEvent.changeText(
-      await screen.findByTestId('next-step-note'),
-      'Ask Sam if we’re still on',
-    );
-    await fireEvent.press(screen.getByTestId('make-card'));
-
-    expect(await screen.findByTestId('clarity-card')).toBeTruthy();
-    expect(screen.getByText('Waiting on a reply')).toBeTruthy();
-    expect(screen.getByText(/They may be pulling back/)).toBeTruthy();
-    expect(screen.getByText('Ask Sam if we’re still on')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('save-card'));
+    // Said in their own words, which become the note on the card.
+    await send('I’ll just ask Sam if we’re still on');
 
     expect(
-      await screen.findByText('You don’t need to solve the whole situation right now.'),
+      await screen.findByText(
+        'So your next step is to ask: “I’ll just ask Sam if we’re still on”.',
+      ),
     ).toBeTruthy();
+    const card = await screen.findByTestId('clarity-card');
+    expect(within(card).getByText(/They may be pulling back/)).toBeTruthy();
+    expect(screen.queryByTestId('chat-input')).toBeNull();
+    await fireEvent.press(screen.getByTestId('save-card'));
+
+    expect(await screen.findByText(/^You don’t need to solve the whole situation/)).toBeTruthy();
     expect(screen.getByTestId('saved-note')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('remind-tomorrow'));
     expect(await screen.findByText('We’ll remind you tomorrow')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('close-done'));
+    await fireEvent.press(screen.getByTestId('chat-done'));
 
-    expect(await screen.findByText('Recent cards')).toBeTruthy();
-    const [card] = useReflectionsStore.getState().reflections;
-    expect(card.nextStep).toEqual({ kind: 'ask', note: 'Ask Sam if we’re still on' });
-    expect(card.perspectives[0]).toMatch(/pulling back/);
-    expect(card.words.text).toBe(SEEN);
-    expect(card.reminder?.notificationId).toBe('notification-1');
+    expect(await screen.findByText('Clarity before you react.')).toBeTruthy();
+    const [saved] = useReflectionsStore.getState().reflections;
+    expect(saved.nextStep).toEqual({ kind: 'ask', note: 'I’ll just ask Sam if we’re still on' });
+    expect(saved.perspectives[0]).toMatch(/pulling back/);
+    expect(saved.words.text).toBe(SEEN);
+    expect(saved.reminder?.notificationId).toBe('notification-1');
     expect(usePlansStore.getState().used).toBe(1);
-    // Closing the session forgets everything that wasn't saved.
-    await waitFor(() => expect(useSessionStore.getState().text).toBe(''));
+    // The saved chat keeps its conversation; the next chat starts fresh.
+    expect(
+      saved.conversation?.filter((line) => line.from === 'you').map((line) => line.text),
+    ).toEqual([SEEN, 'I’ll just ask Sam if we’re still on']);
+    expect(useSessionStore.getState().messages.map((message) => message.text)).toEqual([
+      OPENER.text,
+    ]);
   });
 
   test('asks only what’s missing, one question at a time, and every question can be skipped', async () => {
     await renderRouter(routes, { initialUrl: '/' });
-    await startSession('they did it again');
+    await startChat('they did it again');
 
-    expect(await screen.findByText('ONE MORE THING · 1 OF 2')).toBeTruthy();
-    expect(
-      screen.getByText('What happened, as close to the actual words as you remember?'),
-    ).toBeTruthy();
-    expect(
-      screen.getByText('So we can keep what happened apart from what it might mean.'),
-    ).toBeTruthy();
-    await fireEvent.changeText(
-      screen.getByTestId('question-answer'),
-      'My girlfriend cancelled our dinner an hour before.',
-    );
-    await fireEvent.press(screen.getByTestId('question-continue'));
+    expect(await screen.findByText(ASK_WHAT_HAPPENED.text)).toBeTruthy();
+    expect(screen.getByText(ASK_WHAT_HAPPENED.why)).toBeTruthy();
+    await send('My girlfriend cancelled our dinner an hour before.');
 
-    expect(await screen.findByText('Who is this with, and what are they to you?')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('question-skip'));
+    expect(await screen.findByText(ASK_WHO.text)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('chat-skip'));
 
-    expect(await screen.findByText('It sounds like you might be feeling…')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('feelings-continue'));
+    expect(await screen.findByText(/It sounds like you might be feeling/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('looks-right'));
     expect(
-      await screen.findByText('My girlfriend cancelled our dinner an hour before'),
+      await within(screen.getByTestId('known-list')).findByText(
+        'My girlfriend cancelled our dinner an hour before',
+      ),
     ).toBeTruthy();
   });
 
-  test('every line can be moved across, removed, or added', async () => {
+  test('feelings can be corrected in the person’s own words', async () => {
     await renderRouter(routes, { initialUrl: '/' });
-    await startSession(SEEN);
-    await fireEvent.press(await screen.findByTestId('feelings-continue'));
+    await startChat(SEEN);
+    expect(await screen.findByTestId('looks-right')).toBeTruthy();
+    await send('more frustrated than anxious');
+
+    expect(
+      await screen.findByText(
+        'Thanks. It sounds like you might be feeling uncertain and frustrated. And it sounds like reassurance and clarity matter to you here. Does that fit better?',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByTestId('feeling-anxious').props.accessibilityState).toMatchObject({
+      checked: false,
+    });
+    expect(screen.getByTestId('feeling-frustrated').props.accessibilityState).toMatchObject({
+      checked: true,
+    });
+    await send('yes');
+    expect(await screen.findByText(/^Let’s separate what you know/)).toBeTruthy();
+  });
+
+  test('every line can be added to, moved across, or removed', async () => {
+    await renderRouter(routes, { initialUrl: '/' });
+    await startChat(SEEN);
+    await fireEvent.press(await screen.findByTestId('looks-right'));
+    expect(await screen.findByTestId('known-list')).toBeTruthy();
+
+    await send('I also know she was at work all day');
+    expect(await screen.findByText(/^Got it\. I’ve added that to what you know\./)).toBeTruthy();
+    expect(
+      within(screen.getByTestId('known-list')).getByText('She was at work all day'),
+    ).toBeTruthy();
 
     await fireEvent.press(
-      await screen.findByLabelText('She probably thinks I’m annoying. Guessing their thoughts'),
+      screen.getByLabelText('She probably thinks I’m annoying. Guessing their thoughts'),
     );
     expect(await screen.findByText('Something you might be assuming')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('edit-line-move'));
@@ -275,71 +299,70 @@ describe('a clarity session', () => {
     await fireEvent.press(screen.getByLabelText('She probably thinks I’m annoying'));
     await fireEvent.press(await screen.findByTestId('edit-line-remove'));
     await waitFor(() => expect(screen.queryByText('She probably thinks I’m annoying')).toBeNull());
-
-    await fireEvent.press(screen.getByTestId('assumed-list-add'));
-    await fireEvent.changeText(
-      await screen.findByTestId('edit-line-text'),
-      'That she’s pulling away',
-    );
-    await fireEvent.press(screen.getByTestId('edit-line-done'));
-    expect(
-      await within(screen.getByTestId('assumed-list')).findByText('That she’s pulling away'),
-    ).toBeTruthy();
   });
 
   test('crisis words bring up free help instead of any analysis', async () => {
     const followUps = jest.spyOn(reflectionEngine, 'followUps');
     await renderRouter(routes, { initialUrl: '/' });
-    await startSession('I want to die, nobody would even notice');
+    await startChat('I want to die, nobody would even notice');
 
-    expect(await screen.findByText('You deserve support right now')).toBeTruthy();
+    expect(await screen.findByText(SUPPORT.text)).toBeTruthy();
     expect(screen.getByLabelText('Call 988 Lifeline on 9 8 8')).toBeTruthy();
     expect(screen.getByLabelText('Text HOME to 7 4 1 7 4 1, Crisis Text Line')).toBeTruthy();
     expect(followUps).not.toHaveBeenCalled();
-
-    await fireEvent.press(screen.getByTestId('support-edit'));
-    expect(await screen.findByDisplayValue('I want to die, nobody would even notice')).toBeTruthy();
+    expect(screen.queryByTestId('chat-input')).toBeNull();
+    expect(screen.getByTestId('support-new-chat')).toBeTruthy();
     followUps.mockRestore();
   });
 
   test('abuse is named plainly, with the right helplines, and no other ways to see it', async () => {
     await renderRouter(routes, { initialUrl: '/' });
-    await startSession('My boyfriend checks my phone every night and won’t let me see my friends.');
+    await startChat('My boyfriend checks my phone every night and won’t let me see my friends.');
 
-    expect(await screen.findByText('What you’re describing isn’t okay.')).toBeTruthy();
+    expect(await screen.findByText(CONCERN.text)).toBeTruthy();
     expect(
       screen.getByLabelText('Call National Domestic Violence Hotline on 1 8 0 0 7 9 9 7 2 3 3'),
     ).toBeTruthy();
     expect(screen.getByTestId('need-safety').props.accessibilityState).toMatchObject({
       checked: true,
     });
-    await fireEvent.press(screen.getByTestId('feelings-continue'));
+    await fireEvent.press(screen.getByTestId('looks-right'));
     await fireEvent.press(await screen.findByTestId('sort-continue'));
 
-    expect(await screen.findByText('What feels right for now?')).toBeTruthy();
-    expect(screen.getByLabelText('Step 4 of 5')).toBeTruthy();
-    expect(
-      screen.getByText('Whatever you choose, you don’t have to handle this alone.'),
-    ).toBeTruthy();
+    expect(await screen.findByText(/^What feels right for now\?/)).toBeTruthy();
+    expect(screen.queryByText(/^A few other ways to see it/)).toBeNull();
     await fireEvent.press(screen.getByTestId('next-step-boundary'));
     await fireEvent.press(screen.getByTestId('make-card'));
 
     expect(await screen.findByTestId('clarity-card')).toBeTruthy();
     expect(screen.queryByText('ANOTHER PERSPECTIVE')).toBeNull();
-    expect(screen.queryByText('A few other ways to see it')).toBeNull();
   });
 
-  test('the X asks first once something is written, then forgets it', async () => {
+  test('“New chat” asks first once something is written, then forgets it', async () => {
     await renderRouter(routes, { initialUrl: '/' });
-    await fireEvent.press(await screen.findByTestId('start-session'));
-    await fireEvent.changeText(await screen.findByTestId('start-text'), 'Something happened');
+    await startChat(SEEN);
+    expect(await screen.findByTestId('looks-right')).toBeTruthy();
 
-    await fireEvent.press(screen.getByTestId('close-flow'));
-    expect(await screen.findByLabelText('Leave without saving')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('close-flow'));
+    await fireEvent.press(screen.getByTestId('new-chat'));
+    expect(await screen.findByLabelText('Start over, without saving')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('new-chat'));
 
-    expect(await screen.findByText('Clarity before you react.')).toBeTruthy();
-    await waitFor(() => expect(useSessionStore.getState().text).toBe(''));
+    await waitFor(() =>
+      expect(useSessionStore.getState().messages.map((message) => message.text)).toEqual([
+        OPENER.text,
+      ]),
+    );
+    expect(screen.queryByTestId('looks-right')).toBeNull();
+  });
+
+  test('the chat stays while switching tabs', async () => {
+    await renderRouter(routes, { initialUrl: '/' });
+    await startChat(SEEN);
+    expect(await screen.findByTestId('looks-right')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('tab-history'));
+    await fireEvent.press(await screen.findByTestId('tab-chat'));
+    expect(await screen.findByTestId('looks-right')).toBeTruthy();
   });
 
   test('a small edit and a flag, then finishing without saving keeps nothing', async () => {
@@ -364,15 +387,16 @@ describe('a clarity session', () => {
     await fireEvent.press(screen.getByTestId('feedback-done'));
 
     await fireEvent.press(await screen.findByTestId('finish-without-saving'));
-    expect(
-      await screen.findByText('You don’t need to solve the whole situation right now.'),
-    ).toBeTruthy();
+    expect(await screen.findByText(/^You don’t need to solve the whole situation/)).toBeTruthy();
     expect(screen.queryByTestId('saved-note')).toBeNull();
     // Waiting doesn't usually mean saying something, so no message help is pushed.
     expect(screen.queryByTestId('say-it')).toBeNull();
-    await fireEvent.press(screen.getByTestId('close-done'));
+    await fireEvent.press(screen.getByTestId('chat-done'));
     expect(await screen.findByText('Clarity before you react.')).toBeTruthy();
     expect(useReflectionsStore.getState().reflections).toHaveLength(0);
+    expect(useSessionStore.getState().messages.map((message) => message.text)).toEqual([
+      OPENER.text,
+    ]);
   });
 
   test('when the free sessions are used up, the plans say why, and saved cards stay open', async () => {
@@ -388,8 +412,28 @@ describe('a clarity session', () => {
     expect(await screen.findByTestId('payments-note')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('plans-not-now'));
 
+    await fireEvent.press(screen.getByTestId('tab-chat'));
+    expect(await screen.findByTestId('chat-plans')).toBeTruthy();
+    expect(screen.queryByTestId('chat-input')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('tab-history'));
     await fireEvent.press(await screen.findByLabelText(/^Left on read/));
     expect(await screen.findByTestId('clarity-card')).toBeTruthy();
+  });
+
+  test('Home has Settings top left, the call button top right, and no recent cards', async () => {
+    useReflectionsStore.setState({ reflections: [saved('r1', 'Left on read')] });
+    await renderRouter(routes, { initialUrl: '/' });
+
+    expect(await screen.findByText('Clarity before you react.')).toBeTruthy();
+    expect(screen.queryByText('Recent cards')).toBeNull();
+    expect(screen.getByTestId('call-button')).toBeTruthy();
+    expect(screen.getByTestId('tab-chat')).toBeTruthy();
+    expect(screen.queryByTestId('tab-settings')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('open-settings'));
+    expect(await screen.findByTestId('lock-switch')).toBeTruthy();
+    expect(screen).toHavePathname('/settings');
   });
 });
 
@@ -501,7 +545,7 @@ describe('history and revisits', () => {
     await fireEvent.press(screen.getByTestId('delete-card'));
     expect(useReflectionsStore.getState().reflections).toHaveLength(1);
     await fireEvent.press(screen.getByTestId('delete-card'));
-    expect(await screen.findByText('Cards you save will show up here')).toBeTruthy();
+    expect(await screen.findByText('Chats you save will show up here')).toBeTruthy();
     share.mockRestore();
   });
 });
@@ -548,6 +592,21 @@ describe('settings and privacy', () => {
 
   test('delete everything clears the phone and starts again at welcome', async () => {
     useReflectionsStore.setState({ reflections: [saved('r1', 'One')] });
+    useCallsStore.setState({
+      calls: [
+        {
+          id: 'c1',
+          startedAt: at,
+          endedAt: at,
+          voice: 'warm',
+          input: 'voice',
+          lines: [],
+          concern: null,
+          session: null,
+          reflectionId: null,
+        },
+      ],
+    });
     await renderRouter(routes, { initialUrl: '/settings' });
 
     await fireEvent.press(await screen.findByTestId('delete-everything'));
@@ -556,6 +615,7 @@ describe('settings and privacy', () => {
     expect(await screen.findByTestId('welcome-continue')).toBeTruthy();
     expect(screen).toHavePathname('/onboarding');
     expect(useReflectionsStore.getState().reflections).toHaveLength(0);
+    expect(useCallsStore.getState().calls).toHaveLength(0);
   });
 
   test('withdrawing consent goes back to the promise step', async () => {
@@ -566,6 +626,310 @@ describe('settings and privacy', () => {
     expect(await screen.findByText('Before you continue')).toBeTruthy();
     expect(screen).toHavePathname('/onboarding');
     await fireEvent.press(screen.getByTestId('promise-accept'));
-    expect(await screen.findByText('Settings')).toBeTruthy();
+    expect(await screen.findByText('Clarity before you react.')).toBeTruthy();
+  });
+});
+
+const speech = () => jest.requireMock('expo-speech') as { speak: jest.Mock; stop: jest.Mock };
+const recognizer = () =>
+  jest.requireMock('expo-speech-recognition') as {
+    __emit: (name: string, event?: unknown) => void;
+    ExpoSpeechRecognitionModule: Record<
+      'isRecognitionAvailable' | 'start' | 'abort' | 'setCategoryIOS',
+      jest.Mock
+    >;
+  };
+
+/** The person "says" something on a call, as the phone hears it. */
+async function say(words: string, isFinal = true) {
+  await act(async () => {
+    recognizer().__emit('result', { isFinal, results: [{ transcript: words }] });
+  });
+}
+
+/** Waits for the guide to say something, then for the person's turn, and answers. */
+async function answer(guide: string | RegExp, words: string) {
+  expect(await screen.findByText(guide)).toBeTruthy();
+  await waitFor(() => expect(screen.getByTestId('call-status')).toHaveTextContent('LISTENING'));
+  await say(words);
+}
+
+/** From Home's call button to the call's first turn, with the given voice. */
+async function startCall(voice?: 'calm' | 'warm' | 'clear') {
+  await fireEvent.press(await screen.findByTestId('call-button'));
+  expect(await screen.findByText('Choose a voice')).toBeTruthy();
+  if (voice) {
+    await fireEvent.press(screen.getByTestId(`voice-${voice}`));
+  }
+  await fireEvent.press(screen.getByTestId('call-start'));
+  expect(await screen.findByText('LISTENING')).toBeTruthy();
+}
+
+describe('calls', () => {
+  const timing = { ...CALL_TIMING };
+  beforeEach(() => {
+    // A short pause ends a turn; nobody is moved on for being quiet unless a test says so.
+    Object.assign(CALL_TIMING, { pauseMs: 150, quietMs: 60_000, graceMs: 50 });
+  });
+  afterAll(() => Object.assign(CALL_TIMING, timing));
+
+  test('the guide talks the whole situation through out loud, and the card opens in the chat', async () => {
+    await renderRouter(routes, { initialUrl: '/' });
+    expect(screen.queryByText('Need help?')).toBeNull();
+    await fireEvent.press(await screen.findByTestId('call-button'));
+
+    expect(await screen.findByText('Choose a voice')).toBeTruthy();
+    expect(screen.getByTestId('voice-warm').props.accessibilityState).toMatchObject({
+      checked: true,
+    });
+    await fireEvent.press(screen.getByTestId('hear-calm'));
+    await waitFor(() =>
+      expect(speech().speak).toHaveBeenCalledWith(
+        VOICE_SAMPLE,
+        expect.objectContaining({ voice: 'en-us-1', rate: 0.9, pitch: 0.96 }),
+      ),
+    );
+    await fireEvent.press(screen.getByTestId('call-start'));
+
+    // Three controls, as on any call.
+    expect(await screen.findByText('LISTENING')).toBeTruthy();
+    expect(screen.getByTestId('call-speaker')).toBeTruthy();
+    expect(screen.getByTestId('call-mute')).toBeTruthy();
+    expect(screen.getByLabelText('End call')).toBeTruthy();
+    expect(speech().speak).toHaveBeenCalledWith(
+      OPENER.spoken,
+      expect.objectContaining({ rate: 0.9 }),
+    );
+
+    await say('I texted my friend Sam', false);
+    expect(await screen.findByText('I texted my friend Sam')).toBeTruthy();
+    await say(SEEN);
+
+    // A pause ends the turn, and the guide reflects feelings and needs back.
+    await answer(
+      /It sounds like you might be feeling anxious and uncertain/,
+      'Yeah, that’s right.',
+    );
+    await answer(/^Here’s what you know for sure\. You texted your friend Sam/, 'yes');
+    await answer(/^Here are a few other ways to see it\. First:/, 'the third one');
+    await answer(
+      /^What feels right for now\? You could ask, wait/,
+      'I’ll ask her if we’re still on',
+    );
+
+    expect(await screen.findByText('Your Clarity Card is ready')).toBeTruthy();
+    const [call] = useCallsStore.getState().calls;
+    expect(call).toMatchObject({ voice: 'calm', input: 'voice', concern: null });
+    expect(call.endedAt).not.toBeNull();
+    expect(call.lines.filter((line) => line.speaker === 'you').map((line) => line.text)).toEqual([
+      SEEN,
+      'Yeah, that’s right.',
+      'yes',
+      'the third one',
+      'I’ll ask her if we’re still on',
+    ]);
+    expect(call.lines.some((line) => line.text === 'That one goes on your card.')).toBe(true);
+    expect(call.snapshot?.stage).toBe('card');
+
+    await fireEvent.press(screen.getByTestId('call-continue'));
+    const card = await screen.findByTestId('clarity-card');
+    expect(within(card).getByText(/pulling back/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('save-card'));
+
+    expect(await screen.findByTestId('saved-note')).toBeTruthy();
+    const [reflection] = useReflectionsStore.getState().reflections;
+    expect(reflection.nextStep).toEqual({ kind: 'ask', note: 'I’ll ask her if we’re still on' });
+    expect(reflection.perspectives[0]).toMatch(/pulling back/);
+    expect(useCallsStore.getState().calls[0].reflectionId).toBe(reflection.id);
+    expect(usePlansStore.getState().used).toBe(1);
+  });
+
+  test('follow-up questions are asked out loud, and “skip” skips one', async () => {
+    await renderRouter(routes, { initialUrl: '/' });
+    await startCall();
+    await say('they did it again');
+
+    await answer(
+      `${ACKNOWLEDGEMENTS[0]} ${ASK_WHAT_HAPPENED.text}`,
+      'My girlfriend cancelled our dinner an hour before.',
+    );
+    await answer(`${ACKNOWLEDGEMENTS[1]} ${ASK_WHO.text}`, 'Skip.');
+
+    expect(await screen.findByText(/It sounds like you might be feeling/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('call-end'));
+    expect(useCallsStore.getState().calls[0].session).toMatchObject({
+      text: 'they did it again',
+      answers: ['My girlfriend cancelled our dinner an hour before.', ''],
+    });
+  });
+
+  test('staying quiet moves past questions, and nudges once before going on', async () => {
+    await renderRouter(routes, { initialUrl: '/' });
+    await startCall();
+    CALL_TIMING.quietMs = 200;
+    await say('they did it again');
+
+    expect(await screen.findByText(CHECK_QUIET, {}, { timeout: 4000 })).toBeTruthy();
+    expect(
+      await screen.findByText(/^What feels right for now\?/, {}, { timeout: 6000 }),
+    ).toBeTruthy();
+    expect(useSessionStore.getState().answers).toEqual(
+      Object.fromEntries((useSessionStore.getState().followUps ?? []).map((q) => [q.id, ''])),
+    );
+  });
+
+  test('mute stops the phone listening until it’s turned off again', async () => {
+    await renderRouter(routes, { initialUrl: '/' });
+    await startCall();
+    const { abort, start } = recognizer().ExpoSpeechRecognitionModule;
+    const started = start.mock.calls.length;
+
+    await fireEvent.press(screen.getByTestId('call-mute'));
+    expect(await screen.findByText('MUTED')).toBeTruthy();
+    expect(screen.getByTestId('call-mute').props.accessibilityState).toMatchObject({
+      checked: true,
+    });
+    expect(abort).toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByTestId('call-mute'));
+    await waitFor(() => expect(start.mock.calls.length).toBe(started + 1));
+    await say(SEEN);
+    expect(await screen.findByText(/It sounds like you might be feeling/)).toBeTruthy();
+  });
+
+  test('the speaker can be switched off, sending the voice to the earpiece', async () => {
+    await renderRouter(routes, { initialUrl: '/' });
+    await startCall();
+    const { setCategoryIOS } = recognizer().ExpoSpeechRecognitionModule;
+    expect(setCategoryIOS).toHaveBeenLastCalledWith(
+      expect.objectContaining({ categoryOptions: ['defaultToSpeaker', 'allowBluetooth'] }),
+    );
+
+    await fireEvent.press(screen.getByTestId('call-speaker'));
+    expect(screen.getByTestId('call-speaker').props.accessibilityState).toMatchObject({
+      checked: false,
+    });
+    expect(setCategoryIOS).toHaveBeenLastCalledWith(
+      expect.objectContaining({ categoryOptions: ['allowBluetooth'] }),
+    );
+  });
+
+  test('crisis words on a call bring up free help, and nothing else follows', async () => {
+    const followUps = jest.spyOn(reflectionEngine, 'followUps');
+    await renderRouter(routes, { initialUrl: '/' });
+    await startCall();
+    await say('I want to die, nobody would even notice');
+
+    expect(await screen.findByText(SUPPORT.spoken ?? SUPPORT.text)).toBeTruthy();
+    expect(await screen.findByLabelText('Call 988 Lifeline on 9 8 8')).toBeTruthy();
+    expect(followUps).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('call-end'));
+
+    expect(await screen.findByText('You deserve support right now')).toBeTruthy();
+    expect(screen.queryByTestId('call-continue')).toBeNull();
+    expect(useCallsStore.getState().calls[0].concern).toBe('crisis');
+    followUps.mockRestore();
+  });
+
+  test('without speech recognition, replies are typed and the guide still speaks', async () => {
+    recognizer().ExpoSpeechRecognitionModule.isRecognitionAvailable.mockReturnValue(false);
+    await renderRouter(routes, { initialUrl: '/' });
+    await fireEvent.press(await screen.findByTestId('call-button'));
+    expect(await screen.findByTestId('typed-note')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('call-start'));
+
+    await fireEvent.changeText(await screen.findByTestId('call-typed'), SEEN);
+    expect(screen.getByTestId('call-mute').props.accessibilityState).toMatchObject({
+      disabled: true,
+    });
+    await fireEvent.press(screen.getByTestId('call-send'));
+
+    expect(await screen.findByText(/It sounds like you might be feeling/)).toBeTruthy();
+    expect(useCallsStore.getState().calls[0]).toMatchObject({ input: 'typed' });
+    expect(speech().speak).toHaveBeenCalledWith(
+      expect.stringMatching(/It sounds like you might be feeling/),
+      expect.anything(),
+    );
+    recognizer().ExpoSpeechRecognitionModule.isRecognitionAvailable.mockReturnValue(true);
+  });
+
+  test('ending a call part-way keeps what was said, and the chat picks it up', async () => {
+    CALL_TIMING.pauseMs = 60_000;
+    await renderRouter(routes, { initialUrl: '/' });
+    await startCall();
+    await say('My roommate keeps eating my food.');
+    await fireEvent.press(screen.getByTestId('call-end'));
+
+    expect(await screen.findByText('Continue in chat')).toBeTruthy();
+    const [call] = useCallsStore.getState().calls;
+    expect(call.lines.at(-1)).toMatchObject({
+      speaker: 'you',
+      text: 'My roommate keeps eating my food.',
+    });
+    expect(call.pending).toBe('My roommate keeps eating my food.');
+
+    await fireEvent.press(screen.getByTestId('call-continue'));
+    // The guide answers there, with the one thing it needs to know.
+    expect(await screen.findByText(ASK_WHAT_HAPPENED.text)).toBeTruthy();
+    expect(screen.getAllByText('My roommate keeps eating my food.').length).toBeGreaterThan(0);
+  });
+
+  test('History keeps every call with its transcript, and a call can be deleted', async () => {
+    const call: Call = {
+      id: 'c1',
+      startedAt: '2026-12-18T16:00:00.000Z',
+      endedAt: '2026-12-18T16:03:05.000Z',
+      voice: 'warm',
+      input: 'voice',
+      lines: [
+        { id: 'l1', speaker: 'guide', text: OPENER.spoken ?? '', at: '2026-12-18T16:00:01.000Z' },
+        {
+          id: 'l2',
+          speaker: 'you',
+          text: 'My roommate keeps eating my food.',
+          at: '2026-12-18T16:00:30.000Z',
+        },
+      ],
+      concern: null,
+      session: { text: 'My roommate keeps eating my food.', questions: [], answers: [] },
+      reflectionId: null,
+    };
+    useCallsStore.setState({ calls: [call] });
+    await renderRouter(routes, { initialUrl: '/history' });
+
+    await fireEvent.press(await screen.findByTestId('history-calls'));
+    await fireEvent.press(await screen.findByTestId('call-row-c1'));
+    expect(await screen.findByText('Transcript')).toBeTruthy();
+    expect(screen.getByText('3:05 · Warm voice · Spoken')).toBeTruthy();
+    expect(screen.getAllByText('My roommate keeps eating my food.').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('call-make-card')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('delete-call'));
+    await fireEvent.press(screen.getByTestId('delete-call'));
+    expect(await screen.findByText('Your calls will show up here')).toBeTruthy();
+    expect(useCallsStore.getState().calls).toHaveLength(0);
+  });
+
+  test('a call from History can be turned into a card in the chat', async () => {
+    useCallsStore.setState({
+      calls: [
+        {
+          id: 'c2',
+          startedAt: '2026-12-18T16:00:00.000Z',
+          endedAt: '2026-12-18T16:01:00.000Z',
+          voice: 'warm',
+          input: 'voice',
+          lines: [],
+          concern: null,
+          session: { text: SEEN, questions: [], answers: [] },
+          reflectionId: null,
+        },
+      ],
+    });
+    await renderRouter(routes, { initialUrl: '/calls/c2' });
+
+    await fireEvent.press(await screen.findByTestId('call-make-card'));
+    expect(await screen.findByText(/It sounds like you might be feeling anxious/)).toBeTruthy();
+    expect(useSessionStore.getState().callId).toBe('c2');
   });
 });

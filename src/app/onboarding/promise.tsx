@@ -10,6 +10,7 @@ import { OnboardingScreen } from '@/features/onboarding/components/onboarding-sc
 import { useGoToStep } from '@/features/onboarding/navigation';
 import { useOnboardingStore } from '@/features/onboarding/store';
 import { PRIVACY_NOTICE_VERSION } from '@/features/privacy/notice';
+import { useCallsStore } from '@/features/calls/store';
 import { useReflectionsStore } from '@/features/reflections/store';
 import { HelplinePills } from '@/features/safety/helpline-pills';
 import { localHelp } from '@/features/safety/helplines';
@@ -71,6 +72,7 @@ export default function PromiseScreen() {
               confirmLabel="Tap again to delete everything"
               onConfirm={() => {
                 useReflectionsStore.getState().clear();
+                useCallsStore.getState().clear();
                 reset();
               }}
             />

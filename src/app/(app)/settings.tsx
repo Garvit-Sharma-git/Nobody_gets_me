@@ -4,12 +4,14 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 
 import { AppScreen } from '@/components/app-screen';
+import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/button';
 import { ConfirmButton } from '@/components/confirm-button';
 import { FadeIn } from '@/components/fade-in';
 import { Icon, type IconName } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-scale';
 import { ThemedText } from '@/components/themed-text';
+import { useCallsStore } from '@/features/calls/store';
 import { useFeedbackStore } from '@/features/feedback/store';
 import { canUseBiometrics, useLockStore } from '@/features/lock/store';
 import { useOnboardingStore } from '@/features/onboarding/store';
@@ -121,11 +123,13 @@ export default function SettingsScreen() {
   const reminders = usePreferencesStore((state) => state.revisitReminders);
   const setReminders = usePreferencesStore((state) => state.setRevisitReminders);
   const reflections = useReflectionsStore((state) => state.reflections);
+  const callCount = useCallsStore((state) => state.calls.length);
   const left = usePlansStore((state) => freeSessionsLeft(state));
   const withdrawPrivacy = useOnboardingStore((state) => state.withdrawPrivacy);
   const resetOnboarding = useOnboardingStore((state) => state.reset);
   const [hasBiometrics, setHasBiometrics] = useState(false);
   const [cleared, setCleared] = useState(false);
+  const [callsCleared, setCallsCleared] = useState(false);
 
   useEffect(() => {
     canUseBiometrics().then(setHasBiometrics);
@@ -138,7 +142,7 @@ export default function SettingsScreen() {
   };
 
   return (
-    <AppScreen tab>
+    <AppScreen left={<BackButton />}>
       <FadeIn order={0}>
         <ThemedText variant="title" accessibilityRole="header">
           Settings
@@ -219,17 +223,26 @@ export default function SettingsScreen() {
       <Section title="YOUR DATA" order={5}>
         <ThemedText variant="caption" color="textMuted">
           {cleared
-            ? 'All cards deleted.'
-            : `${reflections.length} saved ${reflections.length === 1 ? 'card' : 'cards'}, encrypted on this phone.`}
+            ? 'All saved chats deleted.'
+            : `${reflections.length} saved ${reflections.length === 1 ? 'chat' : 'chats'} and ${callCount} ${callCount === 1 ? 'call' : 'calls'}, encrypted on this phone.`}
         </ThemedText>
         <ConfirmButton
           testID="delete-all"
-          label="Delete all cards"
-          confirmLabel="Tap again to delete every card"
+          label="Delete all saved chats"
+          confirmLabel="Tap again to delete every saved chat"
           onConfirm={() => {
             cancelAllReminders();
             useReflectionsStore.getState().clear();
             setCleared(true);
+          }}
+        />
+        <ConfirmButton
+          testID="delete-calls"
+          label={callsCleared ? 'All calls deleted' : 'Delete all calls'}
+          confirmLabel="Tap again to delete every call and transcript"
+          onConfirm={() => {
+            useCallsStore.getState().clear();
+            setCallsCleared(true);
           }}
         />
         <ConfirmButton
@@ -239,6 +252,7 @@ export default function SettingsScreen() {
           onConfirm={() => {
             cancelAllReminders();
             useReflectionsStore.getState().clear();
+            useCallsStore.getState().clear();
             useFeedbackStore.getState().clear();
             usePlansStore.getState().reset();
             usePreferencesStore.getState().reset();
@@ -248,7 +262,8 @@ export default function SettingsScreen() {
           }}
         />
         <ThemedText variant="caption" color="textMuted">
-          Delete everything removes your cards, feedback, app lock and settings from this phone.
+          Delete everything removes your saved chats, calls, feedback, app lock and settings from
+          this phone.
         </ThemedText>
         <ConfirmButton
           testID="withdraw-consent"

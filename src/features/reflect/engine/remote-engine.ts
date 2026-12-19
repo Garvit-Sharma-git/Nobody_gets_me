@@ -4,12 +4,13 @@ import {
   claritySchema,
   followUpsSchema,
   messageHelpSchema,
+  understandingSchema,
 } from '@/features/reflect/engine/schemas';
 import type { ReflectionEngine } from '@/features/reflect/engine/types';
 import { maskSensitive } from '@/features/reflect/mask';
 import { requireSupabase } from '@/lib/supabase';
 
-type Action = 'follow-ups' | 'clarify' | 'draft';
+type Action = 'follow-ups' | 'clarify' | 'draft' | 'understand';
 
 /**
  * Talks to the `reflect` Supabase Edge Function, which calls the AI with the API key kept on
@@ -47,4 +48,6 @@ export const remoteEngine: ReflectionEngine = {
     ),
   draft: ({ style, draft, nextStep }) =>
     invoke('draft', { style, draft: maskSensitive(draft), nextStep }, messageHelpSchema),
+  understand: (input) =>
+    invoke('understand', { ...input, reply: maskSensitive(input.reply) }, understandingSchema),
 };

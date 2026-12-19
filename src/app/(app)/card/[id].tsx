@@ -12,6 +12,7 @@ import { PressableScale } from '@/components/pressable-scale';
 import { TextArea } from '@/components/text-area';
 import { ThemedText } from '@/components/themed-text';
 import { cardFromReflection, cardText } from '@/features/reflect/card';
+import { MessageBubble } from '@/features/reflect/components/chat/message-bubble';
 import { ClarityCardView } from '@/features/reflect/components/clarity-card-view';
 import { FlagButton } from '@/features/reflect/components/flag-button';
 import { NEXT_STEPS, SAYS_SOMETHING, STEP_TAKEN } from '@/features/reflect/taxonomy';
@@ -214,21 +215,38 @@ export default function SavedCardScreen() {
         </View>
       ) : null}
 
-      {reflection.words.text ? (
+      {reflection.words.text || reflection.conversation?.length ? (
         <View style={styles.section}>
           <PressableScale
             testID="toggle-words"
             accessibilityRole="button"
             accessibilityState={{ expanded: showWords }}
-            accessibilityLabel={showWords ? 'Hide what you wrote' : 'Show what you wrote'}
+            accessibilityLabel={
+              reflection.conversation?.length
+                ? showWords
+                  ? 'Hide the conversation'
+                  : 'Show the conversation'
+                : showWords
+                  ? 'Hide what you wrote'
+                  : 'Show what you wrote'
+            }
             onPress={() => setShowWords(!showWords)}
             style={styles.wordsToggle}>
             <ThemedText variant="heading" style={styles.flex}>
-              What you wrote
+              {reflection.conversation?.length ? 'The conversation' : 'What you wrote'}
             </ThemedText>
             <Icon name={showWords ? 'chevron-up' : 'chevron-down'} size={20} color="textMuted" />
           </PressableScale>
-          {showWords ? (
+          {showWords && reflection.conversation?.length ? (
+            <View testID="conversation" style={styles.conversation}>
+              {reflection.conversation.map((line, index) => (
+                <MessageBubble
+                  key={`${index}-${line.from}`}
+                  message={{ id: String(index), from: line.from, text: line.text }}
+                />
+              ))}
+            </View>
+          ) : showWords ? (
             <View style={[styles.words, { backgroundColor: colors.surfaceMuted }]}>
               <ThemedText variant="callout">{reflection.words.text}</ThemedText>
               {answers.map((pair) => (
@@ -287,6 +305,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     minHeight: 44,
+  },
+  conversation: {
+    gap: spacing.sm + spacing.xs,
   },
   words: {
     borderRadius: radius.md,

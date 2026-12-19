@@ -90,3 +90,22 @@ describe('free sessions', () => {
     expect(nextReset(new Date(2026, 11, 14))).toEqual(new Date(2027, 0, 1));
   });
 });
+
+describe('speech recognition in Expo Go', () => {
+  test('is skipped without loading the package when its native module is missing', async () => {
+    const modules = (globalThis as { expo: { modules: Record<string, unknown> } }).expo.modules;
+    const present = modules.ExpoSpeechRecognition;
+    delete modules.ExpoSpeechRecognition;
+    try {
+      await jest.isolateModulesAsync(async () => {
+        // A fresh copy of the module, which hasn't looked for the recognizer yet.
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        const { canListen, listen } = require('@/features/calls/listen');
+        expect(await canListen()).toBe(false);
+        expect(await listen({ onText: () => {}, onEnd: () => {}, onError: () => {} })).toBeNull();
+      });
+    } finally {
+      modules.ExpoSpeechRecognition = present;
+    }
+  });
+});

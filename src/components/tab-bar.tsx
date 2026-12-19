@@ -12,13 +12,14 @@ import { Icon, type IconName } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-scale';
 import { ScrollEdgeFade } from '@/components/scroll-edge-fade';
 import { ThemedText } from '@/components/themed-text';
+import { useKeyboardVisible } from '@/hooks/use-keyboard-visible';
 import { useTheme } from '@/hooks/use-theme';
 import { maxContentWidth, motion, radius, spacing } from '@/theme/tokens';
 
 const ICONS: Record<string, { selected: IconName; idle: IconName }> = {
   index: { selected: 'home', idle: 'home-outline' },
+  chat: { selected: 'chatbubbles', idle: 'chatbubbles-outline' },
   history: { selected: 'time', idle: 'time-outline' },
-  settings: { selected: 'settings', idle: 'settings-outline' },
 };
 
 const CAPSULE_HEIGHT = 64;
@@ -95,7 +96,13 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
   const { colors } = useTheme();
   // Screens read the bar's height to leave room for it at the end of their content.
   const reportHeight = useContext(BottomTabBarHeightCallbackContext);
+  const keyboardVisible = useKeyboardVisible();
   const bottom = Math.max(insets.bottom, spacing.sm + spacing.xs);
+
+  // Out of the way while typing, so the keyboard and a composer have the room.
+  if (keyboardVisible) {
+    return null;
+  }
 
   return (
     <View

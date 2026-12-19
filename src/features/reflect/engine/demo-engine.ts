@@ -4,17 +4,21 @@ import type {
   DraftInput,
   FollowUpsResult,
   ReflectionEngine,
+  UnderstandInput,
 } from '@/features/reflect/engine/types';
 import { detectSafetyConcern } from '@/features/reflect/safety';
 import type {
   Clarity,
   FeelingId,
+  LineSide,
   MessageHelp,
   MessageStyle,
   NeedId,
+  NextStepKind,
   ThinkingTrap,
   Topic,
   TrapId,
+  Understanding,
 } from '@/features/reflect/types';
 
 /**
@@ -178,6 +182,17 @@ const UNKNOWNS: Record<Situation, string[]> = {
   'no-reply': ['What’s going on in their day', 'What they think of my message'],
   replaying: ['How much they even noticed', 'What they actually thought'],
   other: ['What the other person was thinking', 'What else was going on for them'],
+};
+
+/** One warm line that shows the situation was heard. Tentative, and never about the other person. */
+const REFLECTIONS: Record<Situation, string> = {
+  argument: 'An argument with someone close can stay with you long after it ends.',
+  'left-out': 'Finding out plans happened without you can really sting.',
+  'mixed-signals': 'Warm one moment and distant the next is hard to read.',
+  'texting-first': 'Always being the one to reach out can wear you down.',
+  'no-reply': 'Waiting on a reply can make the silence feel loud.',
+  replaying: 'A moment on replay can feel bigger every time it comes back.',
+  other: 'It sounds like this has been on your mind.',
 };
 
 const HONEST_QUESTIONS: Record<Situation, string> = {
@@ -350,6 +365,7 @@ export function buildDemoClarity({ text, answers }: ClarifyInput): Clarity {
     perspectives: concern ? [] : PERSPECTIVES[situation],
     honestQuestion: HONEST_QUESTIONS[situation],
     concern,
+    reflection: concern ? '' : REFLECTIONS[situation],
   };
 }
 
@@ -411,6 +427,203 @@ export function demoDraft({ style, draft }: Pick<DraftInput, 'style' | 'draft'>)
   return { message, tip: TIPS[style] };
 }
 
+const YES =
+  /^(yes|yeah|yep|yup|ya|sure|ok(ay)?|right|correct|exactly|true|mostly|pretty much|kind of|sort of|sounds (right|good)|that['’]?s (right|it|fine|true)|that fits|it fits|go on|continue|next|keep going|looks (right|good))\b/i;
+const NO = /^(no|nope|nah|not really|not quite|not exactly|wrong)\b/i;
+// Words just before a feeling that mean the person is taking it away: "not anxious", "less hurt".
+const TAKEN_BACK =
+  /\b(not|n['’]t|less|than|no longer|isn['’]t)\s+(really\s+|so\s+|that\s+|very\s+|feeling\s+)?$/i;
+
+const FEELING_NAMES: { id: FeelingId; pattern: RegExp }[] = [
+  { id: 'left-out', pattern: /\b(left out|excluded)\b/gi },
+  { id: 'hurt', pattern: /\b(hurt|crushed)\b/gi },
+  { id: 'uncertain', pattern: /\b(uncertain|unsure)\b/gi },
+  { id: 'anxious', pattern: /\b(anxious|nervous|worried|scared|stressed)\b/gi },
+  { id: 'sad', pattern: /\b(sad|down|upset)\b/gi },
+  { id: 'lonely', pattern: /\b(lonely|alone)\b/gi },
+  { id: 'disappointed', pattern: /\b(disappointed|let down)\b/gi },
+  { id: 'frustrated', pattern: /\b(frustrated|annoyed|irritated|fed up)\b/gi },
+  { id: 'angry', pattern: /\b(angry|mad|furious|pissed)\b/gi },
+  { id: 'confused', pattern: /\b(confused|lost)\b/gi },
+  { id: 'embarrassed', pattern: /\b(embarrassed|awkward|stupid)\b/gi },
+  { id: 'guilty', pattern: /\b(guilty)\b/gi },
+  { id: 'jealous', pattern: /\b(jealous)\b/gi },
+  { id: 'overwhelmed', pattern: /\b(overwhelmed|drained)\b/gi },
+  { id: 'hopeful', pattern: /\b(hopeful)\b/gi },
+];
+
+const NEED_NAMES: { id: NeedId; pattern: RegExp }[] = [
+  { id: 'safety', pattern: /\b(safe|safety)\b/gi },
+  { id: 'reassurance', pattern: /\b(reassur\w*)\b/gi },
+  { id: 'clarity', pattern: /\b(clarity|clear answer|know where i stand)\b/gi },
+  { id: 'consistency', pattern: /\b(consisten\w*)\b/gi },
+  { id: 'respect', pattern: /\b(respect\w*)\b/gi },
+  { id: 'closeness', pattern: /\b(close(ness)?|connection)\b/gi },
+  { id: 'appreciation', pattern: /\b(appreciat\w*)\b/gi },
+  { id: 'belonging', pattern: /\b(included|belong\w*)\b/gi },
+  { id: 'honesty', pattern: /\b(honest\w*)\b/gi },
+  { id: 'space', pattern: /\b(space)\b/gi },
+  { id: 'fairness', pattern: /\b(fair\w*)\b/gi },
+];
+
+/** Which of a list someone named in a reply, and which they took back. */
+function named<Id extends string>(reply: string, names: { id: Id; pattern: RegExp }[]) {
+  const added: Id[] = [];
+  const removed: Id[] = [];
+  for (const { id, pattern } of names) {
+    for (const match of reply.matchAll(pattern)) {
+      const before = reply.slice(Math.max(0, (match.index ?? 0) - 20), match.index);
+      (TAKEN_BACK.test(before) ? removed : added).push(id);
+    }
+  }
+  return { added: [...new Set(added)], removed: [...new Set(removed)] };
+}
+
+/** The current list, without what was taken back, plus what was named, newest kept. */
+function revise<Id extends string>(current: Id[], added: Id[], removed: Id[]): Id[] {
+  const kept = current.filter((id) => !removed.includes(id) && !added.includes(id));
+  return [...kept, ...added].slice(-3);
+}
+
+const STEP_WORDS: { kind: NextStepKind; pattern: RegExp }[] = [
+  { kind: 'let-go', pattern: /\b(let (it|this) go|let go|drop it|move on|leave it)\b/i },
+  { kind: 'boundary', pattern: /\b(boundar\w*|draw the line|not okay with|not ok with|limit)\b/i },
+  {
+    kind: 'express',
+    pattern:
+      /\b(tell (them|him|her)|express|say how|let (them|him|her) know|how it (made me feel|affected me))\b/i,
+  },
+  { kind: 'ask', pattern: /\b(ask|asking|find out|talk to|check in with|reach out)\b/i },
+  { kind: 'wait', pattern: /\b(wait|give it (a|some) (day|time|while)|sleep on it|hold off)\b/i },
+  {
+    kind: 'reflect',
+    pattern: /\b(reflect|think (about it )?more|not sure yet|come back to it|think it over)\b/i,
+  },
+];
+
+// Common words that say nothing about which perspective someone means.
+const FILLER = new Set([
+  'that',
+  'this',
+  'they',
+  'them',
+  'their',
+  'with',
+  'just',
+  'maybe',
+  'might',
+  'probably',
+  'have',
+  'been',
+  'were',
+  'what',
+  'when',
+  'your',
+  'from',
+  'about',
+  'think',
+  'feel',
+  'like',
+  'more',
+  'some',
+  'would',
+  'could',
+  'really',
+  'because',
+  'there',
+  'which',
+  'want',
+  'know',
+  'still',
+  'also',
+]);
+
+// Ordinals only: "that one" or "the two of us" shouldn't pick anything.
+const ORDINALS: RegExp[] = [
+  /\b(first|1st|number one)\b/i,
+  /\b(second|2nd|middle|number two)\b/i,
+  /\b(third|3rd|last|number three)\b/i,
+];
+
+/** Whatever the person adds is theirs to keep; anything that reads like a guess goes with the assumptions. */
+function lineFrom(reply: string): { side: LineSide; text: string } | null {
+  const text = reply
+    .replace(/^(and |also |actually |well |oh )+/i, '')
+    .replace(/^(i (also |actually )?know( that)?|i['’]?m sure( that)?)\s+/i, '')
+    .trim();
+  if (wordCount(text) < 3) {
+    return null;
+  }
+  const side: LineSide = trapFor(text) || ASSUMPTION.test(text) ? 'assumed' : 'known';
+  return { side, text: asLine(text) };
+}
+
+/** Reads a reply to one of the guide's checks. The demo looks for plain words; the real AI reads it properly. */
+export function demoUnderstand(input: UnderstandInput): Understanding {
+  const reply = input.reply.trim();
+  const none: Understanding = {
+    agrees: false,
+    feelings: null,
+    needs: null,
+    add: null,
+    perspective: null,
+    nextStep: null,
+  };
+  const yes = YES.test(reply) && !NO.test(reply);
+
+  if (input.step === 'feelings') {
+    const feelings = named(reply, FEELING_NAMES);
+    const needs = named(reply, NEED_NAMES);
+    const changed =
+      feelings.added.length + feelings.removed.length + needs.added.length + needs.removed.length >
+      0;
+    if (!changed) {
+      return { ...none, agrees: yes };
+    }
+    return {
+      ...none,
+      feelings: revise(input.feelings, feelings.added, feelings.removed),
+      needs: revise(input.needs, needs.added, needs.removed),
+    };
+  }
+
+  if (input.step === 'sort') {
+    if (yes && wordCount(reply) <= 3) {
+      return { ...none, agrees: true };
+    }
+    return { ...none, add: NO.test(reply) && wordCount(reply) <= 3 ? null : lineFrom(reply) };
+  }
+
+  if (input.step === 'perspectives') {
+    const count = input.perspectives.length;
+    let perspective = ORDINALS.slice(0, count).findIndex((pattern) => pattern.test(reply));
+    if (perspective < 0) {
+      // Or a word that only one of them uses, such as "busy".
+      const words = (reply.toLowerCase().match(/[a-z’']{4,}/g) ?? []).filter(
+        (word) => !FILLER.has(word),
+      );
+      const hits = input.perspectives.map(
+        (text) => words.filter((word) => text.toLowerCase().includes(word)).length,
+      );
+      const best = Math.max(0, ...hits);
+      perspective =
+        best > 0 && hits.filter((hit) => hit === best).length === 1 ? hits.indexOf(best) : -1;
+    }
+    return {
+      ...none,
+      agrees: yes || perspective >= 0,
+      perspective: perspective >= 0 ? perspective : null,
+    };
+  }
+
+  const kind = STEP_WORDS.find(({ pattern }) => pattern.test(reply))?.kind;
+  if (!kind) {
+    return { ...none, agrees: yes };
+  }
+  const note = wordCount(reply) >= 4 ? shorten(capitalize(reply.replace(/[.!]+$/, '')), 140) : '';
+  return { ...none, agrees: true, nextStep: { kind, note } };
+}
+
 // A short pause feels like the AI is reading. Tests skip it.
 const wait = (ms: number) =>
   new Promise((resolve) => setTimeout(resolve, process.env.NODE_ENV === 'test' ? 0 : ms));
@@ -428,5 +641,9 @@ export const demoEngine: ReflectionEngine = {
   async draft(input) {
     await wait(700);
     return demoDraft(input);
+  },
+  async understand(input) {
+    await wait(300);
+    return demoUnderstand(input);
   },
 };

@@ -44,6 +44,8 @@ export type Reflection = {
   nextStep: NextStep | null;
   /** What they wrote, and their answers to any follow-up questions. */
   words: { text: string; answers: Answer[] };
+  /** The whole chat the card came from, kept because they saved it. */
+  conversation?: { from: 'guide' | 'you'; text: string }[];
   reminder: Reminder | null;
   revisits: Revisit[];
   /** The person says the situation feels settled. */

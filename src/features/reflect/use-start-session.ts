@@ -3,8 +3,9 @@ import { useRouter } from 'expo-router';
 import { freeSessionsLeft, usePlansStore } from '@/features/plans/store';
 
 /**
- * Starts a Clarity Session, optionally from a starter prompt. When the month's free sessions
- * are used up, the plans explain why first; saved cards and help never are locked.
+ * Opens the Chat tab for a new Clarity Session, optionally from a starter prompt. When the
+ * month's free sessions are used up, the plans explain why first; saved chats and help are never
+ * locked.
  */
 export function useStartSession(): (prompt?: number) => void {
   const router = useRouter();
@@ -14,10 +15,13 @@ export function useStartSession(): (prompt?: number) => void {
       router.push({ pathname: '/plans', params: { reason: 'limit' } });
       return;
     }
-    router.push(
-      prompt === undefined
-        ? '/session'
-        : { pathname: '/session', params: { prompt: String(prompt) } },
-    );
+    router.navigate({
+      pathname: '/chat',
+      params: {
+        // A new value each time, so the chat knows to begin again if the last one is finished.
+        fresh: String(Date.now()),
+        ...(prompt === undefined ? {} : { prompt: String(prompt) }),
+      },
+    });
   };
 }

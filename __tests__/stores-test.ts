@@ -75,7 +75,7 @@ describe('the session in memory', () => {
   test('rewording the situation clears the questions and reading, but not the free-session count', () => {
     startSession();
     useSessionStore.getState().markCounted();
-    useSessionStore.getState().setText(`${TEXT} Again.`);
+    useSessionStore.getState().setShared(`${TEXT} Again.`);
     const state = useSessionStore.getState();
     expect(state.followUps).toBeNull();
     expect(state.clarity).toBeNull();

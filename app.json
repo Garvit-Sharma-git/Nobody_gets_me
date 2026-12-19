@@ -43,7 +43,8 @@
           "faceIDPermission": "Allow $(PRODUCT_NAME) to use Face ID to unlock your private cards."
         }
       ],
-      "expo-localization"
+      "expo-localization",
+      "expo-speech-recognition"
     ],
     "experiments": {
       "typedRoutes": true,

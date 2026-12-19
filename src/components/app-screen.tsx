@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AmbientBackground } from '@/components/ambient-background';
 import { ScrollEdgeFade } from '@/components/scroll-edge-fade';
 import { TopBar } from '@/components/top-bar';
-import { HelpLink } from '@/features/safety/help-link';
+import { useKeyboardVisible } from '@/hooks/use-keyboard-visible';
 import { useTheme } from '@/hooks/use-theme';
 import { maxContentWidth, spacing } from '@/theme/tokens';
 
@@ -14,7 +14,7 @@ type AppScreenProps = {
   children: ReactNode;
   left?: ReactNode;
   center?: ReactNode;
-  /** Defaults to the "Need help?" link; pass null to hide it. */
+  /** The top-right action, such as the call button on the tabs. */
   right?: ReactNode;
   footer?: ReactNode;
   /** Full-screen layer above everything, such as a celebration. */
@@ -36,14 +36,14 @@ type AppScreenProps = {
 
 /**
  * The frame for every full screen. The same questions are always answered in the same places:
- * how do I go back (top left), where do I get help (top right), and what's the main action
+ * how do I go back (top left), what else can I do here (top right), and what's the main action
  * (bottom, within thumb reach).
  */
 export function AppScreen({
   children,
   left,
   center,
-  right = <HelpLink />,
+  right,
   footer,
   overlay,
   centered = false,
@@ -54,7 +54,12 @@ export function AppScreen({
 }: AppScreenProps) {
   const { colors } = useTheme();
   const tabBarHeight = useContext(BottomTabBarHeightContext) ?? 0;
-  const clearTabBar = tab ? { paddingBottom: tabBarHeight + spacing.md } : null;
+  const keyboardVisible = useKeyboardVisible();
+  // On a tab, the floating bar covers the bottom: content scrolls clear of it, and a footer, such
+  // as the chat's composer, sits just above it. The bar steps aside while the keyboard is up.
+  const clearTabBar = tab && !footer ? { paddingBottom: tabBarHeight + spacing.md } : null;
+  const footerClearance =
+    tab && footer && !keyboardVisible ? { paddingBottom: tabBarHeight } : null;
 
   const body = scroll ? (
     <View style={styles.flex}>
@@ -75,7 +80,7 @@ export function AppScreen({
       <TopBar left={left} center={center} right={right} />
       {body}
       {footer ? (
-        <View style={styles.footer}>
+        <View style={[styles.footer, footerClearance]}>
           <View style={[styles.column, styles.footerColumn]}>{footer}</View>
         </View>
       ) : null}

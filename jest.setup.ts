@@ -105,3 +105,50 @@ jest.mock('expo-local-authentication', () => ({
 jest.mock('expo-localization', () => ({
   getLocales: jest.fn(() => [{ languageTag: 'en-US', languageCode: 'en', regionCode: 'US' }]),
 }));
+
+// The guide's voice: three English voices, and each line "finishes" straight away.
+jest.mock('expo-speech', () => ({
+  VoiceQuality: { Default: 'Default', Enhanced: 'Enhanced' },
+  getAvailableVoicesAsync: jest.fn(async () => [
+    { identifier: 'en-gb-1', name: 'Three', language: 'en-GB', quality: 'Default' },
+    { identifier: 'en-us-2', name: 'Two', language: 'en-US', quality: 'Default' },
+    { identifier: 'en-us-1', name: 'One', language: 'en-US', quality: 'Enhanced' },
+  ]),
+  speak: jest.fn((_text: string, options?: { onDone?: () => void }) => {
+    setTimeout(() => options?.onDone?.(), 0);
+  }),
+  stop: jest.fn(async () => undefined),
+  isSpeakingAsync: jest.fn(async () => false),
+}));
+
+// The phone's speech recognizer. Tests speak through `__emit('result', …)`.
+jest.mock('expo-speech-recognition', () => {
+  const listeners = new Map<string, Set<(event: unknown) => void>>();
+  const emit = (name: string, event: unknown = null) =>
+    [...(listeners.get(name) ?? [])].forEach((listener) => listener(event));
+  return {
+    __emit: emit,
+    ExpoSpeechRecognitionModule: {
+      isRecognitionAvailable: jest.fn(() => true),
+      supportsOnDeviceRecognition: jest.fn(() => true),
+      requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
+      setCategoryIOS: jest.fn(),
+      setAudioSessionActiveIOS: jest.fn(),
+      start: jest.fn(() => emit('start')),
+      stop: jest.fn(() => emit('end')),
+      abort: jest.fn(() => emit('end')),
+      addListener: jest.fn((name: string, listener: (event: unknown) => void) => {
+        const set = listeners.get(name) ?? new Set();
+        set.add(listener);
+        listeners.set(name, set);
+        return { remove: () => set.delete(listener) };
+      }),
+    },
+  };
+});
+
+// The test "phone" is a development build, so the recognizer's native module is present.
+(
+  globalThis as { expo?: { modules?: Record<string, unknown> } }
+).expo!.modules!.ExpoSpeechRecognition =
+  jest.requireMock('expo-speech-recognition').ExpoSpeechRecognitionModule;

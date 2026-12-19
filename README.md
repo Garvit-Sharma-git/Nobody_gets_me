@@ -26,6 +26,10 @@ connected, a rules-based demo AI stands in, labelled "Demo AI" on screen. In dev
 Settings has a Developer section to add sample cards, reset the free sessions and restart
 onboarding.
 
+Calls speak in Expo Go, but listening needs the phone's speech recognizer, which comes with a
+development build (`npx eas-cli@latest build --profile development`). Until then, calls in Expo
+Go ask you to type your replies.
+
 - Onboarding's strategy and design principles: `docs/onboarding.md`.
 - The core app's screens, privacy rules and AI contract: `docs/core-app.md`.
 
