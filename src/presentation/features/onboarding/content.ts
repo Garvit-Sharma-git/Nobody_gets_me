@@ -19,13 +19,6 @@ export const THOUGHTS: {
   { text: 'Was it the emoji?', tint: 'mint', at: { top: '82%', right: '8%' }, rotate: 2 },
 ];
 
-/** What's left of the welcome scene once it's untangled. */
-export const UNTANGLED = {
-  known: 'They replied “k.”',
-  guessed: 'What it means.',
-  label: 'What you know: they replied “k.” What you’re guessing: what it means.',
-};
-
 type SortLine = {
   id: string;
   text: string;

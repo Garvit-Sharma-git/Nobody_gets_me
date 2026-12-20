@@ -28,6 +28,7 @@ export default function ReadyScreen() {
             label="Start my first session"
             icon="arrow-forward"
             haptic="success"
+            sound="done"
             onPress={() => complete(interests, { startSession: true })}
           />
           <Button

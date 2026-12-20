@@ -85,19 +85,15 @@ describe('onboarding', () => {
     expect(await screen.findByText('One text. A hundred theories.')).toBeTruthy();
     expect(screen).toHavePathname('/onboarding');
     await fireEvent.press(screen.getByTestId('welcome-untangle'));
-    expect(await screen.findByText('Clarity before you react.')).toBeTruthy();
-    expect(
-      screen.getByLabelText(
-        'What you know: they replied “k.” What you’re guessing: what it means.',
-      ),
-    ).toBeTruthy();
+    // It opens the game by itself, once the knot has pulled straight.
+    expect(await screen.findByText('Know it, or guessing?')).toBeTruthy();
+    expect(screen).toHavePathname('/onboarding/try');
   });
 
   test('every step, then straight into the first session, with no sign-up', async () => {
     await renderRouter(routes, { initialUrl: '/' });
 
     await fireEvent.press(await screen.findByTestId('welcome-untangle'));
-    await fireEvent.press(await screen.findByTestId('welcome-continue'));
 
     expect(await screen.findByText('Know it, or guessing?')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('try-known'));
@@ -112,7 +108,7 @@ describe('onboarding', () => {
     await act(async () => jest.advanceTimersByTime(DOUBLE_TAP_MS));
     await fireEvent.press(screen.getByTestId('try-assumed'));
     // The first two stay where they were put, and the last one, which was both, is split.
-    expect(await screen.findByText('That’s the whole idea.')).toBeTruthy();
+    expect(await screen.findByTestId('try-sorted')).toBeTruthy();
     expect(screen.getByText(/^That last one was both/)).toBeTruthy();
     for (const chip of ['No reply since noon', 'It’s on purpose', 'Left on read']) {
       expect(screen.getByText(chip)).toBeTruthy();
@@ -202,6 +198,13 @@ describe('onboarding', () => {
 
     expect(await screen.findByTestId('welcome-untangle')).toBeTruthy();
     expect(screen).toHavePathname('/onboarding');
+    // And it works again, every time.
+    for (let round = 0; round < 2; round += 1) {
+      await fireEvent.press(screen.getByTestId('welcome-untangle'));
+      await waitFor(() => expect(screen).toHavePathname('/onboarding/try'));
+      await act(async () => router.back());
+      expect(screen).toHavePathname('/onboarding');
+    }
     expect(useOnboardingStore.getState().ageBlockedAt).toBeNull();
   });
 
@@ -293,7 +296,7 @@ describe('onboarding', () => {
     await swipe('purpose', -40, -900);
     expect(await screen.findByText(SORT_LINES[1].takeaway)).toBeTruthy();
     await swipe('seen', 120);
-    expect(await screen.findByText('That’s the whole idea.')).toBeTruthy();
+    expect(await screen.findByTestId('try-sorted')).toBeTruthy();
   });
 
   test('what a tap changed is read out to a screen reader', async () => {
@@ -301,11 +304,6 @@ describe('onboarding', () => {
     const announced = AccessibilityInfo.announceForAccessibilityWithOptions;
 
     await fireEvent.press(await screen.findByTestId('welcome-untangle'));
-    expect(announced).toHaveBeenLastCalledWith(
-      'What you know: they replied “k.” What you’re guessing: what it means. Clarity before you react.',
-      { queue: true },
-    );
-    await fireEvent.press(await screen.findByTestId('welcome-continue'));
     await fireEvent.press(await screen.findByTestId('try-known'));
     expect(announced).toHaveBeenLastCalledWith(`${SORT_LINES[0].takeaway} ${SORT_LINES[1].text}`, {
       queue: true,
@@ -317,14 +315,10 @@ describe('onboarding', () => {
 
     await fireEvent.press(await screen.findByTestId('welcome-untangle'));
     await fireEvent.press(screen.getByTestId('welcome-untangle'));
-    expect(screen).toHavePathname('/onboarding');
-
-    const next = await screen.findByTestId('welcome-continue');
-    await fireEvent.press(next);
-    await fireEvent.press(next);
     expect(await screen.findByText('Know it, or guessing?')).toBeTruthy();
     await act(async () => router.back());
-    expect(await screen.findByText('Clarity before you react.')).toBeTruthy();
+    // One step back is the start, with the knot and its button ready again.
+    expect(await screen.findByTestId('welcome-untangle')).toBeTruthy();
     expect(screen).toHavePathname('/onboarding');
   });
 

@@ -19,6 +19,7 @@ import { useStartSession } from '@/presentation/features/reflect/use-start-sessi
 import { ProgressCounts } from '@/presentation/features/reflections/components/progress-counts';
 import { ReflectionRow } from '@/presentation/features/reflections/components/reflection-row';
 import { useTheme } from '@/presentation/hooks/use-theme';
+import { timeGroup } from '@/presentation/lib/dates';
 import { radius, spacing, typography } from '@/presentation/theme/tokens';
 
 /** Search shows up once there are enough cards to need it. */
@@ -159,16 +160,31 @@ export default function HistoryScreen() {
             {shown.length === 0 ? (
               <ThemedText color="textMuted">No chats match “{query.trim()}”.</ThemedText>
             ) : null}
-            {shown.map((reflection) => (
-              <ReflectionRow
-                key={reflection.id}
-                reflection={reflection}
-                due={due.has(reflection.id)}
-                onPress={() =>
-                  router.push({ pathname: '/card/[id]', params: { id: reflection.id } })
-                }
-              />
-            ))}
+            {shown.map((reflection, index) => {
+              // Newest first, so a heading appears wherever the time group changes.
+              const group = timeGroup(reflection.savedAt);
+              const first = index === 0 || timeGroup(shown[index - 1].savedAt) !== group;
+              return (
+                <View key={reflection.id} style={styles.list}>
+                  {first ? (
+                    <ThemedText
+                      variant="overline"
+                      color="textMuted"
+                      accessibilityRole="header"
+                      style={index > 0 && styles.groupGap}>
+                      {group.toUpperCase()}
+                    </ThemedText>
+                  ) : null}
+                  <ReflectionRow
+                    reflection={reflection}
+                    due={due.has(reflection.id)}
+                    onPress={() =>
+                      router.push({ pathname: '/card/[id]', params: { id: reflection.id } })
+                    }
+                  />
+                </View>
+              );
+            })}
           </FadeIn>
         </>
       )}
@@ -213,5 +229,8 @@ const styles = StyleSheet.create({
   noOutline: { outlineStyle: 'none' } as unknown as TextStyle,
   list: {
     gap: spacing.sm,
+  },
+  groupGap: {
+    marginTop: spacing.sm,
   },
 });

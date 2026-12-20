@@ -1,11 +1,12 @@
 import { StyleSheet, View } from 'react-native';
 
 import { TRAPS } from '@/domain/clarity/taxonomy';
-import type { Line } from '@/domain/clarity/types';
+import type { Line, LineSide } from '@/domain/clarity/types';
 import { Button } from '@/presentation/components/button';
 import { Icon } from '@/presentation/components/icon';
 import { PressableScale } from '@/presentation/components/pressable-scale';
 import { ThemedText } from '@/presentation/components/themed-text';
+import { SIDE_ICON, SIDE_TINT } from '@/presentation/features/reflect/icons';
 import { useTheme } from '@/presentation/hooks/use-theme';
 import { radius, spacing } from '@/presentation/theme/tokens';
 
@@ -14,6 +15,7 @@ import { radius, spacing } from '@/presentation/theme/tokens';
  * to the other list, or remove it, because the person is the one who knows.
  */
 export function LineList({
+  side,
   title,
   hint,
   lines,
@@ -23,6 +25,7 @@ export function LineList({
   onAdd,
   testID,
 }: {
+  side: LineSide;
   title: string;
   hint?: string;
   lines: Line[];
@@ -34,11 +37,14 @@ export function LineList({
 }) {
   const { colors } = useTheme();
   return (
-    <View testID={testID} style={styles.section}>
+    <View testID={testID} style={[styles.section, { backgroundColor: colors[SIDE_TINT[side]] }]}>
       <View style={styles.header}>
-        <ThemedText variant="heading" accessibilityRole="header">
-          {title}
-        </ThemedText>
+        <View style={styles.title}>
+          <Icon name={SIDE_ICON[side]} size={20} />
+          <ThemedText variant="bodyStrong" accessibilityRole="header" style={styles.text}>
+            {title}
+          </ThemedText>
+        </View>
         {hint ? (
           <ThemedText variant="caption" color="textMuted">
             {hint}
@@ -60,7 +66,7 @@ export function LineList({
             accessibilityLabel={trap ? `${line.text}. ${trap.label}` : line.text}
             accessibilityHint="Reword it, move it to the other list, or remove it"
             onPress={() => onEdit(line)}
-            style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            style={[styles.row, { backgroundColor: colors.surface }]}>
             <View style={styles.text}>
               <ThemedText variant="callout">{line.text}</ThemedText>
               {trap ? (
@@ -88,7 +94,15 @@ export function LineList({
 
 const styles = StyleSheet.create({
   section: {
+    borderRadius: radius.lg,
     gap: spacing.sm,
+    padding: spacing.md,
+    paddingBottom: spacing.xs,
+  },
+  title: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.xs + 2,
   },
   header: {
     gap: 2,
@@ -96,7 +110,6 @@ const styles = StyleSheet.create({
   row: {
     alignItems: 'center',
     borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
     flexDirection: 'row',
     gap: spacing.sm,
     minHeight: 52,

@@ -69,7 +69,16 @@
           "microphonePermission": "Lets you talk instead of type, in a chat or on a call. Nothing you say is recorded."
         }
       ],
-      "./plugins/with-text-recognition-model"
+      "./plugins/with-text-recognition-model",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Lets you talk instead of type, in a chat or on a call. Nothing you say is recorded.",
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

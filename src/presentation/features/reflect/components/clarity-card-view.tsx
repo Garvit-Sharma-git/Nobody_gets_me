@@ -10,7 +10,7 @@ import { CrisisCard } from '@/presentation/features/reflect/components/crisis-ca
 import { NEXT_STEP_ICON } from '@/presentation/features/reflect/icons';
 import { useTheme } from '@/presentation/hooks/use-theme';
 import { friendlyDate } from '@/presentation/lib/dates';
-import { radius, spacing } from '@/presentation/theme/tokens';
+import { elevation, radius, spacing } from '@/presentation/theme/tokens';
 
 function Section({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -66,15 +66,8 @@ export function ClarityCardView({ card, footer }: { card: CardData; footer?: Rea
   return (
     <View
       testID="clarity-card"
-      style={[
-        styles.card,
-        {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.primary,
-          boxShadow: `0 12px 32px ${colors.shadowFloat}`,
-        },
-      ]}>
-      <View style={styles.header}>
+      style={[styles.card, { backgroundColor: colors.surface, boxShadow: elevation.lifted }]}>
+      <View style={[styles.header, { backgroundColor: colors.primarySoft }]}>
         <View style={styles.headerRow}>
           <View style={[styles.mark, { backgroundColor: colors.primary }]}>
             <UntangleMark size={16} />
@@ -91,78 +84,90 @@ export function ClarityCardView({ card, footer }: { card: CardData; footer?: Rea
         </ThemedText>
       </View>
 
-      {card.concern ? <CrisisCard concern="abuse" /> : null}
+      <View style={styles.body}>
+        {card.concern ? <CrisisCard concern="abuse" /> : null}
 
-      <View style={[styles.divider, divider]} />
-      <Section label="WHAT HAPPENED">
-        <ThemedText variant="callout">{card.summary}</ThemedText>
-      </Section>
-      {card.feelings.length > 0 ? (
-        <Section label="WHAT I FEEL">
-          <Words words={card.feelings.map((id) => FEELINGS[id].label)} />
+        <Section label="WHAT HAPPENED">
+          <ThemedText variant="callout">{card.summary}</ThemedText>
         </Section>
-      ) : null}
-
-      {card.known.length > 0 || card.assumed.length > 0 ? (
-        <View style={[styles.divider, divider]} />
-      ) : null}
-      {card.known.length > 0 ? (
-        <Section label="WHAT I KNOW">
-          <Bullets lines={card.known} />
-        </Section>
-      ) : null}
-      {card.assumed.length > 0 ? (
-        <Section label="WHAT I MAY BE ASSUMING">
-          <Bullets lines={card.assumed} />
-        </Section>
-      ) : null}
-
-      {card.perspective ? (
-        <>
-          <View style={[styles.divider, divider]} />
-          <Section label="ANOTHER PERSPECTIVE">
-            <ThemedText variant="callout" style={styles.perspective}>
-              {card.perspective}
-            </ThemedText>
+        {card.feelings.length > 0 ? (
+          <Section label="WHAT I FEEL">
+            <Words words={card.feelings.map((id) => FEELINGS[id].label)} />
           </Section>
-        </>
-      ) : null}
+        ) : null}
 
-      {card.needs.length > 0 || step ? <View style={[styles.divider, divider]} /> : null}
-      {card.needs.length > 0 ? (
-        <Section label="WHAT MATTERS TO ME">
-          <Words words={card.needs.map((id) => NEEDS[id].label)} />
-        </Section>
-      ) : null}
-      {step && card.nextStep ? (
-        <Section label="MY NEXT STEP">
-          <View style={[styles.step, { backgroundColor: colors.primarySoft }]}>
-            <Icon name={NEXT_STEP_ICON[card.nextStep.kind]} size={20} color="primary" />
-            <View style={styles.flex}>
-              <ThemedText variant="label" color="primary">
-                {step.label}
-              </ThemedText>
-              {card.nextStep.note ? (
-                <ThemedText variant="callout">{card.nextStep.note}</ThemedText>
-              ) : null}
+        {card.known.length > 0 || card.assumed.length > 0 ? (
+          <View style={[styles.divider, divider]} />
+        ) : null}
+        {card.known.length > 0 ? (
+          <Section label="WHAT I KNOW">
+            <Bullets lines={card.known} />
+          </Section>
+        ) : null}
+        {card.assumed.length > 0 ? (
+          <Section label="WHAT I MAY BE ASSUMING">
+            <Bullets lines={card.assumed} />
+          </Section>
+        ) : null}
+
+        {card.perspective ? (
+          <>
+            <View style={[styles.divider, divider]} />
+            <Section label="ANOTHER PERSPECTIVE">
+              <View style={[styles.quote, { borderLeftColor: colors.primary }]}>
+                <ThemedText variant="body" style={styles.perspective}>
+                  {card.perspective}
+                </ThemedText>
+              </View>
+            </Section>
+          </>
+        ) : null}
+
+        {card.needs.length > 0 || step ? <View style={[styles.divider, divider]} /> : null}
+        {card.needs.length > 0 ? (
+          <Section label="WHAT MATTERS TO ME">
+            <Words words={card.needs.map((id) => NEEDS[id].label)} />
+          </Section>
+        ) : null}
+        {step && card.nextStep ? (
+          <Section label="MY NEXT STEP">
+            <View style={[styles.step, { backgroundColor: colors.primarySoft }]}>
+              <Icon name={NEXT_STEP_ICON[card.nextStep.kind]} size={20} color="primary" />
+              <View style={styles.flex}>
+                <ThemedText variant="label" color="primary">
+                  {step.label}
+                </ThemedText>
+                {card.nextStep.note ? (
+                  <ThemedText variant="callout">{card.nextStep.note}</ThemedText>
+                ) : null}
+              </View>
             </View>
-          </View>
-        </Section>
-      ) : null}
-      {footer}
+          </Section>
+        ) : null}
+        {footer}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: radius.lg,
-    borderTopWidth: 4,
+    borderRadius: radius.xl,
+    overflow: 'hidden',
+  },
+  // A tinted band, like the cover of a notebook, so the card reads as something kept.
+  header: {
+    gap: spacing.sm,
+    padding: spacing.md + spacing.xs,
+    paddingBottom: spacing.md,
+  },
+  body: {
     gap: spacing.md,
     padding: spacing.md + spacing.xs,
   },
-  header: {
-    gap: spacing.sm,
+  quote: {
+    borderLeftWidth: 3,
+    paddingLeft: spacing.sm + spacing.xs,
   },
   headerRow: {
     alignItems: 'center',

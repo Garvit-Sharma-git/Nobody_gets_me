@@ -37,3 +37,27 @@ export function friendlyDay(iso: string, now: Date = new Date()): string {
   }
   return `on ${shortDate(date)}`;
 }
+
+/** A greeting for the hour. It says nothing about how long it's been since the last visit. */
+export function greeting(now: Date = new Date()): string {
+  const hour = now.getHours();
+  if (hour >= 5 && hour < 12) {
+    return 'Good morning.';
+  }
+  if (hour >= 12 && hour < 17) {
+    return 'Good afternoon.';
+  }
+  return 'Good evening.';
+}
+
+/** Which heading a saved card sits under in History. */
+export function timeGroup(iso: string, now: Date = new Date()): string {
+  const days = daysBetween(new Date(iso), now);
+  if (days < 7) {
+    return 'This week';
+  }
+  if (days < 30) {
+    return 'This month';
+  }
+  return 'Earlier';
+}

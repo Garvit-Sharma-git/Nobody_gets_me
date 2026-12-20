@@ -39,6 +39,7 @@ People use this app while upset, so every screen should feel calm, modern, priva
 - The tab bar floats over the content and steps aside while the keyboard is up. Every tab screen uses `<AppScreen tab>`, which leaves room for the bar and its safe area, and keeps a footer such as the chat's composer just above it; without it, the bar covers the last item.
 - Respect reduced motion (`useReducedMotion`), and stop decorative animations when their screen is out of view.
 - Play haptics only through `src/presentation/lib/haptics`, and only for choices, confirmations and completions.
+- Play sounds only through `src/presentation/lib/sounds`, and only for a thought finding its place, the card landing, and something being kept. Never on an everyday tap, a call, the lock, or anything to do with safety. The silent switch keeps them quiet, and Settings can turn them off.
 - Give every control an accessibility role, label and state, and hide decorative art from screen readers.
 
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.

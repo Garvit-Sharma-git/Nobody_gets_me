@@ -17,6 +17,7 @@ import { CallButton } from '@/presentation/features/calls/components/call-button
 import { ChatComposer } from '@/presentation/features/reflect/components/chat/chat-composer';
 import { MessageBubble } from '@/presentation/features/reflect/components/chat/message-bubble';
 import { NewChatButton } from '@/presentation/features/reflect/components/chat/new-chat-button';
+import { SessionSteps } from '@/presentation/features/reflect/components/chat/session-steps';
 import { StepWidget } from '@/presentation/features/reflect/components/chat/step-widget';
 import { ThinkingBubble } from '@/presentation/features/reflect/components/chat/thinking-bubble';
 import { DemoBadge } from '@/presentation/features/reflect/components/demo-badge';
@@ -54,7 +55,8 @@ export default function ChatTab() {
   const draft = useSessionStore((state) => state.draft);
   const setDraft = useSessionStore((state) => state.setDraft);
   const scroll = useRef<ScrollViewInstance>(null);
-  const shownCount = useRef(0);
+  const shownAt = useRef('');
+  const newestY = useRef(0);
 
   // Home's "Start a clarity session" begins again once the last chat is finished, and its prompts
   // start the words off.
@@ -154,6 +156,7 @@ export default function ChatTab() {
       }
       right={<CallButton />}
       footer={footer}>
+      {hasReplied ? <SessionSteps stage={stage} /> : null}
       <ScrollView
         ref={scroll}
         testID="chat-thread"
@@ -161,17 +164,30 @@ export default function ChatTab() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         onContentSizeChange={() => {
-          // Follow the conversation as it grows, but not while someone edits an earlier step.
-          if (messages.length !== shownCount.current) {
-            shownCount.current = messages.length;
-            scroll.current?.scrollToEnd({ animated: true });
+          // Land on the start of the newest message, so a tall step never pushes its own question
+          // off the screen. Stay put while someone edits an earlier step.
+          const at = `${messages.length} ${stage}`;
+          if (at !== shownAt.current) {
+            shownAt.current = at;
+            requestAnimationFrame(() =>
+              scroll.current?.scrollTo({ y: newestY.current, animated: true }),
+            );
           }
         }}>
         <View style={styles.column}>
           <DemoBadge />
-          {messages.map((message) => (
-            <View key={message.id} style={styles.item}>
-              <MessageBubble message={message} />
+          {messages.map((message, index) => (
+            <View
+              key={message.id}
+              onLayout={
+                index === messages.length - 1
+                  ? (event) => {
+                      newestY.current = event.nativeEvent.layout.y;
+                    }
+                  : undefined
+              }
+              style={styles.item}>
+              <MessageBubble message={message} lead={!hasReplied && messages.length === 1} />
               {message.step ? (
                 <StepWidget step={message.step} current={message.step === stage} />
               ) : null}
@@ -198,7 +214,7 @@ const styles = StyleSheet.create({
   },
   column: {
     alignSelf: 'center',
-    gap: spacing.md,
+    gap: spacing.md + spacing.xs,
     maxWidth: maxContentWidth,
     width: '100%',
   },

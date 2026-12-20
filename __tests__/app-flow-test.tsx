@@ -175,6 +175,22 @@ beforeEach(async () => {
 });
 
 describe('a clarity session in the chat', () => {
+  test('an answered step folds to one line, and opens again to change it', async () => {
+    await renderRouter(routes, { initialUrl: '/' });
+    await startChat(SEEN);
+    await fireEvent.press(await screen.findByTestId('looks-right'));
+    expect(await screen.findByTestId('sort-continue')).toBeTruthy();
+
+    expect(screen.queryByTestId('feeling-anxious')).toBeNull();
+    expect(screen.getByText('Anxious, Uncertain, Reassurance, Clarity')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('change-feelings'));
+    await fireEvent.press(screen.getByTestId('feeling-anxious'));
+    expect(screen.getByText('Uncertain, Reassurance, Clarity')).toBeTruthy();
+    // Changing an earlier answer never moves the session on, or back.
+    expect(screen.queryByTestId('looks-right')).toBeNull();
+    expect(screen.getByTestId('sort-continue')).toBeTruthy();
+  });
+
   test('the guide talks it through, a step at a time, and never chooses for the person', async () => {
     await renderRouter(routes, { initialUrl: '/' });
     expect(screen.getByText('3 of 3 free sessions left this month')).toBeTruthy();

@@ -183,3 +183,14 @@ jest.mock('expo-file-system', () => {
   }
   return { File, Paths: { cache: { uri: 'file:///cache/' } }, __deleted: deleted };
 });
+
+// The app's few soft sounds. Tests can see which player was asked to play.
+jest.mock('expo-audio', () => ({
+  setAudioModeAsync: jest.fn(async () => undefined),
+  createAudioPlayer: jest.fn(() => ({
+    play: jest.fn(),
+    seekTo: jest.fn(async () => undefined),
+  })),
+}));
+(globalThis as { expo?: { modules?: Record<string, unknown> } }).expo!.modules!.ExpoAudio =
+  jest.requireMock('expo-audio');

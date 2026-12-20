@@ -12,11 +12,10 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
-import { FadeIn } from '@/presentation/components/fade-in';
 import { Icon } from '@/presentation/components/icon';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { Stage, useStageHeight } from '@/presentation/features/onboarding/components/stage';
-import { THOUGHTS, UNTANGLED } from '@/presentation/features/onboarding/content';
+import { THOUGHTS } from '@/presentation/features/onboarding/content';
 import { useTheme } from '@/presentation/hooks/use-theme';
 import { motion, radius, spacing } from '@/presentation/theme/tokens';
 
@@ -138,8 +137,7 @@ function Thought({
 
 /**
  * The opening scene: a one-letter reply, the worries that crowd in around it, and the thread
- * between them in a knot. Once untangled, the thread pulls straight and only two things are
- * left: what you know, and what you're guessing.
+ * between them in a knot. Once untangled, the worries fade and the thread pulls straight.
  */
 export function UntangleScene({ untangled }: { untangled: boolean }) {
   const { colors } = useTheme();
@@ -150,11 +148,7 @@ export function UntangleScene({ untangled }: { untangled: boolean }) {
       testID="untangle-scene"
       accessible
       accessibilityRole="image"
-      accessibilityLabel={
-        untangled
-          ? UNTANGLED.label
-          : `Someone replied “k.” Worries crowd in: ${THOUGHTS.map(({ text }) => text).join(' ')}`
-      }
+      accessibilityLabel={`Someone replied “k.” Worries crowd in: ${THOUGHTS.map(({ text }) => text).join(' ')}`}
       style={{ height }}>
       <Thread straight={untangled} />
 
@@ -183,27 +177,6 @@ export function UntangleScene({ untangled }: { untangled: boolean }) {
           </ThemedText>
         </Thought>
       ))}
-
-      {untangled ? (
-        <>
-          <FadeIn order={5} style={[styles.half, styles.top]}>
-            <ThemedText variant="overline" color="onStageMuted" maxFontSizeMultiplier={1.3}>
-              WHAT YOU KNOW
-            </ThemedText>
-            <ThemedText variant="title" color="onStage" maxFontSizeMultiplier={1.2}>
-              {UNTANGLED.known}
-            </ThemedText>
-          </FadeIn>
-          <FadeIn order={9} style={[styles.half, styles.bottom]}>
-            <ThemedText variant="overline" color="onStageMuted" maxFontSizeMultiplier={1.3}>
-              WHAT YOU’RE GUESSING
-            </ThemedText>
-            <ThemedText variant="title" color="peach" maxFontSizeMultiplier={1.2}>
-              {UNTANGLED.guessed}
-            </ThemedText>
-          </FadeIn>
-        </>
-      ) : null}
     </Stage>
   );
 }
@@ -236,19 +209,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-  },
-  half: {
-    gap: spacing.xs,
-    left: spacing.lg,
-    position: 'absolute',
-    right: spacing.lg,
-  },
-  top: {
-    bottom: '50%',
-    paddingBottom: spacing.lg,
-  },
-  bottom: {
-    paddingTop: spacing.lg,
-    top: '51%',
   },
 });

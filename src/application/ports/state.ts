@@ -62,6 +62,7 @@ export type PlansState = PlanUsage & {
 export type PreferencesState = Preferences & {
   setRevisitReminders: (on: boolean) => void;
   setCallVoice: (voice: Preferences['callVoice']) => void;
+  setSounds: (on: boolean) => void;
   reset: () => void;
 };
 

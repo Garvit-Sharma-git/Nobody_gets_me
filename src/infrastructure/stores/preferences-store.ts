@@ -12,19 +12,25 @@ export const usePreferencesStore = create<PreferencesState>()(
       ...DEFAULT_PREFERENCES,
       setRevisitReminders: (revisitReminders) => set({ revisitReminders }),
       setCallVoice: (callVoice) => set({ callVoice }),
+      setSounds: (sounds) => set({ sounds }),
       reset: () => set(DEFAULT_PREFERENCES),
     }),
     {
       name: 'ngm.preferences',
-      version: 3,
+      version: 4,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ revisitReminders, callVoice }) => ({ revisitReminders, callVoice }),
+      partialize: ({ revisitReminders, callVoice, sounds }) => ({
+        revisitReminders,
+        callVoice,
+        sounds,
+      }),
       migrate: (persisted, version) => {
         const state = (persisted ?? {}) as Partial<Preferences> & { checkIns?: boolean };
         return {
           revisitReminders:
             version < 2 ? (state.checkIns ?? true) : (state.revisitReminders ?? true),
           callVoice: state.callVoice ?? DEFAULT_PREFERENCES.callVoice,
+          sounds: state.sounds ?? DEFAULT_PREFERENCES.sounds,
         };
       },
     },

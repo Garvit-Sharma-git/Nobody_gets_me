@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useReflectionsStore } from '@/composition/stores';
 import { savedCards } from '@/composition/use-cases';
@@ -13,6 +13,7 @@ import { FadeIn } from '@/presentation/components/fade-in';
 import { IconButton } from '@/presentation/components/icon-button';
 import { TextArea } from '@/presentation/components/text-area';
 import { ThemedText } from '@/presentation/components/themed-text';
+import { Toggle } from '@/presentation/components/toggle';
 import { useTheme } from '@/presentation/hooks/use-theme';
 import { radius, spacing } from '@/presentation/theme/tokens';
 
@@ -56,6 +57,7 @@ export default function RevisitScreen() {
           testID="revisit-save"
           label="Save to my card"
           haptic="success"
+          sound={reflection.concern ? undefined : 'done'}
           disabled={!ready}
           onPress={() => {
             savedCards.lookBack(
@@ -138,12 +140,11 @@ export default function RevisitScreen() {
               You can still open the card any time
             </ThemedText>
           </View>
-          <Switch
+          <Toggle
             testID="revisit-resolved"
             accessibilityLabel="This feels resolved"
             value={resolved}
             onValueChange={setResolved}
-            trackColor={{ true: colors.primary, false: colors.border }}
           />
         </View>
       </FadeIn>

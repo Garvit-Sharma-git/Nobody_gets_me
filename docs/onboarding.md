@@ -5,8 +5,8 @@ screens, with no sign-up before the first session. Only the promise step is requ
 
 | Screen | What people see | What it records |
 | --- | --- | --- |
-| Welcome | "One text. A hundred theories." A reply that just says "k.", and worries crowding in around a knotted thread. "Untangle it" pulls the thread straight and leaves two lines: what you know (they replied "k."), and what you're guessing (what it means). | Nothing |
-| Know it, or guessing? | Three thoughts to swipe (or tap) into "I know this" or "I'm guessing". The last is both, so it's split at the end, with the two kept apart. Skip is top right. | Nothing |
+| Welcome | "One text. A hundred theories." A reply that just says "k.", and worries crowding in around a knotted thread. "Untangle it" pulls the thread straight and opens the game by itself. It doesn't explain the idea: the game is the one place that's taught. | Nothing |
+| Know it, or guessing? | A thought on top, numbered "1 of 3", and two piles under it on the same stage: "I'm guessing" on the left, "I know this" on the right. Drag the thought toward a pile, or tap the pile. The first card leans each way once to show it moves, the pile it's heading for lights up, and each pile keeps what was put on it in view. The last thought is both, so it's split at the end, on the same two piles, with no separate result screen. Skip is top right. | Nothing |
 | Here's the deal | "An AI guide helps you see a situation more clearly. You make every choice." Then the privacy notice, one tap away; a note that this isn't emergency help, with the local crisis and abuse lines; and not a therapist, not a friend or companion, not a judge. "I'm 18 or older", and a quiet "I'm under 18" that asks twice. | Adult confirmed, privacy notice version and time, safety note seen |
 | What would you like help with? | Optional: dating and relationships, friendships, saying things clearly, replaying things. "Skip" until one is picked. | What they picked |
 | What do you usually do? | Optional: retype it, ask the group chat, replay it at 2 a.m., go quiet. | Nothing. It words the next screen and is never saved, and the screen says so. |

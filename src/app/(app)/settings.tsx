@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { reflectionEngine } from '@/composition/backend';
 import { canUseBiometrics } from '@/composition/device';
@@ -24,7 +24,9 @@ import { FadeIn } from '@/presentation/components/fade-in';
 import { Icon, type IconName } from '@/presentation/components/icon';
 import { PressableScale } from '@/presentation/components/pressable-scale';
 import { ThemedText } from '@/presentation/components/themed-text';
+import { Toggle } from '@/presentation/components/toggle';
 import { useTheme } from '@/presentation/hooks/use-theme';
+import { sound } from '@/presentation/lib/sounds';
 import { radius, spacing } from '@/presentation/theme/tokens';
 
 function Row({
@@ -87,13 +89,7 @@ function ToggleRow({
           {detail}
         </ThemedText>
       </View>
-      <Switch
-        testID={testID}
-        accessibilityLabel={label}
-        value={value}
-        onValueChange={onChange}
-        trackColor={{ true: colors.primary, false: colors.border }}
-      />
+      <Toggle testID={testID} accessibilityLabel={label} value={value} onValueChange={onChange} />
     </View>
   );
 }
@@ -125,6 +121,8 @@ export default function SettingsScreen() {
   const setBiometrics = useLockStore((state) => state.setBiometrics);
   const reminders = usePreferencesStore((state) => state.revisitReminders);
   const setReminders = usePreferencesStore((state) => state.setRevisitReminders);
+  const sounds = usePreferencesStore((state) => state.sounds);
+  const setSounds = usePreferencesStore((state) => state.setSounds);
   const reflections = useReflectionsStore((state) => state.reflections);
   const callCount = useCallsStore((state) => state.calls.length);
   const left = usePlansStore((state) => freeSessionsLeft(state));
@@ -176,7 +174,19 @@ export default function SettingsScreen() {
         />
       </Section>
 
-      <Section title="REMINDERS" order={2}>
+      <Section title="SOUNDS AND REMINDERS" order={2}>
+        <ToggleRow
+          testID="sounds-switch"
+          icon="musical-notes-outline"
+          label="Soft sounds"
+          detail="A gentle note when a card lands or is saved. Quiet when your phone is on silent."
+          value={sounds}
+          onChange={(on) => {
+            setSounds(on);
+            // Turning them on plays one, so it's clear what they're like.
+            sound('done');
+          }}
+        />
         <ToggleRow
           testID="reminders-switch"
           icon="notifications-outline"

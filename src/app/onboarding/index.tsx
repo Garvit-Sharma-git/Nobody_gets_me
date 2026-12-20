@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useFocusEffect, useNavigation } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { StyleSheet } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 
 import PreferencesScreen from '@/app/onboarding/preferences';
 import PromiseScreen from '@/app/onboarding/promise';
@@ -11,14 +13,12 @@ import { FadeIn } from '@/presentation/components/fade-in';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { OnboardingScreen } from '@/presentation/features/onboarding/components/onboarding-screen';
 import { UntangleScene } from '@/presentation/features/onboarding/components/untangle-scene';
-import { UNTANGLED } from '@/presentation/features/onboarding/content';
 import { useGoToStep } from '@/presentation/features/onboarding/navigation';
 import { useSequence } from '@/presentation/hooks/use-sequence';
-import { announce } from '@/presentation/lib/announce';
-import { DOUBLE_TAP_MS } from '@/presentation/lib/double-tap';
 import { spacing } from '@/presentation/theme/tokens';
 
-const PAYOFF = 'Clarity before you react.';
+/** Long enough to watch the knot pull straight, short enough not to wait for. */
+const UNTANGLE_MS = 1000;
 
 /**
  * Where onboarding opens: the welcome screen, or the step someone left off at, such as the
@@ -42,21 +42,35 @@ export default function OnboardingStart() {
 }
 
 /**
- * The hook: one short reply, and everything a mind does with it. The button untangles the scene,
- * which shows what the app is for faster than a paragraph could.
+ * The hook: one short reply, and everything a mind does with it. The button pulls the knot
+ * straight and opens the sorting game, which is the one place the idea is taught.
  */
 function WelcomeScreen() {
   const goTo = useGoToStep();
+  const navigation = useNavigation();
+  const reduceMotion = useReducedMotion();
   const [untangled, setUntangled] = useState(false);
-  const [revealed, setRevealed] = useState(false);
 
-  // The button changes once the scene has moved, so a double tap can't skip what it came to show.
-  useSequence(untangled, (schedule) => schedule(() => setRevealed(true), DOUBLE_TAP_MS));
+  useSequence(untangled, (schedule) =>
+    schedule(
+      () => {
+        if (navigation.isFocused()) {
+          goTo('try');
+        }
+      },
+      reduceMotion ? 0 : UNTANGLE_MS,
+    ),
+  );
+  // Arriving here, the first time or coming back, always finds the knot and a working button.
+  // Reset on the way in: a reset on the way out is lost while the screen is being hidden.
+  useFocusEffect(useCallback(() => setUntangled(false), []));
 
+  // A tap on an already straight thread goes on, so the button can never be a dead end.
   const untangle = () => {
-    if (!untangled) {
+    if (untangled) {
+      goTo('try');
+    } else {
       setUntangled(true);
-      announce(`${UNTANGLED.label} ${PAYOFF}`);
     }
   };
 
@@ -67,11 +81,10 @@ function WelcomeScreen() {
       footer={
         <>
           <Button
-            testID={revealed ? 'welcome-continue' : 'welcome-untangle'}
-            label={revealed ? 'Try it yourself' : 'Untangle it'}
-            icon={revealed ? 'arrow-forward' : undefined}
+            testID="welcome-untangle"
+            label="Untangle it"
             haptic="confirm"
-            onPress={() => (revealed ? goTo('try') : untangle())}
+            onPress={untangle}
           />
           <ThemedText variant="caption" color="textMuted" style={styles.centered}>
             No sign-up needed
@@ -79,14 +92,12 @@ function WelcomeScreen() {
         </>
       }>
       <UntangleScene untangled={untangled} />
-      <FadeIn key={untangled ? 'after' : 'before'} order={untangled ? 4 : 1} style={styles.copy}>
+      <FadeIn order={1} style={styles.copy}>
         <ThemedText variant="display" accessibilityRole="header">
-          {untangled ? PAYOFF : 'One text.\nA hundred theories.'}
+          {'One text.\nA hundred theories.'}
         </ThemedText>
         <ThemedText color="textMuted">
-          {untangled
-            ? 'Nobody Gets Me is for the friendships and dates that leave you confused.'
-            : 'You know the feeling.'}
+          For the friendships and dates that leave you confused.
         </ThemedText>
       </FadeIn>
     </OnboardingScreen>

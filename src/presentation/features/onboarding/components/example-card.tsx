@@ -4,7 +4,7 @@ import { FadeIn } from '@/presentation/components/fade-in';
 import { Icon } from '@/presentation/components/icon';
 import { PopIn } from '@/presentation/components/pop-in';
 import { ThemedText } from '@/presentation/components/themed-text';
-import { Stage } from '@/presentation/features/onboarding/components/stage';
+import { Stage, useStageHeight } from '@/presentation/features/onboarding/components/stage';
 import type { ExampleCard } from '@/presentation/features/onboarding/content';
 import { useTheme } from '@/presentation/hooks/use-theme';
 import { radius, spacing } from '@/presentation/theme/tokens';
@@ -12,8 +12,9 @@ import { radius, spacing } from '@/presentation/theme/tokens';
 /** A small Clarity Card that lands, then fills in line by line. Always labelled as an example. */
 export function ExampleCardScene({ card }: { card: ExampleCard }) {
   const { colors } = useTheme();
+  const minHeight = useStageHeight();
   return (
-    <Stage style={styles.stage}>
+    <Stage style={[styles.stage, { minHeight }]}>
       <PopIn delay={120}>
         <View
           testID="example-card"
@@ -55,6 +56,7 @@ export function ExampleCardScene({ card }: { card: ExampleCard }) {
 
 const styles = StyleSheet.create({
   stage: {
+    justifyContent: 'center',
     padding: spacing.md,
   },
   card: {

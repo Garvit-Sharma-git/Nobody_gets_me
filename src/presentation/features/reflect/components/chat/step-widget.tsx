@@ -1,15 +1,17 @@
 import { useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { localHelp } from '@/composition/device';
 import { usePreferencesStore, useSessionStore } from '@/composition/stores';
 import { chatGuide } from '@/composition/use-cases';
 import { cardFromSession } from '@/domain/cards/clarity-card';
-import { FEELINGS, NEEDS, SAYS_SOMETHING } from '@/domain/clarity/taxonomy';
+import { FEELINGS, NEEDS, NEXT_STEPS, SAYS_SOMETHING } from '@/domain/clarity/taxonomy';
 import type { ChatStep, LineSide } from '@/domain/clarity/types';
 import { needsEmergencyNote } from '@/domain/safety/helplines';
 import { Button } from '@/presentation/components/button';
 import { Icon } from '@/presentation/components/icon';
+import { PopIn } from '@/presentation/components/pop-in';
 import { PressableScale } from '@/presentation/components/pressable-scale';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { ClarityCardView } from '@/presentation/features/reflect/components/clarity-card-view';
@@ -22,6 +24,7 @@ import { ReminderPicker } from '@/presentation/features/revisit/components/remin
 import { HelplineList } from '@/presentation/features/safety/helpline-list';
 import { useTheme } from '@/presentation/hooks/use-theme';
 import { haptic } from '@/presentation/lib/haptics';
+import { sound } from '@/presentation/lib/sounds';
 import { radius, spacing } from '@/presentation/theme/tokens';
 
 function Feelings({ current }: { current: boolean }) {
@@ -77,6 +80,7 @@ function Sort({ current }: { current: boolean }) {
     <View style={styles.block}>
       <LineList
         testID="known-list"
+        side="known"
         title="What you know"
         hint="Things you saw, heard or were told"
         lines={lines.filter((line) => line.side === 'known')}
@@ -87,6 +91,7 @@ function Sort({ current }: { current: boolean }) {
       />
       <LineList
         testID="assumed-list"
+        side="assumed"
         title="What you might be assuming"
         hint="Guesses, readings and worries"
         lines={lines.filter((line) => line.side === 'assumed')}
@@ -204,12 +209,22 @@ function Card({ current }: { current: boolean }) {
   const router = useRouter();
   const session = useSessionStore();
   const card = cardFromSession(session);
+  // The card lands with a warm chord, once. Not when it names a safety concern.
+  const chime = current && card !== null && card.concern === null;
+  useEffect(() => {
+    if (chime) {
+      sound('card');
+    }
+  }, [chime]);
   if (!card) {
     return null;
   }
   return (
     <View style={styles.block}>
-      <ClarityCardView card={card} />
+      {/* The card landing is the session's one moment of delight. */}
+      <PopIn>
+        <ClarityCardView card={card} />
+      </PopIn>
       {current ? (
         <>
           <Button
@@ -217,6 +232,7 @@ function Card({ current }: { current: boolean }) {
             label="Save card"
             icon="bookmark-outline"
             haptic="success"
+            sound={card.concern ? undefined : 'done'}
             onPress={chatGuide.saveCard}
           />
           <Button
@@ -311,8 +327,73 @@ function Support() {
   );
 }
 
-/** What a guide message shows under it: the step's choices, live while it's the current step. */
+/** What the person settled on in a finished step, in one line. Null for steps that don't fold. */
+function useSummary(step: ChatStep): string | null {
+  const session = useSessionStore();
+  switch (step) {
+    case 'feelings':
+      return (
+        [
+          ...session.feelings.map((id) => FEELINGS[id].label),
+          ...session.needs.map((id) => NEEDS[id].label),
+        ].join(', ') || 'Nothing picked'
+      );
+    case 'sort': {
+      const known = session.lines.filter((line) => line.side === 'known').length;
+      return `${known} known, ${session.lines.length - known} assumed`;
+    }
+    case 'perspectives':
+      return (
+        session.clarity?.perspectives.find((_, index) => index === session.perspectiveIndex) ??
+        'Nothing picked'
+      );
+    case 'next-step':
+      return session.nextStep ? NEXT_STEPS[session.nextStep.kind].label : 'Nothing picked';
+    default:
+      return null;
+  }
+}
+
+/**
+ * The step under a guide message. Once it's answered it folds to one line, so the chat reads as
+ * a conversation and not a long form. "Change" opens it again until the session is done.
+ */
 export function StepWidget({ step, current }: { step: ChatStep; current: boolean }) {
+  const { colors } = useTheme();
+  const [open, setOpen] = useState(false);
+  const summary = useSummary(step);
+  const done = useSessionStore((state) => state.stage === 'done');
+  if (current || summary === null) {
+    return <StepContent step={step} current={current} />;
+  }
+  return (
+    <View style={styles.block}>
+      <View style={[styles.summary, { backgroundColor: colors.surfaceMuted }]}>
+        <Icon name="checkmark" size={18} color="primary" />
+        <ThemedText
+          testID={`summary-${step}`}
+          variant="caption"
+          numberOfLines={2}
+          style={styles.flex}>
+          {summary}
+        </ThemedText>
+        {done ? null : (
+          <Button
+            testID={`change-${step}`}
+            variant="quiet"
+            label={open ? 'Close' : 'Change'}
+            accessibilityLabel={`${open ? 'Close' : 'Change'}: ${summary}`}
+            onPress={() => setOpen(!open)}
+          />
+        )}
+      </View>
+      {open && !done ? <StepContent step={step} current={false} /> : null}
+    </View>
+  );
+}
+
+/** The step's choices, with its button while it's the current step. */
+function StepContent({ step, current }: { step: ChatStep; current: boolean }) {
   switch (step) {
     case 'concern':
       return <CrisisCard concern="abuse" />;
@@ -378,6 +459,14 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     gap: spacing.sm,
     padding: spacing.md,
+  },
+  summary: {
+    alignItems: 'center',
+    borderRadius: radius.lg,
+    flexDirection: 'row',
+    gap: spacing.sm,
+    minHeight: 48,
+    paddingLeft: spacing.md,
   },
   flex: {
     flex: 1,

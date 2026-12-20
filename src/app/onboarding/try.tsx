@@ -4,23 +4,26 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import type { LineSide } from '@/domain/clarity/types';
 import { Button } from '@/presentation/components/button';
 import { FadeIn } from '@/presentation/components/fade-in';
-import { PopIn } from '@/presentation/components/pop-in';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { OnboardingScreen } from '@/presentation/features/onboarding/components/onboarding-screen';
 import { SortDeck } from '@/presentation/features/onboarding/components/sort-deck';
 import { Stage, useStageHeight } from '@/presentation/features/onboarding/components/stage';
-import { SIDE_LABEL, SORT_LINES, sortedChips } from '@/presentation/features/onboarding/content';
+import { SORT_LINES } from '@/presentation/features/onboarding/content';
 import { useGoToStep } from '@/presentation/features/onboarding/navigation';
 import { useSequence } from '@/presentation/hooks/use-sequence';
-import { useTheme } from '@/presentation/hooks/use-theme';
 import { announce } from '@/presentation/lib/announce';
 import { DOUBLE_TAP_MS } from '@/presentation/lib/double-tap';
 import { haptic } from '@/presentation/lib/haptics';
-import { largeText, maxFontScale, radius, spacing, typography } from '@/presentation/theme/tokens';
+import { sound } from '@/presentation/lib/sounds';
+import { largeText, maxFontScale, spacing, typography } from '@/presentation/theme/tokens';
 
-const FINISHED = 'That’s the whole idea.';
+/** The piles sit on the stage, in the room the footer's buttons would otherwise take. */
+const ROOM_FOR_PILES = 64;
 
-/** The app's one big idea, to try in three swipes. Nothing here is scored or saved. */
+/**
+ * The app's one big idea, to try in three swipes: a thought on top, and two piles to put it on.
+ * Nothing here is scored or saved.
+ */
 export default function TryScreen() {
   const goTo = useGoToStep();
   const height = useStageHeight();
@@ -48,10 +51,11 @@ export default function TryScreen() {
     }
     const next = SORT_LINES[placed.length + 1];
     haptic(next ? 'selection' : 'success');
+    sound(next ? 'settle' : 'done');
     setPlaced([...placed, side]);
     setSettling(true);
     // Nothing the reader is on has changed, so say what did.
-    announce(`${SORT_LINES[placed.length].takeaway} ${next ? next.text : FINISHED}`);
+    announce([SORT_LINES[placed.length].takeaway, next?.text].filter(Boolean).join(' '));
   };
 
   const tap = (side: LineSide) => {
@@ -83,97 +87,38 @@ export default function TryScreen() {
             haptic="confirm"
             onPress={() => goTo('promise')}
           />
-        ) : (
-          <View style={stacked ? styles.stacked : styles.sideBySide}>
-            {(['assumed', 'known'] as const).map((side) => (
-              <View key={side} style={stacked ? null : styles.flex}>
-                <Button
-                  testID={`try-${side}`}
-                  variant="secondary"
-                  label={SIDE_LABEL[side]}
-                  onPress={() => tap(side)}
-                />
-              </View>
-            ))}
-          </View>
-        )
+        ) : null
       }>
       <View style={styles.header}>
-        <FadeIn key={finished ? 'finished' : 'sorting'}>
-          <ThemedText variant="display" accessibilityRole="header">
-            {finished ? FINISHED : 'Know it, or guessing?'}
-          </ThemedText>
-        </FadeIn>
+        <ThemedText variant="display" accessibilityRole="header">
+          Know it, or guessing?
+        </ThemedText>
         <FadeIn key={explained} style={{ minHeight: twoLines }}>
           <ThemedText color={takeaway ? 'text' : 'textMuted'}>
-            {takeaway ?? 'Swipe each thought, or tap below.'}
+            {takeaway ?? 'Drag each thought to a side, or tap a side. No wrong answers.'}
           </ThemedText>
         </FadeIn>
       </View>
 
-      {/* The same panel throughout, so nothing jumps; it only grows if the chips need more room. */}
-      <Stage style={finished ? { minHeight: height } : { height }}>
-        {finished ? <Sorted placed={placed} /> : <SortDeck placed={placed} onPlace={place} />}
+      {/* The same panel throughout: at the end the piles grow to show what's on each. */}
+      <Stage
+        style={
+          stacked ? { minHeight: height + ROOM_FOR_PILES } : { height: height + ROOM_FOR_PILES }
+        }>
+        <SortDeck
+          placed={placed}
+          finished={finished}
+          stacked={stacked}
+          onPlace={place}
+          onTap={tap}
+        />
       </Stage>
     </OnboardingScreen>
-  );
-}
-
-/** The two kept apart, with each thought where the person put it. */
-function Sorted({ placed }: { placed: LineSide[] }) {
-  const { colors } = useTheme();
-  const chips = sortedChips(placed);
-  return (
-    <View testID="try-sorted" style={styles.sorted}>
-      {(['known', 'assumed'] as const).map((side, group) => (
-        <View key={side} style={styles.group}>
-          <ThemedText variant="overline" color="onStageMuted">
-            {side === 'known' ? 'WHAT I KNOW' : 'WHAT I’M GUESSING'}
-          </ThemedText>
-          {chips[side].map((chip, index) => (
-            <PopIn key={chip} delay={(group * 2 + index) * 110}>
-              <View
-                style={[
-                  styles.chip,
-                  { backgroundColor: side === 'known' ? colors.surface : colors.peach },
-                ]}>
-                <ThemedText variant="label">{chip}</ThemedText>
-              </View>
-            </PopIn>
-          ))}
-        </View>
-      ))}
-    </View>
   );
 }
 
 const styles = StyleSheet.create({
   header: {
     gap: spacing.xs,
-  },
-  sideBySide: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  stacked: {
-    gap: spacing.sm,
-  },
-  flex: {
-    flex: 1,
-  },
-  sorted: {
-    flexGrow: 1,
-    gap: spacing.lg,
-    justifyContent: 'center',
-    padding: spacing.lg,
-  },
-  group: {
-    alignItems: 'flex-start',
-    gap: spacing.sm,
-  },
-  chip: {
-    borderRadius: radius.lg,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm + 2,
   },
 });

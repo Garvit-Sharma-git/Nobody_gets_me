@@ -22,6 +22,8 @@ export const colors = {
   butter: '#F8EBC0',
   rose: '#F7D3DC',
   roseSoft: '#FBE7EC',
+  // Light enough for teal text, which plain peach isn't.
+  peachSoft: '#FDF0E7',
   shadow: 'rgba(43, 33, 24, 0.08)',
   // Floating chrome, like the tab bar, sits a little higher than cards.
   shadowFloat: 'rgba(43, 33, 24, 0.12)',

@@ -1,5 +1,6 @@
 import type { TextStyle } from 'react-native';
 
+import { colors } from '@/presentation/theme/colors';
 import { fontFamily } from '@/presentation/theme/fonts';
 
 export const spacing = {
@@ -15,7 +16,19 @@ export const radius = {
   sm: 8,
   md: 12,
   lg: 20,
+  /** Hero panels and the Clarity Card: the few things a screen is really about. */
+  xl: 28,
   pill: 999,
+} as const;
+
+/**
+ * Three heights, and no more: rows and tiles sit just off the page, the things a screen is about
+ * sit higher, and floating chrome sits highest. The shadows are warm, never grey.
+ */
+export const elevation = {
+  raised: `0 6px 18px ${colors.shadow}`,
+  lifted: `0 12px 32px ${colors.shadowFloat}`,
+  floating: `0 12px 32px ${colors.shadowFloat}, 0 2px 6px ${colors.shadow}`,
 } as const;
 
 /** Widest a column of content gets, so lines stay readable on tablets. */

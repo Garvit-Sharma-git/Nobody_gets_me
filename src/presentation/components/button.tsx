@@ -5,6 +5,7 @@ import { PressableScale } from '@/presentation/components/pressable-scale';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { useTheme } from '@/presentation/hooks/use-theme';
 import { haptic, type HapticKind } from '@/presentation/lib/haptics';
+import { sound, type SoundKind } from '@/presentation/lib/sounds';
 import type { ColorName } from '@/presentation/theme/colors';
 import { minTouchTarget, radius, spacing } from '@/presentation/theme/tokens';
 
@@ -17,6 +18,8 @@ type ButtonProps = {
   disabled?: boolean;
   /** Haptic to play when pressed. Leave unset for everyday taps. */
   haptic?: HapticKind;
+  /** Soft sound for a moment worth marking, such as keeping a card. Leave unset otherwise. */
+  sound?: SoundKind;
   icon?: IconName;
   /** Spoken label, when the visible one includes an emoji or symbol. */
   accessibilityLabel?: string;
@@ -49,6 +52,7 @@ export function Button({
   variant = 'primary',
   disabled = false,
   haptic: hapticKind,
+  sound: soundKind,
   icon,
   accessibilityLabel,
   accessibilityHint,
@@ -69,6 +73,9 @@ export function Button({
       onPress={() => {
         if (hapticKind) {
           haptic(hapticKind);
+        }
+        if (soundKind) {
+          sound(soundKind);
         }
         onPress();
       }}

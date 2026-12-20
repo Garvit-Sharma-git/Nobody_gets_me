@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { canUseBiometrics } from '@/composition/device';
 import { ThemedText } from '@/presentation/components/themed-text';
+import { Toggle } from '@/presentation/components/toggle';
 import { PinPad } from '@/presentation/features/lock/components/pin-pad';
 import { useTheme } from '@/presentation/hooks/use-theme';
 import { radius, spacing } from '@/presentation/theme/tokens';
@@ -43,11 +44,10 @@ export function PinSetup({ onDone }: { onDone: (pin: string, biometrics: boolean
           <ThemedText variant="label" style={styles.flex}>
             Also unlock with fingerprint or face
           </ThemedText>
-          <Switch
+          <Toggle
             accessibilityLabel="Also unlock with fingerprint or face"
             value={biometrics}
             onValueChange={setBiometrics}
-            trackColor={{ true: colors.primary, false: colors.border }}
           />
         </View>
       ) : null}
