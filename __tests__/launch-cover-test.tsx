@@ -2,8 +2,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import { StyleSheet } from 'react-native';
 
-import { LaunchCover, LONGEST_WAIT_MS } from '@/components/launch-cover';
-import { motion } from '@/theme/tokens';
+import { LaunchCover, LONGEST_WAIT_MS } from '@/presentation/components/launch-cover';
+import { motion } from '@/presentation/theme/tokens';
 
 import appConfig from '../app.json';
 

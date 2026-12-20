@@ -1,6 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
-import * as Notifications from 'expo-notifications';
 import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -8,34 +7,23 @@ import { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { LaunchCover } from '@/components/launch-cover';
-import { LockGate } from '@/features/lock/components/lock-gate';
-import { useLockStore } from '@/features/lock/store';
-import { useAppStatus, useOnboardingHydrated } from '@/features/onboarding/store';
-import { useReflectionsStore } from '@/features/reflections/store';
-import { useHydrated } from '@/hooks/use-hydrated';
-import type { AppStatus } from '@/features/onboarding/types';
-import { useTheme } from '@/hooks/use-theme';
-import { queryClient } from '@/lib/query-client';
-import { fontAssets } from '@/theme/fonts';
+import { queryClient } from '@/composition/backend';
+import { showRemindersWhileOpen } from '@/composition/device';
+import { useLockStore, useOnboardingStore, useReflectionsStore } from '@/composition/stores';
+import type { AppStatus } from '@/domain/onboarding/types';
+import { LaunchCover } from '@/presentation/components/launch-cover';
+import { LockGate } from '@/presentation/features/lock/components/lock-gate';
+import { useAppStatus } from '@/presentation/hooks/use-app-status';
+import { useHydrated } from '@/presentation/hooks/use-hydrated';
+import { useTheme } from '@/presentation/hooks/use-theme';
+import { fontAssets } from '@/presentation/theme/fonts';
 
 // Keep the splash screen up until fonts and saved progress are ready, so the first frame
 // people see is the right screen, in the right typeface, with no flicker. `LaunchCover` hides it.
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 // A revisit reminder that arrives while the app is open still shows, quietly.
-try {
-  Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldPlaySound: false,
-      shouldSetBadge: false,
-      shouldShowBanner: true,
-      shouldShowList: true,
-    }),
-  });
-} catch {
-  // The web preview has no notifications.
-}
+showRemindersWhileOpen();
 
 /**
  * Where each status starts, by route name, so a guarded group is replaced in the same render.
@@ -50,7 +38,7 @@ const ENTRY_ROUTE = {
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
-  const onboardingHydrated = useOnboardingHydrated();
+  const onboardingHydrated = useHydrated(useOnboardingStore);
   const reflectionsHydrated = useHydrated(useReflectionsStore);
   const lockLoaded = useLockStore((state) => state.loaded);
   const hydrated = onboardingHydrated && reflectionsHydrated && lockLoaded;

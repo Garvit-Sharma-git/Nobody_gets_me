@@ -1,13 +1,10 @@
-import { checkPin, readLock, savePin } from '@/features/lock/pin';
-import { freeSessionsLeft, nextReset, usePlansStore } from '@/features/plans/store';
-import { REVISIT_TEXT, revisitTime, scheduleRevisit } from '@/features/revisit/schedule';
-import {
-  HELP,
-  helplineLabel,
-  localHelp,
-  regionFrom,
-  spokenNumber,
-} from '@/features/safety/helplines';
+import { localHelp } from '@/composition/device';
+import { usePlansStore } from '@/composition/stores';
+import { freeSessionsLeft, nextReset } from '@/domain/plans/plans';
+import { REVISIT_TEXT, revisitTime } from '@/domain/reminders/revisit';
+import { HELP, helplineLabel, regionFrom, spokenNumber } from '@/domain/safety/helplines';
+import { scheduleRevisit } from '@/infrastructure/device/reminders';
+import { checkPin, readLock, savePin } from '@/infrastructure/storage/pin-vault';
 
 describe('revisit reminders', () => {
   test('land on the chosen day, at the same time', () => {
@@ -100,7 +97,7 @@ describe('speech recognition in Expo Go', () => {
       await jest.isolateModulesAsync(async () => {
         // A fresh copy of the module, which hasn't looked for the recognizer yet.
         // eslint-disable-next-line @typescript-eslint/no-require-imports
-        const { canListen, listen } = require('@/features/calls/listen');
+        const { canListen, listen } = require('@/infrastructure/device/speech-listener');
         expect(await canListen()).toBe(false);
         expect(await listen({ onText: () => {}, onEnd: () => {}, onError: () => {} })).toBeNull();
       });
@@ -119,7 +116,7 @@ describe('reading photos in Expo Go', () => {
       await jest.isolateModulesAsync(async () => {
         // A fresh copy of the module, which hasn't looked for text recognition yet.
         // eslint-disable-next-line @typescript-eslint/no-require-imports
-        const { canReadPhotos, readPhotoWords } = require('@/features/reflect/photo-text');
+        const { canReadPhotos, readPhotoWords } = require('@/infrastructure/device/photo-reader');
         expect(canReadPhotos()).toBe(false);
         expect(await readPhotoWords('file:///cache/ImagePicker/shot.jpg')).toEqual({
           kind: 'failed',

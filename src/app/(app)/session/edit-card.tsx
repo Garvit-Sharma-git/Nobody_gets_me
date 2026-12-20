@@ -2,15 +2,15 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, TextInput } from 'react-native';
 
-import { AppScreen } from '@/components/app-screen';
-import { Button } from '@/components/button';
-import { IconButton } from '@/components/icon-button';
-import { TextArea } from '@/components/text-area';
-import { ThemedText } from '@/components/themed-text';
-import { useSessionStore } from '@/features/reflect/session-store';
-import { NEXT_STEPS } from '@/features/reflect/taxonomy';
-import { useTheme } from '@/hooks/use-theme';
-import { radius, spacing, typography } from '@/theme/tokens';
+import { useSessionStore } from '@/composition/stores';
+import { NEXT_STEPS } from '@/domain/clarity/taxonomy';
+import { AppScreen } from '@/presentation/components/app-screen';
+import { Button } from '@/presentation/components/button';
+import { IconButton } from '@/presentation/components/icon-button';
+import { TextArea } from '@/presentation/components/text-area';
+import { ThemedText } from '@/presentation/components/themed-text';
+import { useTheme } from '@/presentation/hooks/use-theme';
+import { radius, spacing, typography } from '@/presentation/theme/tokens';
 
 /** A small edit to the card before saving: its title, what happened, and the step's words. */
 export default function EditCardScreen() {

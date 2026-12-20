@@ -1,17 +1,13 @@
-import { cardFromReflection, cardText } from '@/features/reflect/card';
-import { buildDemoClarity } from '@/features/reflect/engine/demo-engine';
-import { startersFor } from '@/features/reflect/flow';
-import { answersOf, useSessionStore } from '@/features/reflect/session-store';
-import { STARTERS } from '@/features/reflect/taxonomy';
-import { buildReflection } from '@/features/reflections/build';
-import {
-  dueRevisits,
-  migrateV1,
-  migrateV2,
-  progressOf,
-  useReflectionsStore,
-} from '@/features/reflections/store';
-import type { Reflection } from '@/features/reflections/types';
+import { useReflectionsStore, useSessionStore } from '@/composition/stores';
+import { buildReflection } from '@/domain/cards/build-reflection';
+import { cardFromReflection, cardText } from '@/domain/cards/clarity-card';
+import { dueRevisits, progressOf } from '@/domain/cards/progress';
+import type { Reflection } from '@/domain/cards/types';
+import { startersFor } from '@/domain/clarity/starters';
+import { STARTERS } from '@/domain/clarity/taxonomy';
+import { answersOf } from '@/domain/session/session';
+import { buildDemoClarity } from '@/infrastructure/ai/demo-engine';
+import { migrateV1, migrateV2 } from '@/infrastructure/stores/reflection-migrations';
 
 const TEXT =
   'My friends made plans for the weekend without me. I saw it on Instagram. They always do this.';

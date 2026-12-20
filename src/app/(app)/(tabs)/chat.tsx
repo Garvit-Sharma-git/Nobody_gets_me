@@ -2,27 +2,26 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
 
-import { AppScreen } from '@/components/app-screen';
-import { Button } from '@/components/button';
-import { Chip } from '@/components/chip';
-import { SettingsButton } from '@/components/settings-button';
-import { ThemedText } from '@/components/themed-text';
-import { CallButton } from '@/features/calls/components/call-button';
-import { useOnboardingStore } from '@/features/onboarding/store';
-import { freeSessionsLeft, FREE_SESSIONS_PER_MONTH, usePlansStore } from '@/features/plans/store';
-import { ChatComposer } from '@/features/reflect/components/chat/chat-composer';
-import { MessageBubble } from '@/features/reflect/components/chat/message-bubble';
-import { NewChatButton } from '@/features/reflect/components/chat/new-chat-button';
-import { StepWidget } from '@/features/reflect/components/chat/step-widget';
-import { ThinkingBubble } from '@/features/reflect/components/chat/thinking-bubble';
-import { DemoBadge } from '@/features/reflect/components/demo-badge';
-import { startersFor } from '@/features/reflect/flow';
-import { chatGuide } from '@/features/reflect/guide';
-import { useSessionStore } from '@/features/reflect/session-store';
-import { STARTERS } from '@/features/reflect/taxonomy';
-import type { Stage } from '@/features/reflect/types';
-import { useTheme } from '@/hooks/use-theme';
-import { maxContentWidth, radius, spacing } from '@/theme/tokens';
+import { useOnboardingStore, usePlansStore, useSessionStore } from '@/composition/stores';
+import { chatGuide } from '@/composition/use-cases';
+import { startersFor } from '@/domain/clarity/starters';
+import { STARTERS } from '@/domain/clarity/taxonomy';
+import type { Stage } from '@/domain/clarity/types';
+import { FREE_SESSIONS_PER_MONTH, freeSessionsLeft } from '@/domain/plans/plans';
+import { AppScreen } from '@/presentation/components/app-screen';
+import { Button } from '@/presentation/components/button';
+import { Chip } from '@/presentation/components/chip';
+import { SettingsButton } from '@/presentation/components/settings-button';
+import { ThemedText } from '@/presentation/components/themed-text';
+import { CallButton } from '@/presentation/features/calls/components/call-button';
+import { ChatComposer } from '@/presentation/features/reflect/components/chat/chat-composer';
+import { MessageBubble } from '@/presentation/features/reflect/components/chat/message-bubble';
+import { NewChatButton } from '@/presentation/features/reflect/components/chat/new-chat-button';
+import { StepWidget } from '@/presentation/features/reflect/components/chat/step-widget';
+import { ThinkingBubble } from '@/presentation/features/reflect/components/chat/thinking-bubble';
+import { DemoBadge } from '@/presentation/features/reflect/components/demo-badge';
+import { useTheme } from '@/presentation/hooks/use-theme';
+import { maxContentWidth, radius, spacing } from '@/presentation/theme/tokens';
 
 // Short enough for one line beside the photo and mic buttons, even on a small phone.
 const PLACEHOLDERS: Partial<Record<Stage, string>> = {

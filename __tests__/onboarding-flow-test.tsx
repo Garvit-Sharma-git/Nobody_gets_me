@@ -6,12 +6,12 @@ import { AccessibilityInfo, Linking } from 'react-native';
 import { createGestureController } from 'react-native-gesture-handler/jest-utils';
 
 import TabsLayout from '@/app/(app)/(tabs)/_layout';
+import ChatTab from '@/app/(app)/(tabs)/chat';
 import HistoryScreen from '@/app/(app)/(tabs)/history';
 import HomeScreen from '@/app/(app)/(tabs)/index';
-import ChatTab from '@/app/(app)/(tabs)/chat';
+import AppLayout from '@/app/(app)/_layout';
 import PlansScreen from '@/app/(app)/plans';
 import SettingsScreen from '@/app/(app)/settings';
-import AppLayout from '@/app/(app)/_layout';
 import RootLayout from '@/app/_layout';
 import HelpScreen from '@/app/help';
 import NotForYouScreen from '@/app/not-for-you';
@@ -23,19 +23,23 @@ import PromiseScreen from '@/app/onboarding/promise';
 import ReadyScreen from '@/app/onboarding/ready';
 import TryScreen from '@/app/onboarding/try';
 import PrivacyNoticeScreen from '@/app/privacy-notice';
-import { useCallsStore } from '@/features/calls/store';
-import { useFeedbackStore } from '@/features/feedback/store';
-import { useLockStore } from '@/features/lock/store';
-import { SORT_LINES } from '@/features/onboarding/content';
-import { initialOnboardingData, useOnboardingStore } from '@/features/onboarding/store';
-import { FREE_SESSIONS_PER_MONTH, usePlansStore } from '@/features/plans/store';
-import { usePreferencesStore } from '@/features/preferences/store';
-import { PRIVACY_NOTICE_VERSION } from '@/features/privacy/notice';
-import { OPENER } from '@/features/reflect/guide-lines';
-import { useSessionStore } from '@/features/reflect/session-store';
-import { sampleReflections } from '@/features/reflections/samples';
-import { useReflectionsStore } from '@/features/reflections/store';
-import { DOUBLE_TAP_MS } from '@/lib/double-tap';
+import { OPENER } from '@/application/guide/guide-lines';
+import {
+  useCallsStore,
+  useFeedbackStore,
+  useLockStore,
+  useOnboardingStore,
+  usePlansStore,
+  usePreferencesStore,
+  useReflectionsStore,
+  useSessionStore,
+} from '@/composition/stores';
+import { sampleReflections } from '@/domain/cards/samples';
+import { initialOnboardingData } from '@/domain/onboarding/steps';
+import { FREE_SESSIONS_PER_MONTH } from '@/domain/plans/plans';
+import { PRIVACY_NOTICE_VERSION } from '@/domain/privacy/notice';
+import { SORT_LINES } from '@/presentation/features/onboarding/content';
+import { DOUBLE_TAP_MS } from '@/presentation/lib/double-tap';
 
 const routes = {
   _layout: RootLayout,

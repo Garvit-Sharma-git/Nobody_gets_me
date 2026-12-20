@@ -25,8 +25,8 @@ revisit the person asked for waits at the top when it's due.
 The session is the Chat tab (`src/app/(app)/(tabs)/chat.tsx`). The guide talks the
 situation through a step at a time; every step can be answered in the person's own words or with
 a tap, and it ends at the Clarity Card. The steps live in one controller,
-`src/features/reflect/guide.ts`, shared with calls, and everything the guide says is in
-`src/features/reflect/guide-lines.ts`.
+`src/application/guide/guide.ts`, shared with calls, and everything the guide says is in
+`src/application/guide/guide-lines.ts`.
 
 | Step | What the guide does | What the person can do |
 | --- | --- | --- |
@@ -42,8 +42,8 @@ a tap, and it ends at the Clarity Card. The steps live in one controller,
 Beside the message box, the photo button (left) reads the words in a screenshot and the mic
 (right) turns speech into text, as the person speaks. Either way the words land in the box for
 the person to check and change; nothing sends by itself. Both use the phone's own recognition,
-on the phone where it can (`src/features/reflect/photo-text.ts` with Apple's Vision or Google's
-ML Kit; `src/features/reflect/use-dictation.ts`), so both need a development build. In Expo Go
+on the phone where it can (`src/infrastructure/device/photo-reader.ts` with Apple's Vision or Google's
+ML Kit; `src/application/dictation/dictation.ts`), so both need a development build. In Expo Go
 each explains that, and the person types instead.
 
 The conversation stays in memory while the app is open, so switching tabs never loses it. "New
@@ -112,20 +112,20 @@ replies and the guide still speaks.
 - **Safety comes first.** What someone writes is checked on the phone before any AI call. Crisis
   words open a support screen with free lines and no analysis. Abuse or control is named plainly,
   the right lines are offered, and other perspectives are left out (`withSafety`).
-- **Helplines follow the phone's region** (`src/features/safety/helplines.ts`): 988, Crisis Text
+- **Helplines follow the phone's region** (`src/domain/safety/helplines.ts`): 988, Crisis Text
   Line, 911 and the National Domestic Violence Hotline in the US; Samaritans, Shout, 999 and the
   National Domestic Abuse Helpline in the UK; Tele-MANAS, 112, 181 and Childline in India;
   findahelpline.com anywhere else. Verify every number before launch.
 
 ## The AI engine
 
-Screens only talk to `reflectionEngine` in `src/features/reflect/engine`:
+The app only talks to `reflectionEngine`, chosen in `src/composition/backend.ts`:
 
 - **Demo AI:** rules on the phone, labelled "Demo AI". It works only from the person's words.
 - **Real AI:** the Supabase Edge Function `reflect`, on with `EXPO_PUBLIC_USE_REMOTE_AI=1` once
   Supabase is configured. Emails, phone numbers and chat names are removed on the phone first.
 
-The function receives `{ action, ...payload }`. Answers are validated against `schemas.ts`.
+The function receives `{ action, ...payload }`. Answers are validated against `src/infrastructure/ai/schemas.ts`.
 
 | Action | Payload | Returns |
 | --- | --- | --- |

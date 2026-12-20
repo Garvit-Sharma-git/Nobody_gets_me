@@ -2,10 +2,10 @@ import { Stack } from 'expo-router';
 import { Platform } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
-import { isPromiseKept } from '@/features/onboarding/steps';
-import { useOnboardingStore } from '@/features/onboarding/store';
-import { PRIVACY_NOTICE_VERSION } from '@/features/privacy/notice';
-import { useTheme } from '@/hooks/use-theme';
+import { useOnboardingStore } from '@/composition/stores';
+import { isPromiseKept } from '@/domain/onboarding/steps';
+import { PRIVACY_NOTICE_VERSION } from '@/domain/privacy/notice';
+import { useTheme } from '@/presentation/hooks/use-theme';
 
 export default function OnboardingLayout() {
   const { colors } = useTheme();

@@ -2,20 +2,20 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppScreen } from '@/components/app-screen';
-import { BackButton } from '@/components/back-button';
-import { Button } from '@/components/button';
-import { ConfirmButton } from '@/components/confirm-button';
-import { FadeIn } from '@/components/fade-in';
-import { ThemedText } from '@/components/themed-text';
-import { TranscriptView } from '@/features/calls/components/transcript-view';
-import { callSeconds, callSummary, formatDuration, useCallsStore } from '@/features/calls/store';
-import { openCallInChat } from '@/features/calls/to-session';
-import { VOICE_STYLES } from '@/features/calls/voices';
-import { freeSessionsLeft, usePlansStore } from '@/features/plans/store';
-import { CrisisCard } from '@/features/reflect/components/crisis-card';
-import { useReflectionsStore } from '@/features/reflections/store';
-import { spacing } from '@/theme/tokens';
+import { useCallsStore, usePlansStore, useReflectionsStore } from '@/composition/stores';
+import { openCallInChat } from '@/composition/use-cases';
+import { callSeconds, callSummary, formatDuration } from '@/domain/calls/summary';
+import { VOICE_STYLES } from '@/domain/calls/voices';
+import { freeSessionsLeft } from '@/domain/plans/plans';
+import { AppScreen } from '@/presentation/components/app-screen';
+import { BackButton } from '@/presentation/components/back-button';
+import { Button } from '@/presentation/components/button';
+import { ConfirmButton } from '@/presentation/components/confirm-button';
+import { FadeIn } from '@/presentation/components/fade-in';
+import { ThemedText } from '@/presentation/components/themed-text';
+import { TranscriptView } from '@/presentation/features/calls/components/transcript-view';
+import { CrisisCard } from '@/presentation/features/reflect/components/crisis-card';
+import { spacing } from '@/presentation/theme/tokens';
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString('en-US', {

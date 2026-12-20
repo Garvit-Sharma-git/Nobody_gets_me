@@ -2,13 +2,14 @@ import { useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Icon } from '@/components/icon';
-import { PressableScale } from '@/components/pressable-scale';
-import { ThemedText } from '@/components/themed-text';
-import { HelplineList } from '@/features/safety/helpline-list';
-import { localHelp, needsEmergencyNote } from '@/features/safety/helplines';
-import { useTheme } from '@/hooks/use-theme';
-import { maxContentWidth, radius, spacing } from '@/theme/tokens';
+import { localHelp } from '@/composition/device';
+import { needsEmergencyNote } from '@/domain/safety/helplines';
+import { Icon } from '@/presentation/components/icon';
+import { PressableScale } from '@/presentation/components/pressable-scale';
+import { ThemedText } from '@/presentation/components/themed-text';
+import { HelplineList } from '@/presentation/features/safety/helpline-list';
+import { useTheme } from '@/presentation/hooks/use-theme';
+import { maxContentWidth, radius, spacing } from '@/presentation/theme/tokens';
 
 /** Reachable from every screen, never behind a paywall. The lines match the phone's region. */
 export default function HelpScreen() {

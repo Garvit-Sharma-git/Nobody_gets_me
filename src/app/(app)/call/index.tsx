@@ -2,26 +2,20 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { AppScreen } from '@/components/app-screen';
-import { Button } from '@/components/button';
-import { FadeIn } from '@/components/fade-in';
-import { Icon } from '@/components/icon';
-import { IconButton } from '@/components/icon-button';
-import { PressableScale } from '@/components/pressable-scale';
-import { ThemedText } from '@/components/themed-text';
-import { canListen } from '@/features/calls/listen';
-import type { VoiceStyle } from '@/features/calls/types';
-import {
-  speakAs,
-  stopSpeaking,
-  VOICE_ORDER,
-  VOICE_SAMPLE,
-  VOICE_STYLES,
-} from '@/features/calls/voices';
-import { usePreferencesStore } from '@/features/preferences/store';
-import { useTheme } from '@/hooks/use-theme';
-import { haptic } from '@/lib/haptics';
-import { radius, spacing } from '@/theme/tokens';
+import { speechListener, speechVoice } from '@/composition/device';
+import { usePreferencesStore } from '@/composition/stores';
+import type { VoiceStyle } from '@/domain/calls/types';
+import { VOICE_ORDER, VOICE_SAMPLE, VOICE_STYLES } from '@/domain/calls/voices';
+import { AppScreen } from '@/presentation/components/app-screen';
+import { Button } from '@/presentation/components/button';
+import { FadeIn } from '@/presentation/components/fade-in';
+import { Icon } from '@/presentation/components/icon';
+import { IconButton } from '@/presentation/components/icon-button';
+import { PressableScale } from '@/presentation/components/pressable-scale';
+import { ThemedText } from '@/presentation/components/themed-text';
+import { useTheme } from '@/presentation/hooks/use-theme';
+import { haptic } from '@/presentation/lib/haptics';
+import { radius, spacing } from '@/presentation/theme/tokens';
 
 /**
  * Before every call: which voice would you like to hear? Each can be heard first. The last one
@@ -36,15 +30,15 @@ export default function ChooseVoiceScreen() {
   const [listening, setListening] = useState<boolean | null>(null);
 
   useEffect(() => {
-    void canListen().then(setListening);
+    void speechListener.canListen().then(setListening);
     // A sample stops when the person leaves.
-    return () => stopSpeaking();
+    return () => speechVoice.stopSpeaking();
   }, []);
 
   const hear = (style: VoiceStyle) => {
     setVoice(style);
-    stopSpeaking();
-    void speakAs(style, VOICE_SAMPLE);
+    speechVoice.stopSpeaking();
+    void speechVoice.speakAs(style, VOICE_SAMPLE);
   };
 
   return (
@@ -57,7 +51,7 @@ export default function ChooseVoiceScreen() {
           icon="call"
           haptic="confirm"
           onPress={() => {
-            stopSpeaking();
+            speechVoice.stopSpeaking();
             setCallVoice(voice);
             router.replace({ pathname: '/call/live', params: { voice } });
           }}

@@ -2,21 +2,22 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppScreen } from '@/components/app-screen';
-import { Button } from '@/components/button';
-import { Chip } from '@/components/chip';
-import { FadeIn } from '@/components/fade-in';
-import { Icon } from '@/components/icon';
-import { IconButton } from '@/components/icon-button';
-import { TextArea } from '@/components/text-area';
-import { ThemedText } from '@/components/themed-text';
-import { useFeedbackStore, type FeedbackPlace } from '@/features/feedback/store';
-import { FEEDBACK_REASONS } from '@/features/reflect/taxonomy';
-import type { FeedbackReason } from '@/features/reflect/types';
-import { HelplinePills } from '@/features/safety/helpline-pills';
-import { localHelp } from '@/features/safety/helplines';
-import { useTheme } from '@/hooks/use-theme';
-import { radius, spacing } from '@/theme/tokens';
+import { localHelp } from '@/composition/device';
+import { useFeedbackStore } from '@/composition/stores';
+import { FEEDBACK_REASONS } from '@/domain/clarity/taxonomy';
+import type { FeedbackReason } from '@/domain/clarity/types';
+import type { FeedbackPlace } from '@/domain/feedback/types';
+import { AppScreen } from '@/presentation/components/app-screen';
+import { Button } from '@/presentation/components/button';
+import { Chip } from '@/presentation/components/chip';
+import { FadeIn } from '@/presentation/components/fade-in';
+import { Icon } from '@/presentation/components/icon';
+import { IconButton } from '@/presentation/components/icon-button';
+import { TextArea } from '@/presentation/components/text-area';
+import { ThemedText } from '@/presentation/components/themed-text';
+import { HelplinePills } from '@/presentation/features/safety/helpline-pills';
+import { useTheme } from '@/presentation/hooks/use-theme';
+import { radius, spacing } from '@/presentation/theme/tokens';
 
 const REASON_ORDER = Object.keys(FEEDBACK_REASONS) as FeedbackReason[];
 const PLACES: FeedbackPlace[] = [

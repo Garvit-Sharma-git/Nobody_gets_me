@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button } from '@/components/button';
-import { FadeIn } from '@/components/fade-in';
-import { ThemedText } from '@/components/themed-text';
-import { OnboardingScreen } from '@/features/onboarding/components/onboarding-screen';
-import { OptionRow } from '@/features/onboarding/components/option-row';
-import { INTEREST_LOOK } from '@/features/onboarding/content';
-import { useGoToStep } from '@/features/onboarding/navigation';
-import { useOnboardingStore } from '@/features/onboarding/store';
-import { INTERESTS, type Interest } from '@/features/reflect/taxonomy';
-import { spacing } from '@/theme/tokens';
+import { useOnboardingStore } from '@/composition/stores';
+import { type Interest, INTERESTS } from '@/domain/clarity/taxonomy';
+import { Button } from '@/presentation/components/button';
+import { FadeIn } from '@/presentation/components/fade-in';
+import { ThemedText } from '@/presentation/components/themed-text';
+import { OnboardingScreen } from '@/presentation/features/onboarding/components/onboarding-screen';
+import { OptionRow } from '@/presentation/features/onboarding/components/option-row';
+import { INTEREST_LOOK } from '@/presentation/features/onboarding/content';
+import { useGoToStep } from '@/presentation/features/onboarding/navigation';
+import { spacing } from '@/presentation/theme/tokens';
 
 const ORDER = Object.keys(INTERESTS) as Interest[];
 

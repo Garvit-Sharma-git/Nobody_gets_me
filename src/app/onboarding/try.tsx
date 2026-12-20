@@ -1,22 +1,22 @@
 import { useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { Button } from '@/components/button';
-import { FadeIn } from '@/components/fade-in';
-import { PopIn } from '@/components/pop-in';
-import { ThemedText } from '@/components/themed-text';
-import { OnboardingScreen } from '@/features/onboarding/components/onboarding-screen';
-import { SortDeck } from '@/features/onboarding/components/sort-deck';
-import { Stage, useStageHeight } from '@/features/onboarding/components/stage';
-import { SIDE_LABEL, SORT_LINES, sortedChips } from '@/features/onboarding/content';
-import { useGoToStep } from '@/features/onboarding/navigation';
-import type { LineSide } from '@/features/reflect/types';
-import { useSequence } from '@/hooks/use-sequence';
-import { useTheme } from '@/hooks/use-theme';
-import { announce } from '@/lib/announce';
-import { DOUBLE_TAP_MS } from '@/lib/double-tap';
-import { haptic } from '@/lib/haptics';
-import { largeText, maxFontScale, radius, spacing, typography } from '@/theme/tokens';
+import type { LineSide } from '@/domain/clarity/types';
+import { Button } from '@/presentation/components/button';
+import { FadeIn } from '@/presentation/components/fade-in';
+import { PopIn } from '@/presentation/components/pop-in';
+import { ThemedText } from '@/presentation/components/themed-text';
+import { OnboardingScreen } from '@/presentation/features/onboarding/components/onboarding-screen';
+import { SortDeck } from '@/presentation/features/onboarding/components/sort-deck';
+import { Stage, useStageHeight } from '@/presentation/features/onboarding/components/stage';
+import { SIDE_LABEL, SORT_LINES, sortedChips } from '@/presentation/features/onboarding/content';
+import { useGoToStep } from '@/presentation/features/onboarding/navigation';
+import { useSequence } from '@/presentation/hooks/use-sequence';
+import { useTheme } from '@/presentation/hooks/use-theme';
+import { announce } from '@/presentation/lib/announce';
+import { DOUBLE_TAP_MS } from '@/presentation/lib/double-tap';
+import { haptic } from '@/presentation/lib/haptics';
+import { largeText, maxFontScale, radius, spacing, typography } from '@/presentation/theme/tokens';
 
 const FINISHED = 'That’s the whole idea.';
 

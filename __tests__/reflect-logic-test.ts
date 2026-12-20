@@ -1,3 +1,6 @@
+import { cleanScreenshotText } from '@/domain/photos/screenshot-text';
+import { maskNames, maskSensitive } from '@/domain/privacy/mask';
+import { detectCrisis, detectSafetyConcern, withSafety } from '@/domain/safety/detect';
 import {
   ASK_WHAT_HAPPENED,
   ASK_WHO,
@@ -8,16 +11,13 @@ import {
   soften,
   topicOf,
   trapFor,
-} from '@/features/reflect/engine/demo-engine';
+} from '@/infrastructure/ai/demo-engine';
 import {
   claritySchema,
   followUpsSchema,
   messageHelpSchema,
   understandingSchema,
-} from '@/features/reflect/engine/schemas';
-import { maskNames, maskSensitive } from '@/features/reflect/mask';
-import { detectCrisis, detectSafetyConcern, withSafety } from '@/features/reflect/safety';
-import { cleanScreenshotText } from '@/features/reflect/photo-text';
+} from '@/infrastructure/ai/schemas';
 
 const SEEN =
   'I texted my friend Sam on Tuesday asking if she wanted to hang out. She left me on read but posted a story an hour later. She probably thinks I’m annoying.';

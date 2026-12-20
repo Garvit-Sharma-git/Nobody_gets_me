@@ -1,22 +1,22 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { Button } from '@/components/button';
-import { ConfirmButton } from '@/components/confirm-button';
-import { FadeIn } from '@/components/fade-in';
-import { Icon, type IconName } from '@/components/icon';
-import { PressableScale } from '@/components/pressable-scale';
-import { ThemedText } from '@/components/themed-text';
-import { OnboardingScreen } from '@/features/onboarding/components/onboarding-screen';
-import { useGoToStep } from '@/features/onboarding/navigation';
-import { useOnboardingStore } from '@/features/onboarding/store';
-import { deleteEverything } from '@/features/privacy/delete-everything';
-import { PRIVACY_NOTICE_VERSION } from '@/features/privacy/notice';
-import { HelplinePills } from '@/features/safety/helpline-pills';
-import { localHelp } from '@/features/safety/helplines';
-import { useTheme } from '@/hooks/use-theme';
-import type { ColorName } from '@/theme/colors';
-import { minTouchTarget, radius, spacing } from '@/theme/tokens';
+import { localHelp } from '@/composition/device';
+import { useOnboardingStore } from '@/composition/stores';
+import { deleteEverything } from '@/composition/use-cases';
+import { PRIVACY_NOTICE_VERSION } from '@/domain/privacy/notice';
+import { Button } from '@/presentation/components/button';
+import { ConfirmButton } from '@/presentation/components/confirm-button';
+import { FadeIn } from '@/presentation/components/fade-in';
+import { Icon, type IconName } from '@/presentation/components/icon';
+import { PressableScale } from '@/presentation/components/pressable-scale';
+import { ThemedText } from '@/presentation/components/themed-text';
+import { OnboardingScreen } from '@/presentation/features/onboarding/components/onboarding-screen';
+import { useGoToStep } from '@/presentation/features/onboarding/navigation';
+import { HelplinePills } from '@/presentation/features/safety/helpline-pills';
+import { useTheme } from '@/presentation/hooks/use-theme';
+import type { ColorName } from '@/presentation/theme/colors';
+import { minTouchTarget, radius, spacing } from '@/presentation/theme/tokens';
 
 const NOTS: { icon: IconName; tint: ColorName; title: string; line: string }[] = [
   {

@@ -2,19 +2,19 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 
-import { AppScreen } from '@/components/app-screen';
-import { Button } from '@/components/button';
-import { Chip } from '@/components/chip';
-import { FadeIn } from '@/components/fade-in';
-import { IconButton } from '@/components/icon-button';
-import { TextArea } from '@/components/text-area';
-import { ThemedText } from '@/components/themed-text';
-import { NEXT_STEPS, STEP_TAKEN } from '@/features/reflect/taxonomy';
-import type { StepTaken } from '@/features/reflect/types';
-import { useReflectionsStore } from '@/features/reflections/store';
-import { cancelRevisit } from '@/features/revisit/schedule';
-import { useTheme } from '@/hooks/use-theme';
-import { radius, spacing } from '@/theme/tokens';
+import { useReflectionsStore } from '@/composition/stores';
+import { savedCards } from '@/composition/use-cases';
+import { NEXT_STEPS, STEP_TAKEN } from '@/domain/clarity/taxonomy';
+import type { StepTaken } from '@/domain/clarity/types';
+import { AppScreen } from '@/presentation/components/app-screen';
+import { Button } from '@/presentation/components/button';
+import { Chip } from '@/presentation/components/chip';
+import { FadeIn } from '@/presentation/components/fade-in';
+import { IconButton } from '@/presentation/components/icon-button';
+import { TextArea } from '@/presentation/components/text-area';
+import { ThemedText } from '@/presentation/components/themed-text';
+import { useTheme } from '@/presentation/hooks/use-theme';
+import { radius, spacing } from '@/presentation/theme/tokens';
 
 const TAKEN_ORDER = Object.keys(STEP_TAKEN) as StepTaken[];
 
@@ -27,7 +27,6 @@ export default function RevisitScreen() {
   const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const reflection = useReflectionsStore((state) => state.reflections.find((r) => r.id === id));
-  const addRevisit = useReflectionsStore((state) => state.addRevisit);
   const [stepTaken, setStepTaken] = useState<StepTaken | null>(null);
   const [happened, setHappened] = useState('');
   const [seeNow, setSeeNow] = useState('');
@@ -59,11 +58,9 @@ export default function RevisitScreen() {
           haptic="success"
           disabled={!ready}
           onPress={() => {
-            void cancelRevisit(reflection.reminder?.notificationId);
-            addRevisit(
+            savedCards.lookBack(
               reflection.id,
               {
-                at: new Date().toISOString(),
                 stepTaken,
                 happened: happened.trim(),
                 seeNow: seeNow.trim(),
