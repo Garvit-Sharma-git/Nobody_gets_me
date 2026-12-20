@@ -16,9 +16,10 @@ Settings ("Need help now?") and appear by themselves whenever crisis or abuse wo
 ## Home
 
 "Clarity before you react." One card, "What's on your mind?", with **Start a clarity session**
-and a plain count of free sessions left, then three starter prompts ("A conversation you keep
-replaying?"), ordered by what the person said they'd like help with. Both open the Chat tab. A
-revisit the person asked for waits at the top when it's due.
+and a plain count of free sessions left, then a gentle thought for today, a different one each
+time the app opens (`src/domain/wellbeing/quotes.ts`; written for the app, in its tone). The
+starter prompts live in the Chat tab, and saved cards in History. A revisit the person asked for
+waits at the top when it's due.
 
 ## A Clarity Session: a guided chat
 

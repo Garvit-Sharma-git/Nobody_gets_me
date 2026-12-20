@@ -460,12 +460,15 @@ describe('a clarity session in the chat', () => {
     expect(await screen.findByTestId('clarity-card')).toBeTruthy();
   });
 
-  test('Home has Settings top left, the call button top right, and no recent cards', async () => {
+  test('Home has Settings top left, the call button top right, a quote, and no cards', async () => {
     useReflectionsStore.setState({ reflections: [saved('r1', 'Left on read')] });
     await renderRouter(routes, { initialUrl: '/' });
 
     expect(await screen.findByText('Clarity before you react.')).toBeTruthy();
-    expect(screen.queryByText('Recent cards')).toBeNull();
+    expect(screen.getByTestId('home-quote')).toBeTruthy();
+    expect(screen.queryByText('YOUR LATEST CARD')).toBeNull();
+    expect(screen.queryByText('OR START WITH')).toBeNull();
+    expect(screen.queryByText('Left on read')).toBeNull();
     expect(screen.getByTestId('call-button')).toBeTruthy();
     expect(screen.getByTestId('tab-chat')).toBeTruthy();
     expect(screen.queryByTestId('tab-settings')).toBeNull();
