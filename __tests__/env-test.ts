@@ -1,4 +1,4 @@
-import { parsePublicEnv } from '@/lib/env';
+import { parsePublicEnv } from '@/infrastructure/backend/env';
 
 describe('parsePublicEnv', () => {
   test('accepts a valid URL and key, trimming spaces and trailing slashes', () => {

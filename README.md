@@ -51,15 +51,14 @@ instead.
 
 ```
 src/
-  app/           Screens and layouts (Expo Router). Only route files live here.
-  components/    Shared UI components: buttons, option cards, chips, text
-  features/      Feature logic and components: onboarding, reflect (the Clarity Session and AI
-                 engine), reflections (saved cards), revisit, feedback, plans, safety, privacy
-  hooks/         Shared hooks
-  lib/           Env config, Supabase client, encrypted storage, haptics, query client
-  theme/         Colours, fonts, spacing, typography and motion
+  app/             Screens and layouts (Expo Router). Only route files live here.
+  presentation/    Components, hooks, theme, haptics, and each feature's UI
+  composition/     Wires the real stores, AI and device adapters into the use cases
+  application/     Use cases (the guide, calls, saved cards) and the ports they need
+  infrastructure/  AI engines, Supabase, encrypted storage, stores, and the phone's own features
+  domain/          Types and rules as plain TypeScript, with no framework
 __tests__/       Tests, named *-test.ts or *-test.tsx
-docs/            Product and design notes: onboarding and the core app
+docs/            Architecture, and product and design notes: onboarding and the core app
 supabase/        Local Supabase config; migrations and edge functions go here
 ```
 

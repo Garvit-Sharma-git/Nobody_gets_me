@@ -2,12 +2,12 @@ import { useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Icon } from '@/components/icon';
-import { PressableScale } from '@/components/pressable-scale';
-import { ThemedText } from '@/components/themed-text';
-import { PRIVACY_NOTICE } from '@/features/privacy/notice';
-import { useTheme } from '@/hooks/use-theme';
-import { maxContentWidth, radius, spacing } from '@/theme/tokens';
+import { PRIVACY_NOTICE } from '@/domain/privacy/notice';
+import { Icon } from '@/presentation/components/icon';
+import { PressableScale } from '@/presentation/components/pressable-scale';
+import { ThemedText } from '@/presentation/components/themed-text';
+import { useTheme } from '@/presentation/hooks/use-theme';
+import { maxContentWidth, radius, spacing } from '@/presentation/theme/tokens';
 
 export default function PrivacyNoticeScreen() {
   const router = useRouter();

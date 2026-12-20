@@ -2,26 +2,26 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Share, StyleSheet, TextInput, View } from 'react-native';
 
-import { AppScreen } from '@/components/app-screen';
-import { BackButton } from '@/components/back-button';
-import { Button } from '@/components/button';
-import { ConfirmButton } from '@/components/confirm-button';
-import { FadeIn } from '@/components/fade-in';
-import { Icon } from '@/components/icon';
-import { PressableScale } from '@/components/pressable-scale';
-import { TextArea } from '@/components/text-area';
-import { ThemedText } from '@/components/themed-text';
-import { cardFromReflection, cardText } from '@/features/reflect/card';
-import { MessageBubble } from '@/features/reflect/components/chat/message-bubble';
-import { ClarityCardView } from '@/features/reflect/components/clarity-card-view';
-import { FlagButton } from '@/features/reflect/components/flag-button';
-import { NEXT_STEPS, SAYS_SOMETHING, STEP_TAKEN } from '@/features/reflect/taxonomy';
-import { useReflectionsStore } from '@/features/reflections/store';
-import { ReminderPicker } from '@/features/revisit/components/reminder-picker';
-import { cancelRevisit } from '@/features/revisit/schedule';
-import { useTheme } from '@/hooks/use-theme';
-import { friendlyDate } from '@/lib/dates';
-import { radius, spacing, typography } from '@/theme/tokens';
+import { useReflectionsStore } from '@/composition/stores';
+import { savedCards } from '@/composition/use-cases';
+import { cardFromReflection, cardText } from '@/domain/cards/clarity-card';
+import { NEXT_STEPS, SAYS_SOMETHING, STEP_TAKEN } from '@/domain/clarity/taxonomy';
+import { AppScreen } from '@/presentation/components/app-screen';
+import { BackButton } from '@/presentation/components/back-button';
+import { Button } from '@/presentation/components/button';
+import { ConfirmButton } from '@/presentation/components/confirm-button';
+import { FadeIn } from '@/presentation/components/fade-in';
+import { Icon } from '@/presentation/components/icon';
+import { PressableScale } from '@/presentation/components/pressable-scale';
+import { TextArea } from '@/presentation/components/text-area';
+import { ThemedText } from '@/presentation/components/themed-text';
+import { MessageBubble } from '@/presentation/features/reflect/components/chat/message-bubble';
+import { ClarityCardView } from '@/presentation/features/reflect/components/clarity-card-view';
+import { FlagButton } from '@/presentation/features/reflect/components/flag-button';
+import { ReminderPicker } from '@/presentation/features/revisit/components/reminder-picker';
+import { useTheme } from '@/presentation/hooks/use-theme';
+import { friendlyDate } from '@/presentation/lib/dates';
+import { radius, spacing, typography } from '@/presentation/theme/tokens';
 
 /** One saved card: read it, look back on it, tweak it, share it, or delete it. */
 export default function SavedCardScreen() {
@@ -30,7 +30,6 @@ export default function SavedCardScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const reflection = useReflectionsStore((state) => state.reflections.find((r) => r.id === id));
   const update = useReflectionsStore((state) => state.update);
-  const remove = useReflectionsStore((state) => state.remove);
   const [editing, setEditing] = useState(false);
   const [showWords, setShowWords] = useState(false);
   const [title, setTitle] = useState(reflection?.title ?? '');
@@ -269,8 +268,7 @@ export default function SavedCardScreen() {
         label="Delete this card"
         confirmLabel="Tap again to delete it"
         onConfirm={() => {
-          void cancelRevisit(reflection.reminder?.notificationId);
-          remove(reflection.id);
+          savedCards.remove(reflection.id);
           router.back();
         }}
       />

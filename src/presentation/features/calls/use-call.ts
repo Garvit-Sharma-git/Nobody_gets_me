@@ -1,0 +1,21 @@
+import { useEffect, useState, useSyncExternalStore } from 'react';
+
+import { newCall } from '@/composition/use-cases';
+import type { VoiceStyle } from '@/domain/calls/types';
+
+/** Runs one call while its screen is open. */
+export function useCall(voice: VoiceStyle) {
+  // The call starts once, with the voice picked before it.
+  const [call] = useState(() => newCall(voice));
+  const view = useSyncExternalStore(call.watch, call.view, call.view);
+
+  useEffect(() => {
+    call.start();
+    // A call that's left in any way, even by the back gesture, still ends and is saved, and its
+    // conversation is cleared from memory once the call screen is gone.
+    return call.leave;
+  }, [call]);
+
+  const { callId, submit, toggleMute, toggleSpeaker, end } = call;
+  return { ...view, callId, submit, toggleMute, toggleSpeaker, end };
+}

@@ -1,0 +1,34 @@
+import type { SavedCards } from '@/application/cards/saved-cards';
+import type { LockState, Port } from '@/application/ports/state';
+
+type Clearable = Port<{ clear: () => void }>;
+type Resettable = Port<{ reset: () => void }>;
+
+/**
+ * Removes everything the app keeps: saved chats, calls, feedback, reminders, the app lock,
+ * settings, and the chat that's open but not saved. Onboarding resets last, because the route
+ * guards then take the person back to the welcome screen.
+ */
+export function createDeleteEverything(kept: {
+  savedCards: Pick<SavedCards, 'removeAll'>;
+  calls: Clearable;
+  feedback: Clearable;
+  plans: Resettable;
+  preferences: Resettable;
+  lock: Port<Pick<LockState, 'disable'>>;
+  chat: Resettable;
+  call: Resettable;
+  onboarding: Resettable;
+}) {
+  return function deleteEverything(): void {
+    kept.savedCards.removeAll();
+    kept.calls.getState().clear();
+    kept.feedback.getState().clear();
+    kept.plans.getState().reset();
+    kept.preferences.getState().reset();
+    void kept.lock.getState().disable();
+    kept.chat.getState().reset();
+    kept.call.getState().reset();
+    kept.onboarding.getState().reset();
+  };
+}

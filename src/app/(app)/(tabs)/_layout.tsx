@@ -1,7 +1,7 @@
 import { Tabs } from 'expo-router/js-tabs';
 
-import { TabBar } from '@/components/tab-bar';
-import { useTheme } from '@/hooks/use-theme';
+import { TabBar } from '@/presentation/components/tab-bar';
+import { useTheme } from '@/presentation/hooks/use-theme';
 
 /**
  * Three places: Home, where sessions start; Chat, the guided conversation; and History. Settings

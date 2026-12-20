@@ -1,0 +1,215 @@
+import type { ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { CARD_LINES, type CardData } from '@/domain/cards/clarity-card';
+import { FEELINGS, NEEDS, NEXT_STEPS } from '@/domain/clarity/taxonomy';
+import { Icon } from '@/presentation/components/icon';
+import { ThemedText } from '@/presentation/components/themed-text';
+import { UntangleMark } from '@/presentation/components/untangle-mark';
+import { CrisisCard } from '@/presentation/features/reflect/components/crisis-card';
+import { NEXT_STEP_ICON } from '@/presentation/features/reflect/icons';
+import { useTheme } from '@/presentation/hooks/use-theme';
+import { friendlyDate } from '@/presentation/lib/dates';
+import { radius, spacing } from '@/presentation/theme/tokens';
+
+function Section({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <View style={styles.section}>
+      <ThemedText variant="overline" color="textMuted" accessibilityRole="header">
+        {label}
+      </ThemedText>
+      {children}
+    </View>
+  );
+}
+
+function Words({ words }: { words: string[] }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.chips}>
+      {words.map((word) => (
+        <View key={word} style={[styles.chip, { backgroundColor: colors.surfaceMuted }]}>
+          <ThemedText variant="label">{word}</ThemedText>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function Bullets({ lines }: { lines: string[] }) {
+  return (
+    <View style={styles.bullets}>
+      {lines.slice(0, CARD_LINES).map((line) => (
+        <View key={line} style={styles.bullet}>
+          <ThemedText variant="callout" color="textMuted">
+            •
+          </ThemedText>
+          <ThemedText variant="callout" style={styles.flex}>
+            {line}
+          </ThemedText>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/**
+ * The Clarity Card, in the order the session made it: what happened, what I feel, what I know,
+ * what I may be assuming, another perspective, what matters to me, and my next step. Quiet and
+ * editorial, so it reads in under a minute.
+ */
+export function ClarityCardView({ card, footer }: { card: CardData; footer?: ReactNode }) {
+  const { colors } = useTheme();
+  const divider = { backgroundColor: colors.border };
+  const step = card.nextStep ? NEXT_STEPS[card.nextStep.kind] : null;
+
+  return (
+    <View
+      testID="clarity-card"
+      style={[
+        styles.card,
+        {
+          backgroundColor: colors.surface,
+          borderTopColor: colors.primary,
+          boxShadow: `0 12px 32px ${colors.shadowFloat}`,
+        },
+      ]}>
+      <View style={styles.header}>
+        <View style={styles.headerRow}>
+          <View style={[styles.mark, { backgroundColor: colors.primary }]}>
+            <UntangleMark size={16} />
+          </View>
+          <ThemedText variant="overline" color="primary" style={styles.flex}>
+            CLARITY CARD
+          </ThemedText>
+          <ThemedText variant="caption" color="textMuted">
+            {friendlyDate(card.date)}
+          </ThemedText>
+        </View>
+        <ThemedText variant="title" accessibilityRole="header">
+          {card.title}
+        </ThemedText>
+      </View>
+
+      {card.concern ? <CrisisCard concern="abuse" /> : null}
+
+      <View style={[styles.divider, divider]} />
+      <Section label="WHAT HAPPENED">
+        <ThemedText variant="callout">{card.summary}</ThemedText>
+      </Section>
+      {card.feelings.length > 0 ? (
+        <Section label="WHAT I FEEL">
+          <Words words={card.feelings.map((id) => FEELINGS[id].label)} />
+        </Section>
+      ) : null}
+
+      {card.known.length > 0 || card.assumed.length > 0 ? (
+        <View style={[styles.divider, divider]} />
+      ) : null}
+      {card.known.length > 0 ? (
+        <Section label="WHAT I KNOW">
+          <Bullets lines={card.known} />
+        </Section>
+      ) : null}
+      {card.assumed.length > 0 ? (
+        <Section label="WHAT I MAY BE ASSUMING">
+          <Bullets lines={card.assumed} />
+        </Section>
+      ) : null}
+
+      {card.perspective ? (
+        <>
+          <View style={[styles.divider, divider]} />
+          <Section label="ANOTHER PERSPECTIVE">
+            <ThemedText variant="callout" style={styles.perspective}>
+              {card.perspective}
+            </ThemedText>
+          </Section>
+        </>
+      ) : null}
+
+      {card.needs.length > 0 || step ? <View style={[styles.divider, divider]} /> : null}
+      {card.needs.length > 0 ? (
+        <Section label="WHAT MATTERS TO ME">
+          <Words words={card.needs.map((id) => NEEDS[id].label)} />
+        </Section>
+      ) : null}
+      {step && card.nextStep ? (
+        <Section label="MY NEXT STEP">
+          <View style={[styles.step, { backgroundColor: colors.primarySoft }]}>
+            <Icon name={NEXT_STEP_ICON[card.nextStep.kind]} size={20} color="primary" />
+            <View style={styles.flex}>
+              <ThemedText variant="label" color="primary">
+                {step.label}
+              </ThemedText>
+              {card.nextStep.note ? (
+                <ThemedText variant="callout">{card.nextStep.note}</ThemedText>
+              ) : null}
+            </View>
+          </View>
+        </Section>
+      ) : null}
+      {footer}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    borderRadius: radius.lg,
+    borderTopWidth: 4,
+    gap: spacing.md,
+    padding: spacing.md + spacing.xs,
+  },
+  header: {
+    gap: spacing.sm,
+  },
+  headerRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  mark: {
+    alignItems: 'center',
+    borderRadius: radius.pill,
+    height: 24,
+    justifyContent: 'center',
+    width: 24,
+  },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+  },
+  section: {
+    gap: spacing.xs + 2,
+  },
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs + 2,
+  },
+  chip: {
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.sm + spacing.xs,
+    paddingVertical: spacing.xs,
+  },
+  bullets: {
+    gap: spacing.xs,
+  },
+  bullet: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  perspective: {
+    fontStyle: 'italic',
+  },
+  step: {
+    alignItems: 'center',
+    borderRadius: radius.md,
+    flexDirection: 'row',
+    gap: spacing.sm + spacing.xs,
+    padding: spacing.sm + spacing.xs,
+  },
+  flex: {
+    flex: 1,
+  },
+});

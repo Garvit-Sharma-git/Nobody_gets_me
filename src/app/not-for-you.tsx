@@ -1,15 +1,15 @@
 import { StyleSheet, View } from 'react-native';
 
-import { Button } from '@/components/button';
-import { FadeIn } from '@/components/fade-in';
-import { Icon } from '@/components/icon';
-import { ThemedText } from '@/components/themed-text';
-import { OnboardingScreen } from '@/features/onboarding/components/onboarding-screen';
-import { useOnboardingStore } from '@/features/onboarding/store';
-import { HelplineList } from '@/features/safety/helpline-list';
-import { localHelp } from '@/features/safety/helplines';
-import { useTheme } from '@/hooks/use-theme';
-import { radius, spacing } from '@/theme/tokens';
+import { localHelp } from '@/composition/device';
+import { useOnboardingStore } from '@/composition/stores';
+import { Button } from '@/presentation/components/button';
+import { FadeIn } from '@/presentation/components/fade-in';
+import { Icon } from '@/presentation/components/icon';
+import { ThemedText } from '@/presentation/components/themed-text';
+import { OnboardingScreen } from '@/presentation/features/onboarding/components/onboarding-screen';
+import { HelplineList } from '@/presentation/features/safety/helpline-list';
+import { useTheme } from '@/presentation/hooks/use-theme';
+import { radius, spacing } from '@/presentation/theme/tokens';
 
 /**
  * Shown to anyone under 18. Kind, with real places to turn, and no way to argue past it. Only a

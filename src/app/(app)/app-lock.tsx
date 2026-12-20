@@ -2,14 +2,14 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppScreen } from '@/components/app-screen';
-import { EmojiBadge } from '@/components/emoji-badge';
-import { IconButton } from '@/components/icon-button';
-import { ThemedText } from '@/components/themed-text';
-import { PinPad } from '@/features/lock/components/pin-pad';
-import { PinSetup } from '@/features/lock/components/pin-setup';
-import { useLockStore } from '@/features/lock/store';
-import { spacing } from '@/theme/tokens';
+import { useLockStore } from '@/composition/stores';
+import { AppScreen } from '@/presentation/components/app-screen';
+import { EmojiBadge } from '@/presentation/components/emoji-badge';
+import { IconButton } from '@/presentation/components/icon-button';
+import { ThemedText } from '@/presentation/components/themed-text';
+import { PinPad } from '@/presentation/features/lock/components/pin-pad';
+import { PinSetup } from '@/presentation/features/lock/components/pin-setup';
+import { spacing } from '@/presentation/theme/tokens';
 
 /** Turns the app lock on with a new PIN, or off after the current PIN is entered. */
 export default function AppLockScreen() {

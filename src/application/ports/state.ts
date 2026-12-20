@@ -1,0 +1,133 @@
+import type { Call, TranscriptLine } from '@/domain/calls/types';
+import type { Reflection, Reminder, Revisit } from '@/domain/cards/types';
+import type { Interest } from '@/domain/clarity/taxonomy';
+import type {
+  ChatMessage,
+  Clarity,
+  FeelingId,
+  Line,
+  LineSide,
+  NeedId,
+  NextStep,
+  Stage,
+} from '@/domain/clarity/types';
+import type { Feedback } from '@/domain/feedback/types';
+import type { Habit, OnboardingData } from '@/domain/onboarding/types';
+import type { PlanUsage } from '@/domain/plans/plans';
+import type { Preferences } from '@/domain/preferences/preferences';
+import type { SessionData, SessionSnapshot } from '@/domain/session/session';
+
+/**
+ * What the use cases need from the app's state, without knowing how it's kept. The stores in
+ * `infrastructure/stores` provide it, and tests can pass a plain object.
+ */
+export type Port<State> = { getState: () => State };
+
+/** The saved Clarity Cards. Only ever written when the person chooses. */
+export type CardsState = {
+  reflections: Reflection[];
+  add: (reflection: Reflection) => void;
+  update: (id: string, changes: Partial<Omit<Reflection, 'id'>>) => void;
+  /** Records a look back, which also settles any reminder that asked for it. */
+  addRevisit: (id: string, revisit: Revisit, resolved: boolean) => void;
+  setReminder: (id: string, reminder: Reminder | null) => void;
+  remove: (id: string) => void;
+  clear: () => void;
+};
+
+/** Every call and its transcript. */
+export type CallsState = {
+  calls: Call[];
+  begin: (call: Call) => void;
+  addLine: (callId: string, line: Pick<TranscriptLine, 'speaker' | 'text'>) => void;
+  update: (callId: string, changes: Partial<Omit<Call, 'id'>>) => void;
+  finish: (callId: string) => void;
+  remove: (callId: string) => void;
+  clear: () => void;
+};
+
+/** Flags on unhelpful or unsafe responses. */
+export type FeedbackState = {
+  items: Feedback[];
+  add: (feedback: Omit<Feedback, 'id' | 'at'>) => void;
+  clear: () => void;
+};
+
+export type PlansState = PlanUsage & {
+  /** Counts a session once the AI has laid it out. */
+  recordSession: (now?: Date) => void;
+  reset: () => void;
+};
+
+export type PreferencesState = Preferences & {
+  setRevisitReminders: (on: boolean) => void;
+  setCallVoice: (voice: Preferences['callVoice']) => void;
+  reset: () => void;
+};
+
+export type LockState = {
+  /** The stored lock has been read; until then the app shows nothing. */
+  loaded: boolean;
+  enabled: boolean;
+  biometrics: boolean;
+  locked: boolean;
+  load: () => Promise<void>;
+  enable: (pin: string, biometrics: boolean) => Promise<void>;
+  disable: () => Promise<void>;
+  setBiometrics: (biometrics: boolean) => Promise<void>;
+  tryPin: (pin: string) => Promise<boolean>;
+  tryBiometrics: () => Promise<boolean>;
+  lock: () => void;
+};
+
+export type OnboardingState = OnboardingData & {
+  /** What they said they usually do. It words the last step, and is never saved. */
+  habit: Habit | null;
+  setHabit: (habit: Habit | null) => void;
+  /** Set when onboarding ends with "Start my first session". Never saved. */
+  openFirstSession: boolean;
+  clearFirstSession: () => void;
+  blockAsUnderage: () => void;
+  /** Withdraws consent; the app can't create anything new until it's given again. */
+  withdrawPrivacy: () => void;
+  /** The promise step: 18 or older, privacy notice agreed, safety note seen. */
+  acceptPromise: (version: string) => void;
+  /** The last step: finishes onboarding with what they picked earlier, which may be nothing. */
+  complete: (interests: Interest[], options?: { startSession?: boolean }) => void;
+  setInterests: (interests: Interest[]) => void;
+  reset: () => void;
+};
+
+/** A conversation in progress. The chat and calls each have their own. */
+export type SessionState = SessionData & {
+  /** The AI is working, so the chat shows it's thinking. */
+  busy: boolean;
+  /** What the person is typing and hasn't sent yet. It stays while they switch tabs. */
+  draft: string;
+  setDraft: (draft: string) => void;
+  begin: (callId?: string | null) => void;
+  /** A one-off session with just the person's words, as tests and old calls start. */
+  start: (text: string) => void;
+  restore: (snapshot: SessionSnapshot) => void;
+  addMessage: (message: Omit<ChatMessage, 'id'>) => ChatMessage;
+  setStage: (stage: Stage) => void;
+  setBusy: (busy: boolean) => void;
+  /** What's on their mind. Questions and reading are worked out again from it. */
+  setShared: (text: string) => void;
+  setFollowUps: (questions: { text: string; why: string }[]) => void;
+  setFollowUpIndex: (index: number) => void;
+  answer: (id: string, text: string) => void;
+  setClarity: (clarity: Clarity) => void;
+  /** A small edit to the card's title or summary. */
+  editCard: (changes: Partial<Pick<Clarity, 'title' | 'summary'>>) => void;
+  setFeelings: (feelings: FeelingId[]) => void;
+  setNeeds: (needs: NeedId[]) => void;
+  addLine: (side: LineSide, text: string) => void;
+  updateLine: (id: string, changes: Partial<Pick<Line, 'text' | 'side'>>) => void;
+  removeLine: (id: string) => void;
+  choosePerspective: (index: number) => void;
+  setNextStep: (nextStep: NextStep | null) => void;
+  markCounted: () => void;
+  markSaved: (id: string) => void;
+  reset: () => void;
+};

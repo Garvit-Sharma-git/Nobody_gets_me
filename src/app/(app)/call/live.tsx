@@ -2,23 +2,25 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { AppScreen } from '@/components/app-screen';
-import { Button } from '@/components/button';
-import { FadeIn } from '@/components/fade-in';
-import { IconButton } from '@/components/icon-button';
-import { TextArea } from '@/components/text-area';
-import { ThemedText } from '@/components/themed-text';
-import { CallControls } from '@/features/calls/components/call-controls';
-import { VoiceOrb, type OrbMode } from '@/features/calls/components/voice-orb';
-import { callSeconds, formatDuration, useCallsStore } from '@/features/calls/store';
-import { openCallInChat } from '@/features/calls/to-session';
-import type { VoiceStyle } from '@/features/calls/types';
-import { useCall, type CallPhase } from '@/features/calls/use-call';
-import { VOICE_ORDER, VOICE_STYLES } from '@/features/calls/voices';
-import { CrisisCard } from '@/features/reflect/components/crisis-card';
-import { useNow } from '@/hooks/use-now';
-import { useTheme } from '@/hooks/use-theme';
-import { radius, spacing } from '@/theme/tokens';
+import type { CallPhase } from '@/application/calls/call-controller';
+import { useCallsStore } from '@/composition/stores';
+import { openCallInChat } from '@/composition/use-cases';
+import { callSeconds, formatDuration } from '@/domain/calls/summary';
+import type { VoiceStyle } from '@/domain/calls/types';
+import { VOICE_ORDER, VOICE_STYLES } from '@/domain/calls/voices';
+import { AppScreen } from '@/presentation/components/app-screen';
+import { Button } from '@/presentation/components/button';
+import { FadeIn } from '@/presentation/components/fade-in';
+import { IconButton } from '@/presentation/components/icon-button';
+import { TextArea } from '@/presentation/components/text-area';
+import { ThemedText } from '@/presentation/components/themed-text';
+import { CallControls } from '@/presentation/features/calls/components/call-controls';
+import { type OrbMode, VoiceOrb } from '@/presentation/features/calls/components/voice-orb';
+import { useCall } from '@/presentation/features/calls/use-call';
+import { CrisisCard } from '@/presentation/features/reflect/components/crisis-card';
+import { useNow } from '@/presentation/hooks/use-now';
+import { useTheme } from '@/presentation/hooks/use-theme';
+import { radius, spacing } from '@/presentation/theme/tokens';
 
 const STATUS: Record<CallPhase, string> = {
   starting: 'CONNECTING',

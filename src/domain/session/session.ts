@@ -1,0 +1,120 @@
+import type {
+  Answer,
+  ChatMessage,
+  Clarity,
+  FeelingId,
+  FollowUp,
+  Line,
+  LineSide,
+  NeedId,
+  NextStep,
+  Stage,
+} from '@/domain/clarity/types';
+
+/**
+ * The Clarity Session in progress, as a conversation. Held in memory only: nothing here touches
+ * the disk unless the person saves their card, or it happened on a call.
+ */
+export type SessionData = {
+  /** The call this session came from, if the person talked it through. */
+  callId: string | null;
+  /** What's on their mind, in their own words. */
+  text: string;
+  messages: ChatMessage[];
+  stage: Stage;
+  /** Asked only when essential context is missing; null until the AI has looked. */
+  followUps: FollowUp[] | null;
+  followUpIndex: number;
+  answers: Record<string, string>;
+  /** What the AI handed back; the editable parts below start as copies of it. */
+  clarity: Clarity | null;
+  feelings: FeelingId[];
+  needs: NeedId[];
+  lines: Line[];
+  /** The perspective the person picked for their card. */
+  perspectiveIndex: number;
+  nextStep: NextStep | null;
+  /** This session has already counted toward the month's free sessions. */
+  counted: boolean;
+  savedId: string | null;
+};
+
+/** Everything needed to pick a conversation up again, such as in the chat after a call. */
+export type SessionSnapshot = Omit<SessionData, 'savedId'> & { savedId?: string | null };
+
+let nextId = 0;
+/** A new id for a line, a question or a message. */
+export const newId = (prefix: string) => `${prefix}${Date.now().toString(36)}${(nextId += 1)}`;
+
+export const EMPTY_SESSION: SessionData = {
+  callId: null,
+  text: '',
+  messages: [],
+  stage: 'share',
+  followUps: null,
+  followUpIndex: 0,
+  answers: {},
+  clarity: null,
+  feelings: [],
+  needs: [],
+  lines: [],
+  perspectiveIndex: 0,
+  nextStep: null,
+  counted: false,
+  savedId: null,
+};
+
+/** Turns the AI's two lists into editable lines, facts first. */
+export function linesFrom(clarity: Clarity): Line[] {
+  const line = (side: LineSide, text: string, trap: Line['trap']): Line => ({
+    id: newId('l'),
+    side,
+    text,
+    trap,
+  });
+  return [
+    ...clarity.facts.map((text) => line('known', text, null)),
+    ...clarity.assumptions.map((item) => line('assumed', item.text, item.trap)),
+  ];
+}
+
+/** The follow-up answers the person gave, paired with their questions. Skipped ones drop out. */
+export function answersOf(state: Pick<SessionData, 'followUps' | 'answers'>): Answer[] {
+  return (state.followUps ?? [])
+    .map((question) => ({ question: question.text, answer: state.answers[question.id]?.trim() }))
+    .filter((pair): pair is Answer => Boolean(pair.answer));
+}
+
+/** The conversation so far, to hand over or keep with a call. */
+export function snapshotOf(state: SessionData): SessionSnapshot {
+  const { callId, text, messages, stage, followUps, followUpIndex, answers, clarity } = state;
+  const { feelings, needs, lines, perspectiveIndex, nextStep, counted, savedId } = state;
+  return {
+    callId,
+    text,
+    messages,
+    stage,
+    followUps,
+    followUpIndex,
+    answers,
+    clarity,
+    feelings,
+    needs,
+    lines,
+    perspectiveIndex,
+    nextStep,
+    counted,
+    savedId,
+  };
+}
+
+/** A line as the person changed it: reworded, or moved to the other list. */
+export function reviseLine(line: Line, changes: Partial<Pick<Line, 'text' | 'side'>>): Line {
+  const reworded = changes.text !== undefined && changes.text !== line.text;
+  return {
+    ...line,
+    ...changes,
+    // A line the person calls a fact, or rewords, no longer quotes a thinking habit.
+    trap: changes.side === 'known' || reworded ? null : line.trap,
+  };
+}

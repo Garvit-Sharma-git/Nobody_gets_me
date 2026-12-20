@@ -1,4 +1,4 @@
-import { friendlyDate, friendlyDay } from '@/lib/dates';
+import { friendlyDate, friendlyDay } from '@/presentation/lib/dates';
 
 describe('friendlyDate', () => {
   const now = new Date(2026, 11, 13, 15, 0);

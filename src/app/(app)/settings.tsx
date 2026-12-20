@@ -3,25 +3,29 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 
-import { AppScreen } from '@/components/app-screen';
-import { BackButton } from '@/components/back-button';
-import { Button } from '@/components/button';
-import { ConfirmButton } from '@/components/confirm-button';
-import { FadeIn } from '@/components/fade-in';
-import { Icon, type IconName } from '@/components/icon';
-import { PressableScale } from '@/components/pressable-scale';
-import { ThemedText } from '@/components/themed-text';
-import { useCallsStore } from '@/features/calls/store';
-import { canUseBiometrics, useLockStore } from '@/features/lock/store';
-import { useOnboardingStore } from '@/features/onboarding/store';
-import { freeSessionsLeft, FREE_SESSIONS_PER_MONTH, usePlansStore } from '@/features/plans/store';
-import { usePreferencesStore } from '@/features/preferences/store';
-import { cancelAllReminders, deleteEverything } from '@/features/privacy/delete-everything';
-import { reflectionEngine } from '@/features/reflect/engine';
-import { sampleReflections } from '@/features/reflections/samples';
-import { useReflectionsStore } from '@/features/reflections/store';
-import { useTheme } from '@/hooks/use-theme';
-import { radius, spacing } from '@/theme/tokens';
+import { reflectionEngine } from '@/composition/backend';
+import { canUseBiometrics } from '@/composition/device';
+import {
+  useCallsStore,
+  useLockStore,
+  useOnboardingStore,
+  usePlansStore,
+  usePreferencesStore,
+  useReflectionsStore,
+} from '@/composition/stores';
+import { deleteEverything, savedCards } from '@/composition/use-cases';
+import { sampleReflections } from '@/domain/cards/samples';
+import { FREE_SESSIONS_PER_MONTH, freeSessionsLeft } from '@/domain/plans/plans';
+import { AppScreen } from '@/presentation/components/app-screen';
+import { BackButton } from '@/presentation/components/back-button';
+import { Button } from '@/presentation/components/button';
+import { ConfirmButton } from '@/presentation/components/confirm-button';
+import { FadeIn } from '@/presentation/components/fade-in';
+import { Icon, type IconName } from '@/presentation/components/icon';
+import { PressableScale } from '@/presentation/components/pressable-scale';
+import { ThemedText } from '@/presentation/components/themed-text';
+import { useTheme } from '@/presentation/hooks/use-theme';
+import { radius, spacing } from '@/presentation/theme/tokens';
 
 function Row({
   icon,
@@ -182,12 +186,7 @@ export default function SettingsScreen() {
           onChange={(on) => {
             setReminders(on);
             if (!on) {
-              cancelAllReminders();
-              for (const reflection of useReflectionsStore.getState().reflections) {
-                if (reflection.reminder) {
-                  useReflectionsStore.getState().setReminder(reflection.id, null);
-                }
-              }
+              savedCards.cancelAllReminders();
             }
           }}
         />
@@ -224,8 +223,7 @@ export default function SettingsScreen() {
           label="Delete all saved chats"
           confirmLabel="Tap again to delete every saved chat"
           onConfirm={() => {
-            cancelAllReminders();
-            useReflectionsStore.getState().clear();
+            savedCards.removeAll();
             setCleared(true);
           }}
         />

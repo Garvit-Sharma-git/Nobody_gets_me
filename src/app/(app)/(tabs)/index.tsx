@@ -1,22 +1,22 @@
 import { StyleSheet, View } from 'react-native';
 
-import { AppScreen } from '@/components/app-screen';
-import { Button } from '@/components/button';
-import { FadeIn } from '@/components/fade-in';
-import { Icon } from '@/components/icon';
-import { PressableScale } from '@/components/pressable-scale';
-import { ThemedText } from '@/components/themed-text';
-import { SettingsButton } from '@/components/settings-button';
-import { CallButton } from '@/features/calls/components/call-button';
-import { UntangleMark } from '@/components/untangle-mark';
-import { useOnboardingStore } from '@/features/onboarding/store';
-import { freeSessionsLeft, FREE_SESSIONS_PER_MONTH, usePlansStore } from '@/features/plans/store';
-import { startersFor } from '@/features/reflect/flow';
-import { STARTERS } from '@/features/reflect/taxonomy';
-import { useStartSession } from '@/features/reflect/use-start-session';
-import { RevisitBanner } from '@/features/revisit/components/revisit-banner';
-import { useTheme } from '@/hooks/use-theme';
-import { radius, spacing } from '@/theme/tokens';
+import { useOnboardingStore, usePlansStore } from '@/composition/stores';
+import { startersFor } from '@/domain/clarity/starters';
+import { STARTERS } from '@/domain/clarity/taxonomy';
+import { FREE_SESSIONS_PER_MONTH, freeSessionsLeft } from '@/domain/plans/plans';
+import { AppScreen } from '@/presentation/components/app-screen';
+import { Button } from '@/presentation/components/button';
+import { FadeIn } from '@/presentation/components/fade-in';
+import { Icon } from '@/presentation/components/icon';
+import { PressableScale } from '@/presentation/components/pressable-scale';
+import { SettingsButton } from '@/presentation/components/settings-button';
+import { ThemedText } from '@/presentation/components/themed-text';
+import { UntangleMark } from '@/presentation/components/untangle-mark';
+import { CallButton } from '@/presentation/features/calls/components/call-button';
+import { useStartSession } from '@/presentation/features/reflect/use-start-session';
+import { RevisitBanner } from '@/presentation/features/revisit/components/revisit-banner';
+import { useTheme } from '@/presentation/hooks/use-theme';
+import { radius, spacing } from '@/presentation/theme/tokens';
 
 /**
  * Home: one clear way to start, and a few gentle prompts. Nothing here measures time in the app

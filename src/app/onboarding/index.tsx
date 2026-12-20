@@ -1,22 +1,22 @@
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
-import { Button } from '@/components/button';
-import { FadeIn } from '@/components/fade-in';
-import { ThemedText } from '@/components/themed-text';
 import PreferencesScreen from '@/app/onboarding/preferences';
 import PromiseScreen from '@/app/onboarding/promise';
-import { OnboardingScreen } from '@/features/onboarding/components/onboarding-screen';
-import { UntangleScene } from '@/features/onboarding/components/untangle-scene';
-import { UNTANGLED } from '@/features/onboarding/content';
-import { useGoToStep } from '@/features/onboarding/navigation';
-import { resumeStep } from '@/features/onboarding/steps';
-import { useOnboardingStore } from '@/features/onboarding/store';
-import { PRIVACY_NOTICE_VERSION } from '@/features/privacy/notice';
-import { useSequence } from '@/hooks/use-sequence';
-import { announce } from '@/lib/announce';
-import { DOUBLE_TAP_MS } from '@/lib/double-tap';
-import { spacing } from '@/theme/tokens';
+import { useOnboardingStore } from '@/composition/stores';
+import { resumeStep } from '@/domain/onboarding/steps';
+import { PRIVACY_NOTICE_VERSION } from '@/domain/privacy/notice';
+import { Button } from '@/presentation/components/button';
+import { FadeIn } from '@/presentation/components/fade-in';
+import { ThemedText } from '@/presentation/components/themed-text';
+import { OnboardingScreen } from '@/presentation/features/onboarding/components/onboarding-screen';
+import { UntangleScene } from '@/presentation/features/onboarding/components/untangle-scene';
+import { UNTANGLED } from '@/presentation/features/onboarding/content';
+import { useGoToStep } from '@/presentation/features/onboarding/navigation';
+import { useSequence } from '@/presentation/hooks/use-sequence';
+import { announce } from '@/presentation/lib/announce';
+import { DOUBLE_TAP_MS } from '@/presentation/lib/double-tap';
+import { spacing } from '@/presentation/theme/tokens';
 
 const PAYOFF = 'Clarity before you react.';
 

@@ -13,8 +13,8 @@ screens, with no sign-up before the first session. Only the promise step is requ
 | Your card | A headline that fits what they do, "Say what happened. Get a card like this.", and an example Clarity Card that fits what they picked. "Start my first session" opens the chat; "Look around first" opens Home. | Onboarding complete |
 
 The scene's worries, the game, the habits with their closing headlines, and the example cards are
-in `src/features/onboarding/content.ts`. Most other words are in each screen and in
-`src/features/onboarding/components`; the interest labels are in `src/features/reflect/taxonomy.ts`.
+in `src/presentation/features/onboarding/content.ts`. Most other words are in each screen and in
+`src/presentation/features/onboarding/components`; the interest labels are in `src/domain/clarity/taxonomy.ts`.
 
 ## Choices worth keeping
 

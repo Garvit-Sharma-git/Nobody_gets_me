@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { getAppStatus, resumeStep } from '@/features/onboarding/steps';
-import { initialOnboardingData, useOnboardingStore } from '@/features/onboarding/store';
-import type { OnboardingData } from '@/features/onboarding/types';
+import { useOnboardingStore } from '@/composition/stores';
+import { getAppStatus, initialOnboardingData, resumeStep } from '@/domain/onboarding/steps';
+import type { OnboardingData } from '@/domain/onboarding/types';
 
 const at = '2026-12-13T10:00:00.000Z';
 const promised: OnboardingData = {

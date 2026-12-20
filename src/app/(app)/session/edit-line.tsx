@@ -2,14 +2,14 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppScreen } from '@/components/app-screen';
-import { Button } from '@/components/button';
-import { IconButton } from '@/components/icon-button';
-import { TextArea } from '@/components/text-area';
-import { ThemedText } from '@/components/themed-text';
-import { useSessionStore } from '@/features/reflect/session-store';
-import type { LineSide } from '@/features/reflect/types';
-import { spacing } from '@/theme/tokens';
+import { useSessionStore } from '@/composition/stores';
+import type { LineSide } from '@/domain/clarity/types';
+import { AppScreen } from '@/presentation/components/app-screen';
+import { Button } from '@/presentation/components/button';
+import { IconButton } from '@/presentation/components/icon-button';
+import { TextArea } from '@/presentation/components/text-area';
+import { ThemedText } from '@/presentation/components/themed-text';
+import { spacing } from '@/presentation/theme/tokens';
 
 const TITLES: Record<LineSide, string> = {
   known: 'Something you know',

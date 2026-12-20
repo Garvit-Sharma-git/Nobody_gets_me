@@ -1,6 +1,6 @@
 import type AsyncStorage from '@react-native-async-storage/async-storage';
 
-type EncryptedStorageModule = typeof import('@/lib/encrypted-storage');
+type EncryptedStorageModule = typeof import('@/infrastructure/storage/encrypted-storage');
 
 const mockSecureStore = new Map<string, string>();
 
@@ -68,7 +68,7 @@ function launchApp() {
   let storage!: EncryptedStorageModule;
   let asyncStorage!: typeof AsyncStorage;
   jest.isolateModules(() => {
-    storage = require('@/lib/encrypted-storage');
+    storage = require('@/infrastructure/storage/encrypted-storage');
     // The jest mock is a CommonJS module, so it has no `default` export when required directly.
     asyncStorage = require('@react-native-async-storage/async-storage');
   });

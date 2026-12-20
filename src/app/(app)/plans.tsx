@@ -2,25 +2,25 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppScreen } from '@/components/app-screen';
-import { Button } from '@/components/button';
-import { FadeIn } from '@/components/fade-in';
-import { Icon } from '@/components/icon';
-import { IconButton } from '@/components/icon-button';
-import { PressableScale } from '@/components/pressable-scale';
-import { ThemedText } from '@/components/themed-text';
+import { usePlansStore } from '@/composition/stores';
 import {
   FREE_INCLUDES,
-  freeSessionsLeft,
   FREE_SESSIONS_PER_MONTH,
+  freeSessionsLeft,
   nextReset,
+  type PlanId,
   PLANS,
   PLUS_INCLUDES,
-  usePlansStore,
-  type PlanId,
-} from '@/features/plans/store';
-import { useTheme } from '@/hooks/use-theme';
-import { radius, spacing } from '@/theme/tokens';
+} from '@/domain/plans/plans';
+import { AppScreen } from '@/presentation/components/app-screen';
+import { Button } from '@/presentation/components/button';
+import { FadeIn } from '@/presentation/components/fade-in';
+import { Icon } from '@/presentation/components/icon';
+import { IconButton } from '@/presentation/components/icon-button';
+import { PressableScale } from '@/presentation/components/pressable-scale';
+import { ThemedText } from '@/presentation/components/themed-text';
+import { useTheme } from '@/presentation/hooks/use-theme';
+import { radius, spacing } from '@/presentation/theme/tokens';
 
 function Includes({ items }: { items: string[] }) {
   return (

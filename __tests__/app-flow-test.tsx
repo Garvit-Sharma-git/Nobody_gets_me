@@ -5,9 +5,9 @@ import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-rout
 import { Share, StyleSheet } from 'react-native';
 
 import TabsLayout from '@/app/(app)/(tabs)/_layout';
+import ChatTab from '@/app/(app)/(tabs)/chat';
 import HistoryScreen from '@/app/(app)/(tabs)/history';
 import HomeScreen from '@/app/(app)/(tabs)/index';
-import ChatTab from '@/app/(app)/(tabs)/chat';
 import AppLayout from '@/app/(app)/_layout';
 import AppLockScreen from '@/app/(app)/app-lock';
 import ChooseVoiceScreen from '@/app/(app)/call/index';
@@ -18,9 +18,9 @@ import FeedbackScreen from '@/app/(app)/feedback';
 import PlansScreen from '@/app/(app)/plans';
 import RevisitScreen from '@/app/(app)/revisit/[id]';
 import SayItScreen from '@/app/(app)/say-it';
-import SettingsScreen from '@/app/(app)/settings';
 import EditCardScreen from '@/app/(app)/session/edit-card';
 import EditLineScreen from '@/app/(app)/session/edit-line';
+import SettingsScreen from '@/app/(app)/settings';
 import RootLayout from '@/app/_layout';
 import HelpScreen from '@/app/help';
 import NotForYouScreen from '@/app/not-for-you';
@@ -32,31 +32,34 @@ import PromiseScreen from '@/app/onboarding/promise';
 import ReadyScreen from '@/app/onboarding/ready';
 import TryScreen from '@/app/onboarding/try';
 import PrivacyNoticeScreen from '@/app/privacy-notice';
-import { LONGEST_WAIT_MS } from '@/components/launch-cover';
-import { useCallsStore } from '@/features/calls/store';
-import type { Call } from '@/features/calls/types';
-import { CALL_TIMING } from '@/features/calls/use-call';
-import { VOICE_SAMPLE } from '@/features/calls/voices';
-import { useFeedbackStore } from '@/features/feedback/store';
-import { useLockStore } from '@/features/lock/store';
-import { initialOnboardingData, useOnboardingStore } from '@/features/onboarding/store';
-import { usePlansStore } from '@/features/plans/store';
-import { usePreferencesStore } from '@/features/preferences/store';
-import { PRIVACY_NOTICE_VERSION } from '@/features/privacy/notice';
-import { DICTATION_TIMING } from '@/features/reflect/use-dictation';
-import { reflectionEngine } from '@/features/reflect/engine';
-import { ASK_WHAT_HAPPENED, ASK_WHO } from '@/features/reflect/engine/demo-engine';
+import { CALL_TIMING } from '@/application/calls/call-controller';
+import { DICTATION_TIMING } from '@/application/dictation/dictation';
 import {
   ACKNOWLEDGEMENTS,
   CHECK_QUIET,
   CONCERN,
   OPENER,
   SUPPORT,
-} from '@/features/reflect/guide-lines';
-import { useSessionStore } from '@/features/reflect/session-store';
-import { useReflectionsStore } from '@/features/reflections/store';
-import type { Reflection } from '@/features/reflections/types';
-import { DOUBLE_TAP_MS } from '@/lib/double-tap';
+} from '@/application/guide/guide-lines';
+import { reflectionEngine } from '@/composition/backend';
+import {
+  useCallsStore,
+  useFeedbackStore,
+  useLockStore,
+  useOnboardingStore,
+  usePlansStore,
+  usePreferencesStore,
+  useReflectionsStore,
+  useSessionStore,
+} from '@/composition/stores';
+import type { Call } from '@/domain/calls/types';
+import { VOICE_SAMPLE } from '@/domain/calls/voices';
+import type { Reflection } from '@/domain/cards/types';
+import { initialOnboardingData } from '@/domain/onboarding/steps';
+import { PRIVACY_NOTICE_VERSION } from '@/domain/privacy/notice';
+import { ASK_WHAT_HAPPENED, ASK_WHO } from '@/infrastructure/ai/demo-engine';
+import { LONGEST_WAIT_MS } from '@/presentation/components/launch-cover';
+import { DOUBLE_TAP_MS } from '@/presentation/lib/double-tap';
 
 const routes = {
   _layout: RootLayout,
