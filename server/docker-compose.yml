@@ -1,0 +1,17 @@
+# Postgres and Redis for local development, if you use Docker. Without it, ./dev.sh runs the
+# Homebrew versions on the same ports.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ngm
+      POSTGRES_PASSWORD: ngm
+      POSTGRES_DB: ngm
+    ports: ['127.0.0.1:5433:5432']
+    volumes: ['postgres:/var/lib/postgresql/data']
+  redis:
+    image: redis:8
+    command: ['redis-server', '--save', '', '--appendonly', 'no']
+    ports: ['127.0.0.1:6380:6379']
+volumes:
+  postgres:
