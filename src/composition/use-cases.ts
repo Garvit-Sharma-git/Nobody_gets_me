@@ -17,7 +17,7 @@ import {
   useReflectionsStore,
   useSessionStore,
 } from '@/composition/stores';
-import type { VoiceStyle } from '@/domain/calls/types';
+import type { CallVoice } from '@/domain/calls/types';
 import { reminderScheduler } from '@/infrastructure/device/reminders';
 
 const guideDeps = {
@@ -35,7 +35,7 @@ const callGuide = createGuide({ ...guideDeps, session: callSessionStore });
 
 export const openCallInChat = createOpenCallInChat({ chat: useSessionStore, guide: chatGuide });
 
-export const newCall = (voice: VoiceStyle) =>
+export const newCall = (voice: CallVoice) =>
   createCall(
     {
       guide: callGuide,

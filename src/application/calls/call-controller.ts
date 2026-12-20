@@ -2,7 +2,7 @@ import type { Guide } from '@/application/guide/guide';
 import { CHECK_QUIET, NEXT_STEP_UNCLEAR, STILL_HERE } from '@/application/guide/guide-lines';
 import type { Hearing, SpeechListener, SpeechVoice } from '@/application/ports/speech';
 import type { CallsState, Port, SessionState } from '@/application/ports/state';
-import type { CallSession, VoiceStyle } from '@/domain/calls/types';
+import type { CallSession, CallVoice } from '@/domain/calls/types';
 import type { ChatMessage, Stage } from '@/domain/clarity/types';
 import { detectSafetyConcern } from '@/domain/safety/detect';
 import { snapshotOf } from '@/domain/session/session';
@@ -77,7 +77,7 @@ export type CallView = {
  * next step feels right. A pause ends the person's turn, as on a phone call. Every line goes into
  * the call's transcript as it happens, and crisis words bring up help instead of anything else.
  */
-export function createCall(deps: CallDeps, voice: VoiceStyle) {
+export function createCall(deps: CallDeps, voice: CallVoice) {
   const { guide, listener, voiceOut } = deps;
   const calls = deps.calls.getState;
   const conversation = deps.conversation.getState;
@@ -404,7 +404,8 @@ export function createCall(deps: CallDeps, voice: VoiceStyle) {
       id: callId,
       startedAt: new Date().toISOString(),
       endedAt: null,
-      voice,
+      voice: voice.style,
+      gender: voice.gender,
       input: 'voice',
       lines: [],
       concern: null,

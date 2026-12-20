@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { useCallsStore, usePlansStore, useReflectionsStore } from '@/composition/stores';
 import { openCallInChat } from '@/composition/use-cases';
 import { callSeconds, callSummary, formatDuration } from '@/domain/calls/summary';
-import { VOICE_STYLES } from '@/domain/calls/voices';
+import { voiceLabel } from '@/domain/calls/voices';
 import { freeSessionsLeft } from '@/domain/plans/plans';
 import { AppScreen } from '@/presentation/components/app-screen';
 import { BackButton } from '@/presentation/components/back-button';
@@ -68,7 +68,7 @@ export default function CallScreen() {
 
   const details = [
     formatDuration(callSeconds(call)),
-    `${VOICE_STYLES[call.voice].label} voice`,
+    voiceLabel(call.voice, call.gender),
     call.input === 'voice' ? 'Spoken' : 'Typed',
   ].join(' · ');
 

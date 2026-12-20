@@ -4,6 +4,7 @@ import { freeSessionsLeft, nextReset } from '@/domain/plans/plans';
 import { REVISIT_TEXT, revisitTime } from '@/domain/reminders/revisit';
 import { HELP, helplineLabel, regionFrom, spokenNumber } from '@/domain/safety/helplines';
 import { scheduleRevisit } from '@/infrastructure/device/reminders';
+import { genderOf, voiceMap } from '@/infrastructure/device/speech-voice';
 import { checkPin, readLock, savePin } from '@/infrastructure/storage/pin-vault';
 
 describe('revisit reminders', () => {
@@ -85,6 +86,34 @@ describe('free sessions', () => {
     usePlansStore.getState().recordSession(new Date(2026, 10, 30));
     expect(freeSessionsLeft(usePlansStore.getState(), new Date(2026, 11, 1))).toBe(3);
     expect(nextReset(new Date(2026, 11, 14))).toEqual(new Date(2027, 0, 1));
+  });
+});
+
+describe('female and male call voices', () => {
+  const voice = (identifier: string, name = identifier, language = 'en-US') =>
+    ({ identifier, name, language, quality: 'Default' }) as Parameters<typeof genderOf>[0];
+
+  test('reads whether a voice is female or male from its name', () => {
+    expect(genderOf(voice('com.apple.voice.compact.en-US.Samantha', 'Samantha'))).toBe('female');
+    expect(genderOf(voice('com.apple.voice.compact.en-GB.Daniel', 'Daniel'))).toBe('male');
+    expect(genderOf(voice('Google UK English Female'))).toBe('female');
+    expect(genderOf(voice('Google UK English Male'))).toBe('male');
+    expect(genderOf(voice('en-us-x-iom-local'))).toBe('male');
+    expect(genderOf(voice('en-us-x-tpf-network'))).toBe('female');
+    expect(genderOf(voice('en-US-language'))).toBeNull();
+  });
+
+  test('a phone without a male voice moves a neutral one lower, and skips novelty voices', () => {
+    const map = voiceMap(
+      [
+        voice('com.apple.speech.synthesis.voice.Bubbles', 'Bubbles'),
+        voice('samantha', 'Samantha'),
+        voice('neutral', 'en-US-language'),
+      ],
+      'en-us',
+    );
+    expect(map.female.warm).toEqual({ identifier: 'samantha', matched: true });
+    expect(map.male.calm).toEqual({ identifier: 'neutral', matched: false });
   });
 });
 

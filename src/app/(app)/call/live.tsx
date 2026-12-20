@@ -6,8 +6,7 @@ import type { CallPhase } from '@/application/calls/call-controller';
 import { useCallsStore } from '@/composition/stores';
 import { openCallInChat } from '@/composition/use-cases';
 import { callSeconds, formatDuration } from '@/domain/calls/summary';
-import type { VoiceStyle } from '@/domain/calls/types';
-import { VOICE_ORDER, VOICE_STYLES } from '@/domain/calls/voices';
+import { DEFAULT_VOICE, parseVoice, voiceLabel } from '@/domain/calls/voices';
 import { AppScreen } from '@/presentation/components/app-screen';
 import { Button } from '@/presentation/components/button';
 import { FadeIn } from '@/presentation/components/fade-in';
@@ -49,8 +48,8 @@ const ORB: Record<CallPhase, OrbMode> = {
 export default function LiveCallScreen() {
   const router = useRouter();
   const { colors } = useTheme();
-  const params = useLocalSearchParams<{ voice?: string }>();
-  const voice: VoiceStyle = VOICE_ORDER.find((style) => style === params.voice) ?? 'warm';
+  const params = useLocalSearchParams<{ gender?: string; style?: string }>();
+  const voice = parseVoice(params.gender, params.style) ?? DEFAULT_VOICE;
   const call = useCall(voice);
   const saved = useCallsStore((state) => state.calls.find((item) => item.id === call.callId));
   const over = Boolean(saved?.endedAt);
@@ -145,7 +144,7 @@ export default function LiveCallScreen() {
             {formatDuration(seconds)}
           </ThemedText>
           <ThemedText variant="caption" color="textMuted">
-            {VOICE_STYLES[voice].label} voice
+            {voiceLabel(voice.style, voice.gender)}
           </ThemedText>
         </View>
       }

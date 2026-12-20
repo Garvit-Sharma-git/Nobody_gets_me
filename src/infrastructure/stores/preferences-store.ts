@@ -17,7 +17,7 @@ export const usePreferencesStore = create<PreferencesState>()(
     }),
     {
       name: 'ngm.preferences',
-      version: 4,
+      version: 5,
       storage: createJSONStorage(() => AsyncStorage),
       partialize: ({ revisitReminders, callVoice, sounds }) => ({
         revisitReminders,
@@ -29,7 +29,8 @@ export const usePreferencesStore = create<PreferencesState>()(
         return {
           revisitReminders:
             version < 2 ? (state.checkIns ?? true) : (state.revisitReminders ?? true),
-          callVoice: state.callVoice ?? DEFAULT_PREFERENCES.callVoice,
+          // Before version 5 the voice had no gender, so the person picks again, once.
+          callVoice: version < 5 ? null : (state.callVoice ?? null),
           sounds: state.sounds ?? DEFAULT_PREFERENCES.sounds,
         };
       },

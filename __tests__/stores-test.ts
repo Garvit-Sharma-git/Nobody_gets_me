@@ -6,6 +6,7 @@ import type { Reflection } from '@/domain/cards/types';
 import { startersFor } from '@/domain/clarity/starters';
 import { STARTERS } from '@/domain/clarity/taxonomy';
 import { answersOf } from '@/domain/session/session';
+import { pickQuote, QUOTES } from '@/domain/wellbeing/quotes';
 import { buildDemoClarity } from '@/infrastructure/ai/demo-engine';
 import { migrateV1, migrateV2 } from '@/infrastructure/stores/reflection-migrations';
 
@@ -236,6 +237,21 @@ describe('saved cards', () => {
         'My next step\nAsk: Ask Maya',
       ].join('\n\n'),
     );
+  });
+});
+
+describe('the quote on Home', () => {
+  test('any random number gives one of the quotes', () => {
+    expect(pickQuote(() => 0)).toBe(QUOTES[0]);
+    expect(pickQuote(() => 0.9999)).toBe(QUOTES.at(-1));
+    expect(pickQuote(() => 1)).toBe(QUOTES.at(-1));
+  });
+
+  test('every quote is short, and none labels anyone', () => {
+    for (const quote of QUOTES) {
+      expect(quote.length).toBeLessThanOrEqual(70);
+      expect(quote).not.toMatch(/toxic|narcissist|avoidant|overreact|crazy/i);
+    }
   });
 });
 

@@ -16,9 +16,10 @@ Settings ("Need help now?") and appear by themselves whenever crisis or abuse wo
 ## Home
 
 "Clarity before you react." One card, "What's on your mind?", with **Start a clarity session**
-and a plain count of free sessions left, then three starter prompts ("A conversation you keep
-replaying?"), ordered by what the person said they'd like help with. Both open the Chat tab. A
-revisit the person asked for waits at the top when it's due.
+and a plain count of free sessions left, then a gentle thought for today, a different one each
+time the app opens (`src/domain/wellbeing/quotes.ts`; written for the app, in its tone). The
+starter prompts live in the Chat tab, and saved cards in History. A revisit the person asked for
+waits at the top when it's due.
 
 ## A Clarity Session: a guided chat
 
@@ -39,7 +40,7 @@ a tap, and it ends at the Clarity Card. The steps live in one controller,
 | Clarity Card | Shows the card. | Save it, make a small edit, flag it, or finish without saving. |
 | Close | "You don't need to solve the whole situation right now." | A revisit reminder, "Help me say it" for Ask, Express and Boundary, and Done. |
 
-Beside the message box, the photo button (left) reads the words in a screenshot and the mic
+Outside the message box, the photo button (left) reads the words in a screenshot and the mic
 (right) turns speech into text, as the person speaks. Either way the words land in the box for
 the person to check and change; nothing sends by itself. Both use the phone's own recognition,
 on the phone where it can (`src/infrastructure/device/photo-reader.ts` with Apple's Vision or Google's
@@ -55,9 +56,13 @@ no analysis. Abuse or control is named plainly with the right lines first.
 
 ## Calls
 
-The call button (top right on the tabs) opens **Choose a voice**: Calm, Warm or Clear, each
-described by how it sounds and backed by one of the phone's own voices, with a sample to hear.
-The last choice is ready next time. Then the call:
+The first time, the call button (top right on the tabs) opens **Choose a voice** as a sheet from
+the bottom: Female and Male tabs, each with Calm, Warm and Clear, described by how they sound and
+backed by one of the phone's own voices, with a sample to hear. Phones don't say whether a voice
+is female or male, so `src/infrastructure/device/speech-voice.ts` reads it from the voice's name,
+and moves a neutral voice's pitch where the phone has none of that kind. The choice is saved, so
+later calls start straight away; Settings → Call voice opens the same sheet to change it. Then
+the call:
 
 - The guide talks the whole session through out loud, the same steps as the chat: what's on
   your mind, follow-ups, feelings and needs, what you know and might be assuming (read back as

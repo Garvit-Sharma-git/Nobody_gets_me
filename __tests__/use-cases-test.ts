@@ -188,13 +188,13 @@ describe('a call', () => {
   test('takes a pause as the end of a turn, and keeps the words when it’s left part-way', async () => {
     const { listener, speak } = fakeListener();
     const voiceOut: SpeechVoice = {
-      speakAs: async (_style, _text, onDone) => onDone?.(),
+      speakAs: async (_voice, _text, onDone) => onDone?.(),
       stopSpeaking: jest.fn(),
     };
     const { guide, session } = guideWith(fakeEngine());
     const call = createCall(
       { guide, conversation: session, calls: useCallsStore, listener, voiceOut },
-      'warm',
+      { gender: 'male', style: 'warm' },
     );
     const changed = jest.fn();
     call.watch(changed);

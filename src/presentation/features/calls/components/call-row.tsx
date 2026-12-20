@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { callSeconds, callSummary, formatDuration } from '@/domain/calls/summary';
 import type { Call } from '@/domain/calls/types';
-import { VOICE_STYLES } from '@/domain/calls/voices';
+import { voiceLabel } from '@/domain/calls/voices';
 import { Icon } from '@/presentation/components/icon';
 import { PressableScale } from '@/presentation/components/pressable-scale';
 import { ThemedText } from '@/presentation/components/themed-text';
@@ -19,7 +19,7 @@ export function CallRow({ call, onPress }: { call: Call; onPress: () => void }) 
   const summary = callSummary(call);
   const when = `${friendlyDate(call.startedAt)}, ${clock(call.startedAt)}`;
   const length = formatDuration(callSeconds(call));
-  const voice = `${VOICE_STYLES[call.voice].label} voice`;
+  const voice = voiceLabel(call.voice, call.gender);
 
   return (
     <PressableScale

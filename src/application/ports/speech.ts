@@ -1,4 +1,4 @@
-import type { VoiceStyle } from '@/domain/calls/types';
+import type { CallVoice } from '@/domain/calls/types';
 
 export type Hearing = {
   /** Stops listening and keeps what was said. */
@@ -32,6 +32,6 @@ export interface SpeechListener {
 /** Says the guide's lines aloud, in one of the phone's own voices. */
 export interface SpeechVoice {
   /** `onDone` also runs if the phone can't speak, so a call never gets stuck. */
-  speakAs(style: VoiceStyle, text: string, onDone?: () => void, volume?: number): Promise<void>;
+  speakAs(voice: CallVoice, text: string, onDone?: () => void, volume?: number): Promise<void>;
   stopSpeaking(): void;
 }

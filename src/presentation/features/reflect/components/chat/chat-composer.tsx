@@ -21,9 +21,14 @@ import { haptic } from '@/presentation/lib/haptics';
 import { minTouchTarget, radius, spacing, typography } from '@/presentation/theme/tokens';
 
 const MAX_LENGTH = 2000;
-const TOOL_SIZE = 36;
+const TOOL_SIZE = 34;
 // The photo and mic buttons look small, but a finger gets the full minimum touch target.
 const TOOL_HIT_SLOP = (minTouchTarget - TOOL_SIZE) / 2;
+const SEND_SIZE = 40;
+const BAR_PADDING = spacing.xs + 2;
+const BAR_BORDER = 1.5;
+// The photo and mic sit beside the box, level with its first line as it grows.
+const TOOL_OFFSET = (SEND_SIZE + BAR_PADDING * 2 + BAR_BORDER * 2 - TOOL_SIZE) / 2;
 
 const PHOTO_NOTES = {
   unavailable:
@@ -97,11 +102,11 @@ function ToolButton({
       style={[
         styles.round,
         styles.tool,
-        active && { backgroundColor: colors.primary },
+        { backgroundColor: active ? colors.primary : colors.primarySoft },
         disabled && styles.dimmed,
       ]}>
       {active ? <ListeningPulse /> : null}
-      <Icon name={icon} size={22} color={active ? 'onPrimary' : 'textMuted'} />
+      <Icon name={icon} size={18} color={active ? 'onPrimary' : 'primary'} />
     </PressableScale>
   );
 }
@@ -202,14 +207,7 @@ export function ChatComposer({
           </ThemedText>
         </View>
       ) : null}
-      <View
-        style={[
-          styles.bar,
-          {
-            backgroundColor: colors.surface,
-            borderColor: dictation.listening ? colors.primary : colors.border,
-          },
-        ]}>
+      <View style={styles.row}>
         <ToolButton
           testID="chat-photo"
           icon="image-outline"
@@ -218,26 +216,50 @@ export function ChatComposer({
           disabled={busy}
           onPress={() => void addPhoto()}
         />
-        <TextInput
-          testID="chat-input"
-          accessibilityLabel={placeholder}
-          value={value}
-          onChangeText={type}
-          placeholder={placeholder}
-          placeholderTextColor={colors.textMuted}
-          selectionColor={colors.primary}
-          multiline
-          // Phones start a box like this at one line and grow it; the web starts it at two.
-          rows={Platform.OS === 'web' ? 1 : undefined}
-          maxLength={MAX_LENGTH}
-          editable={!busy}
+        <View
           style={[
-            styles.input,
-            typography.callout,
-            { color: colors.text },
-            Platform.OS === 'web' && styles.noOutline,
-          ]}
-        />
+            styles.bar,
+            {
+              backgroundColor: colors.surface,
+              borderColor: dictation.listening ? colors.primary : colors.border,
+            },
+          ]}>
+          <TextInput
+            testID="chat-input"
+            accessibilityLabel={placeholder}
+            value={value}
+            onChangeText={type}
+            placeholder={placeholder}
+            placeholderTextColor={colors.textMuted}
+            selectionColor={colors.primary}
+            multiline
+            // Phones start a box like this at one line and grow it; the web starts it at two.
+            rows={Platform.OS === 'web' ? 1 : undefined}
+            maxLength={MAX_LENGTH}
+            editable={!busy}
+            style={[
+              styles.input,
+              typography.callout,
+              { color: colors.text },
+              Platform.OS === 'web' && styles.noOutline,
+            ]}
+          />
+          <PressableScale
+            testID="chat-send"
+            accessibilityRole="button"
+            accessibilityLabel="Send"
+            accessibilityState={{ disabled: !canSend }}
+            disabled={!canSend}
+            pressedScale={0.9}
+            onPress={send}
+            style={[
+              styles.round,
+              styles.send,
+              { backgroundColor: canSend ? colors.primary : colors.surfaceMuted },
+            ]}>
+            <Icon name="arrow-up" size={20} color={canSend ? 'onPrimary' : 'textMuted'} />
+          </PressableScale>
+        </View>
         <ToolButton
           testID="chat-mic"
           icon={dictation.listening ? 'stop' : 'mic-outline'}
@@ -247,21 +269,6 @@ export function ChatComposer({
           disabled={busy}
           onPress={dictation.toggle}
         />
-        <PressableScale
-          testID="chat-send"
-          accessibilityRole="button"
-          accessibilityLabel="Send"
-          accessibilityState={{ disabled: !canSend }}
-          disabled={!canSend}
-          pressedScale={0.9}
-          onPress={send}
-          style={[
-            styles.round,
-            styles.send,
-            { backgroundColor: canSend ? colors.primary : colors.surfaceMuted },
-          ]}>
-          <Icon name="arrow-up" size={20} color={canSend ? 'onPrimary' : 'textMuted'} />
-        </PressableScale>
       </View>
     </View>
   );
@@ -286,14 +293,21 @@ const styles = StyleSheet.create({
     marginHorizontal: 4,
     width: 8,
   },
+  row: {
+    alignItems: 'flex-end',
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
   bar: {
     alignItems: 'flex-end',
     borderRadius: radius.lg,
-    borderWidth: 1.5,
+    borderWidth: BAR_BORDER,
+    flex: 1,
     flexDirection: 'row',
     gap: spacing.xs,
-    paddingHorizontal: spacing.xs + 2,
-    paddingVertical: spacing.xs + 2,
+    paddingLeft: BAR_PADDING + spacing.xs,
+    paddingRight: BAR_PADDING,
+    paddingVertical: BAR_PADDING,
   },
   input: {
     flex: 1,
@@ -312,7 +326,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     height: TOOL_SIZE,
     justifyContent: 'center',
-    marginBottom: 2,
+    marginBottom: TOOL_OFFSET,
     width: TOOL_SIZE,
   },
   dimmed: {
@@ -320,8 +334,8 @@ const styles = StyleSheet.create({
   },
   send: {
     alignItems: 'center',
-    height: 40,
+    height: SEND_SIZE,
     justifyContent: 'center',
-    width: 40,
+    width: SEND_SIZE,
   },
 });

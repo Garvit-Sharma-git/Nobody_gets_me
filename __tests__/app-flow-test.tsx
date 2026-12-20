@@ -12,6 +12,7 @@ import AppLayout from '@/app/(app)/_layout';
 import AppLockScreen from '@/app/(app)/app-lock';
 import ChooseVoiceScreen from '@/app/(app)/call/index';
 import LiveCallScreen from '@/app/(app)/call/live';
+import CallVoiceScreen from '@/app/(app)/call/voice';
 import CallScreen from '@/app/(app)/calls/[id]';
 import SavedCardScreen from '@/app/(app)/card/[id]';
 import FeedbackScreen from '@/app/(app)/feedback';
@@ -89,6 +90,7 @@ const routes = {
   '(app)/app-lock': AppLockScreen,
   '(app)/call/index': ChooseVoiceScreen,
   '(app)/call/live': LiveCallScreen,
+  '(app)/call/voice': CallVoiceScreen,
   '(app)/calls/[id]': CallScreen,
 };
 
@@ -458,12 +460,15 @@ describe('a clarity session in the chat', () => {
     expect(await screen.findByTestId('clarity-card')).toBeTruthy();
   });
 
-  test('Home has Settings top left, the call button top right, and no recent cards', async () => {
+  test('Home has Settings top left, the call button top right, a quote, and no cards', async () => {
     useReflectionsStore.setState({ reflections: [saved('r1', 'Left on read')] });
     await renderRouter(routes, { initialUrl: '/' });
 
     expect(await screen.findByText('Clarity before you react.')).toBeTruthy();
-    expect(screen.queryByText('Recent cards')).toBeNull();
+    expect(screen.getByTestId('home-quote')).toBeTruthy();
+    expect(screen.queryByText('YOUR LATEST CARD')).toBeNull();
+    expect(screen.queryByText('OR START WITH')).toBeNull();
+    expect(screen.queryByText('Left on read')).toBeNull();
     expect(screen.getByTestId('call-button')).toBeTruthy();
     expect(screen.getByTestId('tab-chat')).toBeTruthy();
     expect(screen.queryByTestId('tab-settings')).toBeNull();
@@ -801,7 +806,8 @@ describe('calls', () => {
 
     expect(await screen.findByText('Your Clarity Card is ready')).toBeTruthy();
     const [call] = useCallsStore.getState().calls;
-    expect(call).toMatchObject({ voice: 'calm', input: 'voice', concern: null });
+    expect(call).toMatchObject({ voice: 'calm', gender: 'female', input: 'voice', concern: null });
+    expect(usePreferencesStore.getState().callVoice).toEqual({ gender: 'female', style: 'calm' });
     expect(call.endedAt).not.toBeNull();
     expect(call.lines.filter((line) => line.speaker === 'you').map((line) => line.text)).toEqual([
       SEEN,
@@ -933,6 +939,59 @@ describe('calls', () => {
       expect.anything(),
     );
     recognizer().ExpoSpeechRecognitionModule.isRecognitionAvailable.mockReturnValue(true);
+  });
+
+  test('the voice is chosen once, on two tabs; later calls start straight away', async () => {
+    await renderRouter(routes, { initialUrl: '/' });
+    await fireEvent.press(await screen.findByTestId('call-button'));
+    expect(await screen.findByText('Choose a voice')).toBeTruthy();
+    expect(screen.getByTestId('voice-tab-female').props.accessibilityState).toMatchObject({
+      selected: true,
+    });
+
+    // The male tab keeps the style, in a male voice.
+    await fireEvent.press(screen.getByTestId('voice-tab-male'));
+    expect(screen.getByTestId('voice-warm').props.accessibilityState).toMatchObject({
+      checked: true,
+    });
+    await fireEvent.press(screen.getByTestId('hear-warm'));
+    await waitFor(() =>
+      expect(speech().speak).toHaveBeenCalledWith(
+        VOICE_SAMPLE,
+        expect.objectContaining({ voice: 'en-gb-1', rate: 0.96, pitch: 1 }),
+      ),
+    );
+    await fireEvent.press(screen.getByTestId('call-start'));
+    expect(await screen.findByText('LISTENING')).toBeTruthy();
+    expect(screen.getByText('Warm male voice')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('call-end'));
+    expect(await screen.findByText(/CALL ENDED/)).toBeTruthy();
+
+    // Next time, no sheet: the call starts in the same voice.
+    await renderRouter(routes, { initialUrl: '/' });
+    await fireEvent.press(await screen.findByTestId('call-button'));
+    expect(await screen.findByText('LISTENING')).toBeTruthy();
+    expect(screen.queryByText('Choose a voice')).toBeNull();
+    expect(useCallsStore.getState().calls[0]).toMatchObject({ voice: 'warm', gender: 'male' });
+  });
+
+  test('Settings changes the call voice', async () => {
+    usePreferencesStore.getState().setCallVoice({ gender: 'male', style: 'calm' });
+    await renderRouter(routes, { initialUrl: '/settings' });
+    const row = await screen.findByTestId('open-call-voice');
+    expect(within(row).getByText('Calm male voice')).toBeTruthy();
+    await fireEvent.press(row);
+
+    expect(await screen.findByText('Choose a voice')).toBeTruthy();
+    expect(screen.getByTestId('voice-tab-male').props.accessibilityState).toMatchObject({
+      selected: true,
+    });
+    await fireEvent.press(screen.getByTestId('voice-tab-female'));
+    await fireEvent.press(screen.getByTestId('voice-clear'));
+    await fireEvent.press(screen.getByTestId('voice-save'));
+
+    expect(await screen.findByText('Clear female voice')).toBeTruthy();
+    expect(usePreferencesStore.getState().callVoice).toEqual({ gender: 'female', style: 'clear' });
   });
 
   test('ending a call part-way keeps what was said, and the chat picks it up', async () => {

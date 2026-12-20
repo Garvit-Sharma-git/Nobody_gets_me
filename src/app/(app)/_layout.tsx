@@ -5,6 +5,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 
 import { onReminderOpened } from '@/composition/device';
 import { useOnboardingStore } from '@/composition/stores';
+import { VOICE_SHEET_OPTIONS } from '@/presentation/features/calls/components/voice-sheet';
 import { useStartSession } from '@/presentation/features/reflect/use-start-session';
 import { useTheme } from '@/presentation/hooks/use-theme';
 
@@ -48,6 +49,8 @@ export default function AppLayout() {
         contentStyle: { backgroundColor: colors.background },
         animation: reduceMotion ? 'fade' : Platform.OS === 'ios' ? 'default' : 'slide_from_right',
       }}>
+      <Stack.Screen name="call/index" options={VOICE_SHEET_OPTIONS} />
+      <Stack.Screen name="call/voice" options={VOICE_SHEET_OPTIONS} />
       <Stack.Screen name="call/live" options={{ gestureEnabled: false }} />
       <Stack.Screen name="session/edit-line" options={sheet} />
       <Stack.Screen name="session/edit-card" options={sheet} />

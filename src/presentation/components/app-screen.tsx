@@ -56,10 +56,11 @@ export function AppScreen({
   const tabBarHeight = useContext(BottomTabBarHeightContext) ?? 0;
   const keyboardVisible = useKeyboardVisible();
   // On a tab, the floating bar covers the bottom: content scrolls clear of it, and a footer, such
-  // as the chat's composer, sits just above it. The bar steps aside while the keyboard is up.
+  // as the chat's composer, sits just above it, tucked into the bar's own top margin so the two
+  // read as one. The bar steps aside while the keyboard is up.
   const clearTabBar = tab && !footer ? { paddingBottom: tabBarHeight + spacing.md } : null;
   const footerClearance =
-    tab && footer && !keyboardVisible ? { paddingBottom: tabBarHeight } : null;
+    tab && footer && !keyboardVisible ? { paddingBottom: tabBarHeight - spacing.sm } : null;
 
   const body = scroll ? (
     <View style={styles.flex}>
