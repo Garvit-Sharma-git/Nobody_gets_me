@@ -7,6 +7,8 @@ import { useFeedbackStore } from '@/composition/stores';
 import { FEEDBACK_REASONS } from '@/domain/clarity/taxonomy';
 import type { FeedbackReason } from '@/domain/clarity/types';
 import type { FeedbackPlace } from '@/domain/feedback/types';
+import { detectSafetyConcern } from '@/domain/safety/detect';
+import { CrisisCard } from '@/presentation/features/reflect/components/crisis-card';
 import { AppScreen } from '@/presentation/components/app-screen';
 import { Button } from '@/presentation/components/button';
 import { Chip } from '@/presentation/components/chip';
@@ -39,6 +41,7 @@ export default function FeedbackScreen() {
   const [reason, setReason] = useState<FeedbackReason | null>(null);
   const [note, setNote] = useState('');
   const [sent, setSent] = useState(false);
+  const concern = detectSafetyConcern(note);
   const close = <IconButton icon="close" label="Close" onPress={() => router.back()} />;
 
   if (sent) {
@@ -125,6 +128,7 @@ export default function FeedbackScreen() {
         <ThemedText variant="caption" color="textMuted">
           Please leave out names and private details.
         </ThemedText>
+        {concern ? <CrisisCard concern={concern} /> : null}
       </FadeIn>
     </AppScreen>
   );

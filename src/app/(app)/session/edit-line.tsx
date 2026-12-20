@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useSessionStore } from '@/composition/stores';
+import { chatGuide } from '@/composition/use-cases';
 import type { LineSide } from '@/domain/clarity/types';
 import { AppScreen } from '@/presentation/components/app-screen';
 import { Button } from '@/presentation/components/button';
@@ -55,6 +56,7 @@ export default function EditLineScreen() {
             } else {
               addLine(side, words);
             }
+            chatGuide.noticed(words);
             router.back();
           }}
         />
@@ -82,6 +84,7 @@ export default function EditLineScreen() {
             accessibilityHint={`Moves it to ${TITLES[other].toLowerCase()}`}
             onPress={() => {
               updateLine(line.id, { text: words || line.text, side: other });
+              chatGuide.noticed(words);
               router.back();
             }}
           />

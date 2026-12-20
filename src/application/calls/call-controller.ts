@@ -5,7 +5,7 @@ import type { CallsState, Port, SessionState } from '@/application/ports/state';
 import type { CallSession, CallVoice } from '@/domain/calls/types';
 import type { ChatMessage, Stage } from '@/domain/clarity/types';
 import { detectSafetyConcern } from '@/domain/safety/detect';
-import { snapshotOf } from '@/domain/session/session';
+import { type SessionSnapshot, snapshotOf } from '@/domain/session/session';
 
 export type CallPhase =
   /** Checking the microphone. */
@@ -28,6 +28,11 @@ export const CALL_TIMING = {
   quietMs: 9000,
   /** How long to wait for the recognizer's last words after stopping it. */
   graceMs: 1500,
+  /**
+   * The longest a line could take to say. Past it the call carries on, in case the phone never
+   * says the voice has finished, such as after Siri cuts in.
+   */
+  longestLineMs: (text: string) => 10_000 + text.length * 150,
 };
 
 /** How quiet the guide gets with the speaker off, where the sound can't move to the earpiece. */
@@ -110,6 +115,9 @@ export function createCall(deps: CallDeps, voice: CallVoice) {
   let prompted: Stage | null = null;
   let pause: ReturnType<typeof setTimeout> | null = null;
   let quiet: ReturnType<typeof setTimeout> | null = null;
+  let grace: ReturnType<typeof setTimeout> | null = null;
+  // What the AI is answering right now, and the conversation from just before it.
+  let answering: { words: string; before: SessionSnapshot } | null = null;
 
   const clearTimers = () => {
     if (pause) {
@@ -118,8 +126,12 @@ export function createCall(deps: CallDeps, voice: CallVoice) {
     if (quiet) {
       clearTimeout(quiet);
     }
+    if (grace) {
+      clearTimeout(grace);
+    }
     pause = null;
     quiet = null;
+    grace = null;
   };
 
   const stopHearing = () => {
@@ -135,16 +147,21 @@ export function createCall(deps: CallDeps, voice: CallVoice) {
     show({ phase: 'speaking', guideLine: text });
     calls().addLine(callId, { speaker: 'guide', text });
     const volume = routed || view.speaker ? 1 : QUIET_VOLUME;
-    void voiceOut.speakAs(
-      voice,
-      text,
-      () => {
-        if (!ended) {
-          then();
-        }
-      },
-      volume,
-    );
+    let said = false;
+    const done = () => {
+      clearTimeout(tooLong);
+      if (!said && !ended) {
+        said = true;
+        then();
+      }
+    };
+    const tooLong = setTimeout(() => {
+      if (!said && !ended) {
+        voiceOut.stopSpeaking();
+        done();
+      }
+    }, CALL_TIMING.longestLineMs(text));
+    void voiceOut.speakAs(voice, text, done, volume);
   };
 
   /** Says the guide's new messages in order, then carries on. */
@@ -179,8 +196,10 @@ export function createCall(deps: CallDeps, voice: CallVoice) {
     stopHearing();
     clearTimers();
     canHear = false;
-    show({ voiceInput: false });
+    show({ voiceInput: false, muted: false });
     calls().update(callId, { input: 'typed' });
+    // What was heard before the phone stopped listening still counts.
+    void respond(heardNow);
   };
 
   const armPause = () => {
@@ -262,7 +281,12 @@ export function createCall(deps: CallDeps, voice: CallVoice) {
       return;
     }
     hearing = current;
-    armQuiet();
+    if (heardNow) {
+      // Back from a mute with something already said: time to add to it, then it's answered.
+      pause = setTimeout(endTurn, CALL_TIMING.quietMs);
+    } else {
+      armQuiet();
+    }
   };
 
   const listenAgain = async () => {
@@ -295,7 +319,7 @@ export function createCall(deps: CallDeps, voice: CallVoice) {
     }
     current.stop();
     // Some phones never send their last words after stopping, so don't wait forever.
-    setTimeout(() => void respond(heardNow), CALL_TIMING.graceMs);
+    grace = setTimeout(() => void respond(heardNow), CALL_TIMING.graceMs);
   };
 
   const heardEnd = (text: string, quick: boolean) => {
@@ -335,7 +359,12 @@ export function createCall(deps: CallDeps, voice: CallVoice) {
     show({ heard: '' });
     calls().addLine(callId, { speaker: 'you', text: words });
     show({ phase: 'thinking' });
+    answering = { words, before: snapshotOf(conversation()) };
     const said = await guide.reply(words);
+    answering = null;
+    if (ended) {
+      return;
+    }
     if (conversation().stage === 'support') {
       calls().update(callId, { concern: 'crisis' });
     }
@@ -378,7 +407,9 @@ export function createCall(deps: CallDeps, voice: CallVoice) {
         calls().update(callId, { concern: 'crisis' });
       }
     }
-    const state = conversation();
+    // Ended while the AI was still answering: those words get their answer in the chat instead.
+    const waiting = answering;
+    const state = waiting?.before ?? conversation();
     const words: CallSession | null = state.text
       ? {
           text: state.text,
@@ -388,9 +419,14 @@ export function createCall(deps: CallDeps, voice: CallVoice) {
       : null;
     calls().update(callId, {
       session: words,
-      snapshot: snapshotOf(state),
-      pending: unsaid && detectSafetyConcern(unsaid) !== 'crisis' ? unsaid : null,
+      snapshot: waiting?.before ?? snapshotOf(conversation()),
+      pending:
+        waiting?.words ?? (unsaid && detectSafetyConcern(unsaid) !== 'crisis' ? unsaid : null),
     });
+    if (conversation().busy) {
+      // Nothing is waiting for that answer now, so it must not count as a session.
+      conversation().reset();
+    }
     calls().finish(callId);
     listener.releaseAudio();
     if (view.phase !== 'support') {
@@ -415,6 +451,10 @@ export function createCall(deps: CallDeps, voice: CallVoice) {
       reflectionId: null,
     });
     const ready = (await listener.canListen()) && (await listener.allowListening());
+    // Ended while the phone was asking for the microphone.
+    if (ended) {
+      return;
+    }
     canHear = ready;
     show({ voiceInput: ready });
     if (!ready) {

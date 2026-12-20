@@ -54,6 +54,14 @@ const OK: AuthResult = { ok: true };
 const cell = createSessionCell();
 let loading: Promise<void> | null = null;
 
+/**
+ * While a new password is being saved. The code alone already signs the person in, and showing
+ * that early would take the screen away before they know whether the password was kept.
+ */
+let resetting = false;
+/** The email and code already accepted. A code works once, so a retry mustn't send it again. */
+let acceptedCode: string | null = null;
+
 /** Where Google sends the person back to: the app's own link, or this site on the web. */
 const redirectUrl = () => Linking.createURL('auth/callback');
 
@@ -76,7 +84,14 @@ function exchange(url: string): Promise<AuthResult> {
     pending = requireSupabase()
       .auth.exchangeCodeForSession(code)
       .then(({ error }) => (error ? failed(error) : OK))
-      .catch(failed);
+      .catch(failed)
+      .then((result) => {
+        if (!result.ok && result.error === 'offline') {
+          // The code was never used, so it can be tried again.
+          exchanges.delete(code);
+        }
+        return result;
+      });
     exchanges.set(code, pending);
   }
   return pending;
@@ -92,10 +107,17 @@ export const supabaseAuth: AuthService = {
   load() {
     loading ??= (async () => {
       const supabase = requireSupabase();
-      supabase.auth.onAuthStateChange((_event, session) => cell.set(toUser(session)));
+      supabase.auth.onAuthStateChange((_event, session) => {
+        if (!resetting) {
+          cell.set(toUser(session));
+        }
+      });
       try {
         const { data } = await supabase.auth.getSession();
         cell.set(toUser(data.session));
+      } catch {
+        // The saved session can't be read right now, so the person logs in again.
+        cell.set(null);
       } finally {
         cell.markLoaded();
       }
@@ -173,7 +195,10 @@ export const supabaseAuth: AuthService = {
       const result = await exchange(opened.url);
       // A new account remembers the age step, so the person isn't asked again later.
       if (result.ok && adultConfirmedAt && !cell.user()?.adultConfirmedAt) {
-        await supabase.auth.updateUser({ data: { adult_confirmed_at: adultConfirmedAt } });
+        // They're signed in either way; at worst onboarding asks again.
+        await supabase.auth
+          .updateUser({ data: { adult_confirmed_at: adultConfirmedAt } })
+          .catch(() => {});
       }
       return result;
     } catch (error) {
@@ -193,23 +218,36 @@ export const supabaseAuth: AuthService = {
   },
 
   async resetPassword(email, code, password) {
+    resetting = true;
     try {
       const supabase = requireSupabase();
-      const verified = await supabase.auth.verifyOtp({ email, token: code, type: 'recovery' });
-      if (verified.error) {
-        return failed(verified.error);
+      if (acceptedCode !== `${email} ${code}`) {
+        const verified = await supabase.auth.verifyOtp({ email, token: code, type: 'recovery' });
+        if (verified.error) {
+          return failed(verified.error);
+        }
+        acceptedCode = `${email} ${code}`;
       }
       const { error } = await supabase.auth.updateUser({ password });
-      return error ? failed(error) : OK;
+      // "The same as before" means it's already the password they just typed.
+      if (error && error.code !== 'same_password') {
+        return failed(error);
+      }
+      acceptedCode = null;
+      const { data } = await supabase.auth.getSession();
+      cell.set(toUser(data.session));
+      return OK;
     } catch (error) {
       return failed(error);
+    } finally {
+      resetting = false;
     }
   },
 
   async logOut() {
     // Only this phone: logging out here leaves the person signed in anywhere else.
-    await requireSupabase().auth.signOut({ scope: 'local' });
     cell.set(null);
+    await requireSupabase().auth.signOut({ scope: 'local' });
   },
 
   async deleteAccount() {
@@ -219,8 +257,9 @@ export const supabaseAuth: AuthService = {
       if (error) {
         return failed(error);
       }
-      await supabase.auth.signOut({ scope: 'local' });
+      // The account is gone, so this phone is signed out whatever happens next.
       cell.set(null);
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
       return OK;
     } catch (error) {
       return failed(error);

@@ -82,6 +82,93 @@ describe('the guide', () => {
     expect(said.text).toMatch(/couldn’t reach the AI/);
     expect(recordSession).not.toHaveBeenCalled();
     expect(session.getState()).toMatchObject({ stage: 'share', busy: false });
+
+    // "Try again" means what they said before; it isn't a new situation.
+    await guide.reply('try again');
+    expect(engine.clarify).toHaveBeenLastCalledWith({
+      text: 'They haven’t replied since Tuesday',
+      answers: [],
+    });
+    expect(session.getState().stage).toBe('feelings');
+  });
+
+  /** An AI that answers only when told to. */
+  const slowly = () => {
+    let answer!: (value: Clarity) => void;
+    let fail!: (error: Error) => void;
+    const promise = new Promise<Clarity>((resolve, reject) => {
+      answer = resolve;
+      fail = reject;
+    });
+    return { promise, answer: () => answer(clarity), fail: () => fail(new Error('offline')) };
+  };
+
+  test.each(['answer', 'fail'] as const)(
+    'a late %s from the AI never lands in a new chat',
+    async (ending) => {
+      const engine = fakeEngine();
+      const slow = slowly();
+      engine.clarify.mockReturnValueOnce(slow.promise);
+      const { guide, session, recordSession } = guideWith(engine);
+      guide.openConversation();
+      const first = guide.reply('Something I decide not to share');
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(engine.clarify).toHaveBeenCalled();
+      session.getState().reset();
+      guide.openConversation();
+      slow[ending]();
+      expect(await first).toEqual([]);
+      expect(session.getState()).toMatchObject({ text: '', clarity: null, stage: 'share' });
+      expect(session.getState().messages).toHaveLength(1);
+      expect(recordSession).not.toHaveBeenCalled();
+    },
+  );
+
+  test('skipping a question offline says so, and can be tried again', async () => {
+    const engine = fakeEngine();
+    engine.followUps.mockResolvedValueOnce({ questions: [{ text: 'Who?', why: 'Why' }] } as never);
+    engine.clarify.mockRejectedValueOnce(new Error('offline'));
+    const { guide, session } = guideWith(engine);
+    guide.openConversation();
+    await guide.reply('It was weird');
+    const [said] = await guide.skipQuestion();
+    expect(said.text).toMatch(/couldn’t reach the AI/);
+    expect(session.getState()).toMatchObject({ stage: 'follow-up', busy: false });
+    await guide.skipQuestion();
+    expect(session.getState().stage).toBe('feelings');
+  });
+
+  test('names abuse that only comes up later, and stops offering other ways to see it', async () => {
+    const engine = fakeEngine();
+    engine.understand.mockResolvedValue({
+      agrees: false,
+      feelings: null,
+      needs: null,
+      add: null,
+      perspective: null,
+      nextStep: null,
+    });
+    const { guide, session } = guideWith(engine);
+    guide.openConversation();
+    await guide.reply('They haven’t replied since Tuesday');
+    const said = await guide.reply('Honestly I’m scared, he hit me last week');
+    expect(said[0]).toMatchObject({ step: 'concern' });
+    expect(session.getState().clarity).toMatchObject({ concern: 'abuse', perspectives: [] });
+    // Named once, and the perspectives step is passed over.
+    expect(await guide.reply('he hit me')).not.toContainEqual(
+      expect.objectContaining({ step: 'concern' }),
+    );
+    await guide.goOn();
+    await guide.goOn();
+    expect(session.getState().stage).toBe('next-step');
+  });
+
+  test('checks words typed outside the chat box too', async () => {
+    const { guide, session } = guideWith(fakeEngine());
+    guide.openConversation();
+    await guide.reply('They haven’t replied since Tuesday');
+    guide.noticed('I don’t want to be alive');
+    expect(session.getState().stage).toBe('support');
   });
 });
 
@@ -171,6 +258,24 @@ describe('voice typing', () => {
     expect(onListening).toHaveBeenLastCalledWith(false);
     expect(listener.releaseAudio).toHaveBeenCalled();
   });
+
+  test('never turns the mic on once it’s been cancelled while asking for permission', async () => {
+    const { listener } = fakeListener();
+    let allow!: (allowed: boolean) => void;
+    listener.allowListening = () => new Promise((resolve) => (allow = resolve));
+    const listen = jest.spyOn(listener, 'listen');
+    const onListening = jest.fn();
+    const onProblem = jest.fn();
+    const dictation = createDictation(listener, onListening);
+    const starting = dictation.start({ written: '', onChange: jest.fn(), onProblem });
+    await Promise.resolve();
+    dictation.cancel();
+    allow(true);
+    await starting;
+    expect(listen).not.toHaveBeenCalled();
+    expect(onListening).not.toHaveBeenCalledWith(true);
+    expect(onProblem).not.toHaveBeenCalled();
+  });
 });
 
 describe('a call', () => {
@@ -215,6 +320,79 @@ describe('a call', () => {
     expect(kept.endedAt).not.toBeNull();
     expect(kept.pending).toBe('more hurt than');
     expect(session.getState().messages).toEqual([]);
+  });
+
+  const callWith = (engine: ReflectionEngine, changes: Partial<SpeechVoice> = {}) => {
+    const { listener, speak } = fakeListener();
+    const voiceOut: SpeechVoice = {
+      speakAs: jest.fn(async (_voice, _text, onDone) => onDone?.()),
+      stopSpeaking: jest.fn(),
+      ...changes,
+    };
+    const made = guideWith(engine);
+    const call = createCall(
+      { guide: made.guide, conversation: made.session, calls: useCallsStore, listener, voiceOut },
+      { gender: 'male', style: 'warm' },
+    );
+    return { ...made, call, listener, speak, voiceOut };
+  };
+
+  test('ended while the AI is answering, keeps those words for the chat and counts nothing', async () => {
+    const engine = fakeEngine();
+    let answer!: () => void;
+    engine.clarify.mockReturnValueOnce(new Promise((resolve) => (answer = () => resolve(clarity))));
+    const { call, speak, recordSession, voiceOut } = callWith(engine);
+    call.start();
+    await jest.advanceTimersByTimeAsync(0);
+    speak()?.onText('She left early');
+    await jest.advanceTimersByTimeAsync(200);
+    expect(call.view().phase).toBe('thinking');
+    call.end();
+    answer();
+    await jest.advanceTimersByTimeAsync(0);
+    const [kept] = useCallsStore.getState().calls;
+    expect(kept.pending).toBe('She left early');
+    expect(kept.snapshot).toMatchObject({ stage: 'share', clarity: null, counted: false });
+    expect(kept.snapshot?.messages.some((message) => message.from === 'you')).toBe(false);
+    expect(recordSession).not.toHaveBeenCalled();
+    expect(voiceOut.speakAs).toHaveBeenCalledTimes(1);
+  });
+
+  test('ended while the phone asks for the microphone, never starts talking', async () => {
+    const { call, listener, session, voiceOut } = callWith(fakeEngine());
+    let allow!: (allowed: boolean) => void;
+    listener.allowListening = () => new Promise((resolve) => (allow = resolve));
+    call.start();
+    await jest.advanceTimersByTimeAsync(0);
+    call.leave();
+    allow(true);
+    await jest.advanceTimersByTimeAsync(0);
+    expect(voiceOut.speakAs).not.toHaveBeenCalled();
+    expect(session.getState().messages).toEqual([]);
+    expect(call.view().phase).toBe('ended');
+  });
+
+  test('carries on when the phone never says the voice has finished', async () => {
+    const { call } = callWith(fakeEngine(), { speakAs: jest.fn(async () => undefined) });
+    call.start();
+    await jest.advanceTimersByTimeAsync(0);
+    expect(call.view().phase).toBe('speaking');
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(call.view().phase).toBe('listening');
+  });
+
+  test('a mute keeps what was said, and it’s still answered after', async () => {
+    Object.assign(CALL_TIMING, { quietMs: 500 });
+    const { call, speak, session } = callWith(fakeEngine());
+    call.start();
+    await jest.advanceTimersByTimeAsync(0);
+    speak()?.onText('She left early');
+    call.toggleMute();
+    await jest.advanceTimersByTimeAsync(1000);
+    expect(session.getState().text).toBe('');
+    call.toggleMute();
+    await jest.advanceTimersByTimeAsync(600);
+    expect(session.getState().text).toBe('She left early');
   });
 });
 

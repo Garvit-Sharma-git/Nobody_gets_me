@@ -6,6 +6,8 @@ import { useReflectionsStore } from '@/composition/stores';
 import { savedCards } from '@/composition/use-cases';
 import { NEXT_STEPS, STEP_TAKEN } from '@/domain/clarity/taxonomy';
 import type { StepTaken } from '@/domain/clarity/types';
+import { detectSafetyConcern } from '@/domain/safety/detect';
+import { CrisisCard } from '@/presentation/features/reflect/components/crisis-card';
 import { AppScreen } from '@/presentation/components/app-screen';
 import { Button } from '@/presentation/components/button';
 import { Chip } from '@/presentation/components/chip';
@@ -45,6 +47,7 @@ export default function RevisitScreen() {
   }
 
   const step = reflection.nextStep;
+  const concern = detectSafetyConcern(`${happened}\n${seeNow}`);
   const ready = stepTaken !== null || happened.trim() !== '' || seeNow.trim() !== '' || resolved;
 
   return (
@@ -57,7 +60,7 @@ export default function RevisitScreen() {
           testID="revisit-save"
           label="Save to my card"
           haptic="success"
-          sound={reflection.concern ? undefined : 'done'}
+          sound={reflection.concern || concern ? undefined : 'done'}
           disabled={!ready}
           onPress={() => {
             savedCards.lookBack(
@@ -131,6 +134,8 @@ export default function RevisitScreen() {
           minHeight={88}
         />
       </FadeIn>
+
+      {concern ? <CrisisCard concern={concern} /> : null}
 
       <FadeIn order={4}>
         <View style={[styles.toggle, { backgroundColor: colors.surface }]}>

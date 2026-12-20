@@ -6,6 +6,8 @@ import { useReflectionsStore } from '@/composition/stores';
 import { savedCards } from '@/composition/use-cases';
 import { cardFromReflection, cardText } from '@/domain/cards/clarity-card';
 import { NEXT_STEPS, SAYS_SOMETHING, STEP_TAKEN } from '@/domain/clarity/taxonomy';
+import { detectSafetyConcern } from '@/domain/safety/detect';
+import { CrisisCard } from '@/presentation/features/reflect/components/crisis-card';
 import { AppScreen } from '@/presentation/components/app-screen';
 import { BackButton } from '@/presentation/components/back-button';
 import { Button } from '@/presentation/components/button';
@@ -55,6 +57,7 @@ export default function SavedCardScreen() {
   ];
 
   if (editing) {
+    const concern = detectSafetyConcern([title, summary, note].join('\n'));
     return (
       <AppScreen
         keyboard
@@ -120,6 +123,7 @@ export default function SavedCardScreen() {
             </>
           ) : null}
         </View>
+        {concern ? <CrisisCard concern={concern} /> : null}
       </AppScreen>
     );
   }
@@ -151,7 +155,13 @@ export default function SavedCardScreen() {
           variant="quiet"
           icon="create-outline"
           label="Edit"
-          onPress={() => setEditing(true)}
+          onPress={() => {
+            // Start from the card as it is, not from changes cancelled last time.
+            setTitle(reflection.title);
+            setSummary(reflection.summary);
+            setNote(reflection.nextStep?.note ?? '');
+            setEditing(true);
+          }}
         />
         <Button
           testID="share-card"

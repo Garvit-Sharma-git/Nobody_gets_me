@@ -225,6 +225,9 @@ async function voices(): Promise<VoiceMap> {
   }
 }
 
+/** Changes with every line and every stop, so a line still finding its voice stays unsaid. */
+let latest = 0;
+
 /**
  * Says a line in the chosen voice. `onDone` also runs if the phone can't speak, so a call never
  * gets stuck waiting for a voice.
@@ -236,7 +239,11 @@ export async function speakAs(
   volume = 1,
 ): Promise<void> {
   const { rate, pitch } = DELIVERY[style];
+  const mine = (latest += 1);
   const { identifier, matched } = (await voices())[gender][style];
+  if (mine !== latest) {
+    return;
+  }
   try {
     Speech.speak(text, {
       language: callLanguage(),
@@ -254,8 +261,9 @@ export async function speakAs(
 }
 
 export function stopSpeaking(): void {
+  latest += 1;
   try {
-    void Speech.stop();
+    Speech.stop().catch(() => {});
   } catch {
     // Nothing was speaking.
   }

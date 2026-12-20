@@ -124,6 +124,12 @@ replies and the guide still speaks.
 - **Three free sessions a month.** A session counts once the AI lays it out. When they're used
   up, the plans explain why before a new session starts. Never mid-session, never on safety help,
   and saved cards are never locked.
+- **The app lock** covers sheets too. After five wrong PINs each further try waits, from 30
+  seconds up to 15 minutes. A forgotten PIN can't be read back, so "Forgot your PIN?" logs out and
+  clears the phone. If the keystore can't be read, a phone with a lock set stays locked.
+- **Safety words count everywhere**, not only in the first message: later replies, reworded lines,
+  card edits, look backs, message drafts and feedback are all checked on the phone. Phrases the
+  check must catch, or must let through, live in `__tests__/safety-phrases-test.ts`.
 - **Unsaved chats are never kept.** They live in memory while the app is open. Saving keeps the
   card and the whole chat together, encrypted on the phone with AES-256-GCM; deleting removes
   both.

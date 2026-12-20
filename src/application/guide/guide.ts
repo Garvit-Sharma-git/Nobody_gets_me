@@ -1,5 +1,11 @@
 import * as lines from '@/application/guide/guide-lines';
-import { clarifySession, type LayOutDeps, loadFollowUps } from '@/application/guide/lay-out';
+import {
+  answerFor,
+  clarifySession,
+  type LayOutDeps,
+  loadFollowUps,
+  MovedOn,
+} from '@/application/guide/lay-out';
 import type { CallsState, CardsState, Port } from '@/application/ports/state';
 import { buildReflection } from '@/domain/cards/build-reflection';
 import { cardFromSession } from '@/domain/cards/clarity-card';
@@ -20,6 +26,10 @@ import { detectSafetyConcern } from '@/domain/safety/detect';
 /** Saying one of these to a follow-up question skips it. */
 const SKIP = /^(skip|pass|next|i don['’]?t know|no idea|not sure|i['’]?d rather not say)[.!]?$/i;
 
+/** Sent after the AI couldn't be reached, these mean "send what I said", not something new. */
+const RETRY =
+  /^(ok(ay)?[,.]?\s+)?((please\s+)?(try|send)(\s+(it|that))?(\s+again)?|again|retry|resend|ok(ay)?|hello|hey|hi)[\s.!?]*$/i;
+
 export type GuideDeps = LayOutDeps & {
   cards: Port<Pick<CardsState, 'add'>>;
   calls: Port<Pick<CallsState, 'update'>>;
@@ -35,11 +45,24 @@ export function createGuide(deps: GuideDeps) {
   }
 
   async function working<T>(task: () => Promise<T>): Promise<T> {
+    const { conversation } = session();
     session().setBusy(true);
     try {
-      return await task();
+      return await answerFor(deps.session, task);
     } finally {
-      session().setBusy(false);
+      // A conversation started since then keeps its own busy state.
+      if (session().conversation === conversation) {
+        session().setBusy(false);
+      }
+    }
+  }
+
+  /** Says so when the AI can't be reached, and nothing at all in a conversation that's gone. */
+  async function attempt(task: () => Promise<ChatMessage[]>): Promise<ChatMessage[]> {
+    try {
+      return await task();
+    } catch (error) {
+      return error instanceof MovedOn ? [] : [say(lines.OFFLINE)];
     }
   }
 
@@ -120,6 +143,9 @@ export function createGuide(deps: GuideDeps) {
 
   /** "Looks right", "Continue", or a plain yes: on to the next step. */
   async function goOn(): Promise<ChatMessage[]> {
+    if (session().busy) {
+      return [];
+    }
     switch (session().stage) {
       case 'feelings':
         return toSort();
@@ -144,7 +170,7 @@ export function createGuide(deps: GuideDeps) {
     if (question) {
       state.answer(question.id, '');
     }
-    return askNext();
+    return attempt(askNext);
   }
 
   async function check(step: CheckStep, words: string): Promise<ChatMessage[]> {
@@ -174,7 +200,7 @@ export function createGuide(deps: GuideDeps) {
         }
         return heard.agrees ? toPerspectives() : [say(lines.SORT_UNCLEAR)];
       case 'perspectives':
-        if (heard.perspective !== null) {
+        if (heard.perspective !== null && state.clarity?.perspectives[heard.perspective]) {
           state.choosePerspective(heard.perspective);
           return [say(lines.PERSPECTIVE_PICKED), ...toNextStep()];
         }
@@ -209,27 +235,55 @@ export function createGuide(deps: GuideDeps) {
     if (detectSafetyConcern(words) === 'crisis') {
       return support();
     }
-    try {
-      switch (state.stage) {
+    // Named as soon as it's said, even after the situation is laid out.
+    const named = nameConcern(words);
+    const stage = session().stage;
+    const said = await attempt(async () => {
+      switch (stage) {
         case 'share': {
-          state.setShared(words);
+          if (!state.text || !RETRY.test(words)) {
+            state.setShared(words);
+          }
           const count = await working(() => loadFollowUps(deps));
-          // Awaited here, so the catch below hears about it if the AI can't be reached.
-          return await (count > 0 ? askNext() : layOut());
+          return count > 0 ? askNext() : layOut();
         }
         case 'follow-up': {
           const question = state.followUps?.[state.followUpIndex];
-          if (question) {
+          // After an answer that didn't get through, "try again" sends that one.
+          if (question && !(state.answers[question.id] && RETRY.test(words))) {
             state.answer(question.id, SKIP.test(words) ? '' : words);
           }
-          return await askNext();
+          return askNext();
         }
         default:
-          return await check(state.stage as CheckStep, words);
+          // Naming a concern leaves out other ways to see it, so there's nothing to pick there.
+          return named.length > 0 && stage === 'perspectives'
+            ? toNextStep()
+            : check(stage as CheckStep, words);
       }
-    } catch {
-      return [say(lines.OFFLINE)];
+    });
+    return [...named, ...said];
+  }
+
+  /** Names abuse or control plainly, once, in a situation that's already laid out. */
+  function nameConcern(words: string): ChatMessage[] {
+    const { clarity } = session();
+    if (!clarity || clarity.concern || detectSafetyConcern(words) !== 'abuse') {
+      return [];
     }
+    session().nameConcern();
+    return [say(lines.CONCERN, 'concern')];
+  }
+
+  /**
+   * Words the person typed somewhere other than the chat box, such as a reworded line or the
+   * card's title. They get the same safety check as everything else.
+   */
+  function noticed(text: string): ChatMessage[] {
+    if (['done', 'support'].includes(session().stage)) {
+      return [];
+    }
+    return detectSafetyConcern(text) === 'crisis' ? support() : nameConcern(text);
   }
 
   /**
@@ -261,7 +315,7 @@ export function createGuide(deps: GuideDeps) {
       state.setFollowUpIndex(followUps.length - 1);
       state.setStage('follow-up');
     }
-    return layOut();
+    return attempt(layOut);
   }
 
   /** Saves the card, links it to the call it came from, and closes gently. */
@@ -293,7 +347,16 @@ export function createGuide(deps: GuideDeps) {
     return [say(lines.DONE, 'done')];
   }
 
-  return { openConversation, reply, goOn, skipQuestion, saveCard, finishWithoutSaving, resumeFrom };
+  return {
+    openConversation,
+    reply,
+    noticed,
+    goOn,
+    skipQuestion,
+    saveCard,
+    finishWithoutSaving,
+    resumeFrom,
+  };
 }
 
 export type Guide = ReturnType<typeof createGuide>;

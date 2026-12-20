@@ -47,7 +47,15 @@ export const remoteEngine: ReflectionEngine = {
       claritySchema,
     ),
   draft: ({ style, draft, nextStep }) =>
-    invoke('draft', { style, draft: maskSensitive(draft), nextStep }, messageHelpSchema),
+    invoke(
+      'draft',
+      {
+        style,
+        draft: maskSensitive(draft),
+        nextStep: nextStep && { ...nextStep, note: maskSensitive(nextStep.note) },
+      },
+      messageHelpSchema,
+    ),
   understand: (input) =>
     invoke('understand', { ...input, reply: maskSensitive(input.reply) }, understandingSchema),
 };

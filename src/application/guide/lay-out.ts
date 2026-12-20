@@ -9,6 +9,27 @@ export type LayOutDeps = {
   plans: Port<Pick<PlansState, 'recordSession'>>;
 };
 
+/** The person left this conversation, such as with "New chat", before the AI answered. */
+export class MovedOn extends Error {}
+
+/** Waits for the AI, and drops its answer if the conversation it was for is gone. */
+export async function answerFor<T>(
+  session: Port<SessionState>,
+  task: () => Promise<T>,
+): Promise<T> {
+  const { conversation } = session.getState();
+  const gone = () => session.getState().conversation !== conversation;
+  try {
+    const answer = await task();
+    if (gone()) {
+      throw new MovedOn();
+    }
+    return answer;
+  } catch (error) {
+    throw gone() ? new MovedOn() : error;
+  }
+}
+
 /** Asks the AI for follow-up questions, once per wording of the situation. */
 export async function loadFollowUps({
   session,
@@ -16,7 +37,9 @@ export async function loadFollowUps({
 }: Pick<LayOutDeps, 'session' | 'engine'>): Promise<number> {
   const state = session.getState();
   if (state.followUps === null) {
-    const { questions } = await engine.followUps({ text: state.text.trim() });
+    const { questions } = await answerFor(session, () =>
+      engine.followUps({ text: state.text.trim() }),
+    );
     session.getState().setFollowUps(questions.slice(0, MAX_FOLLOW_UPS));
   }
   return session.getState().followUps?.length ?? 0;
@@ -32,7 +55,9 @@ export async function clarifySession({ session, engine, plans }: LayOutDeps): Pr
     return;
   }
   const answers = answersOf(state);
-  const clarity = await engine.clarify({ text: state.text.trim(), answers });
+  const clarity = await answerFor(session, () =>
+    engine.clarify({ text: state.text.trim(), answers }),
+  );
   const words = [state.text, ...answers.map((pair) => pair.answer)].join('\n');
   session.getState().setClarity(withSafety(clarity, words));
   if (!session.getState().counted) {

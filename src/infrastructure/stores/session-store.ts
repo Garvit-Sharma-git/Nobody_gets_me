@@ -5,15 +5,21 @@ import { EMPTY_SESSION, linesFrom, newId, reviseLine } from '@/domain/session/se
 
 export type SessionStore = UseBoundStore<StoreApi<SessionState>>;
 
-const empty = { ...EMPTY_SESSION, busy: false, draft: '' };
+let conversations = 0;
+const empty = () => ({
+  ...EMPTY_SESSION,
+  busy: false,
+  draft: '',
+  conversation: (conversations += 1),
+});
 
 /** A conversation's store. The chat and calls each have their own, so neither disturbs the other. */
 export function createSessionStore(): SessionStore {
   return create<SessionState>()((set, get) => ({
-    ...empty,
-    begin: (callId = null) => set({ ...empty, callId }),
-    start: (text) => set({ ...empty, text }),
-    restore: (snapshot) => set({ ...empty, ...snapshot, savedId: snapshot.savedId ?? null }),
+    ...empty(),
+    begin: (callId = null) => set({ ...empty(), callId }),
+    start: (text) => set({ ...empty(), text }),
+    restore: (snapshot) => set({ ...empty(), ...snapshot, savedId: snapshot.savedId ?? null }),
     addMessage: (message) => {
       const added = { ...message, id: newId('m') };
       set({ messages: [...get().messages, added] });
@@ -45,6 +51,15 @@ export function createSessionStore(): SessionStore {
         perspectiveIndex: 0,
         nextStep: null,
       }),
+    nameConcern: () =>
+      set((state) =>
+        state.clarity
+          ? {
+              clarity: { ...state.clarity, concern: 'abuse', perspectives: [] },
+              perspectiveIndex: 0,
+            }
+          : {},
+      ),
     editCard: (changes) =>
       set((state) => (state.clarity ? { clarity: { ...state.clarity, ...changes } } : {})),
     setFeelings: (feelings) => set({ feelings }),
@@ -60,6 +75,6 @@ export function createSessionStore(): SessionStore {
     setNextStep: (nextStep) => set({ nextStep }),
     markCounted: () => set({ counted: true }),
     markSaved: (id) => set({ savedId: id }),
-    reset: () => set(empty),
+    reset: () => set(empty()),
   }));
 }

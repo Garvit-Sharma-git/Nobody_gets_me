@@ -128,7 +128,8 @@ export default function HistoryScreen() {
           <FadeIn order={1}>
             <ProgressCounts progress={progressOf(reflections)} />
           </FadeIn>
-          {reflections.length >= SEARCH_FROM ? (
+          {/* A search still typed in stays on show, or its filter couldn't be cleared. */}
+          {reflections.length >= SEARCH_FROM || query ? (
             <FadeIn order={2}>
               <View
                 style={[

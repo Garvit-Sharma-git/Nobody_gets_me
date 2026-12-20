@@ -681,6 +681,69 @@ describe('settings and privacy', () => {
     expect(screen.queryByTestId('lock-screen')).toBeNull();
   });
 
+  test('a forgotten PIN has a way out, which clears this phone', async () => {
+    useReflectionsStore.setState({ reflections: [saved('r1', 'Left on read')] });
+    await useLockStore.getState().enable('2580', false);
+    await renderRouter(routes, { initialUrl: '/' });
+    await act(async () => useLockStore.getState().lock());
+
+    await fireEvent.press(await screen.findByTestId('forgot-pin'));
+    expect(useReflectionsStore.getState().reflections).toHaveLength(1);
+    await tapAgain('forgot-pin');
+    expect(await screen.findByTestId('auth-create')).toBeTruthy();
+    expect(screen.queryByTestId('lock-screen')).toBeNull();
+    expect(useReflectionsStore.getState().reflections).toHaveLength(0);
+  });
+
+  test('too many wrong PINs pause the pad', async () => {
+    await useLockStore.getState().enable('2580', false);
+    await renderRouter(routes, { initialUrl: '/' });
+    await act(async () => useLockStore.getState().lock());
+    for (const digit of '11111111111111111111') {
+      await fireEvent.press(screen.getByTestId(`pin-key-${digit}`));
+    }
+    expect(await screen.findByText(/^Too many tries\. Try again in \d+ seconds\.$/)).toBeTruthy();
+    for (const digit of '2580') {
+      await fireEvent.press(screen.getByTestId(`pin-key-${digit}`));
+    }
+    expect(screen.getByTestId('lock-screen')).toBeTruthy();
+    await act(async () => jest.advanceTimersByTime(31_000));
+    for (const digit of '2580') {
+      await fireEvent.press(screen.getByTestId(`pin-key-${digit}`));
+    }
+    await waitFor(() => expect(screen.queryByTestId('lock-screen')).toBeNull());
+  });
+
+  test('help with a message never sends crisis words to the AI', async () => {
+    const draft = jest.spyOn(reflectionEngine, 'draft');
+    await renderRouter(routes, { initialUrl: '/say-it' });
+    await fireEvent.changeText(await screen.findByTestId('say-it-draft'), 'i wanna die');
+    expect(await screen.findByText('You deserve support right now.')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('say-it-help'));
+    expect(draft).not.toHaveBeenCalled();
+    draft.mockRestore();
+  });
+
+  test('a search can always be cleared, even with only a few chats left', async () => {
+    const cards = ['a', 'b', 'c', 'd'].map((id) => saved(id, `Card ${id}`));
+    useReflectionsStore.setState({ reflections: cards });
+    await renderRouter(routes, { initialUrl: '/history' });
+    await fireEvent.changeText(await screen.findByTestId('history-search'), 'nothing like this');
+    await act(async () => useReflectionsStore.getState().remove('a'));
+    await fireEvent.changeText(screen.getByTestId('history-search'), '');
+    expect(screen.getByText('Card b')).toBeTruthy();
+  });
+
+  test('cancelling an edit to a saved card really lets it go', async () => {
+    useReflectionsStore.setState({ reflections: [saved('r1', 'Left on read')] });
+    await renderRouter(routes, { initialUrl: '/card/r1' });
+    await fireEvent.press(await screen.findByTestId('edit-card'));
+    await fireEvent.changeText(screen.getByTestId('edit-title'), 'Oops');
+    await fireEvent.press(screen.getByText('Cancel'));
+    await fireEvent.press(screen.getByTestId('edit-card'));
+    expect(screen.getByTestId('edit-title').props.value).toBe('Left on read');
+  });
+
   test('opening with the lock on goes from the splash to the lock, never to what’s behind it', async () => {
     await useLockStore.getState().enable('2580', false);
     // As on a cold start: the phone knows about the lock, but the app hasn't read it yet.

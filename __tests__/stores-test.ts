@@ -284,3 +284,33 @@ describe('starter prompts', () => {
     expect(startersFor([])).toEqual([0, 1, 2]);
   });
 });
+
+test('a call cut off when the app was closed ends at its last line, and can become a card', async () => {
+  const { useCallsStore: store } = jest.requireActual<
+    typeof import('@/infrastructure/stores/calls-store')
+  >('@/infrastructure/stores/calls-store');
+  store.setState({
+    calls: [
+      {
+        id: 'c1',
+        startedAt: '2026-12-13T10:00:00.000Z',
+        endedAt: null,
+        voice: 'warm',
+        input: 'voice',
+        lines: [
+          { id: 't1', at: '2026-12-13T10:00:02.000Z', speaker: 'guide', text: 'Hi.' },
+          { id: 't2', at: '2026-12-13T10:00:30.000Z', speaker: 'you', text: 'She left early' },
+        ],
+        concern: null,
+        session: null,
+        reflectionId: null,
+      },
+    ],
+  });
+  await store.persist.rehydrate();
+  expect(store.getState().calls[0]).toMatchObject({
+    endedAt: '2026-12-13T10:00:30.000Z',
+    pending: 'She left early',
+  });
+  store.setState({ calls: [] });
+});
