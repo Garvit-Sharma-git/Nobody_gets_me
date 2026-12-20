@@ -56,6 +56,7 @@ export default function AppLayout() {
       <Stack.Screen name="session/edit-card" options={sheet} />
       <Stack.Screen name="revisit/[id]" options={sheet} />
       <Stack.Screen name="say-it" options={sheet} />
+      <Stack.Screen name="pause" options={sheet} />
       <Stack.Screen name="feedback" options={sheet} />
       <Stack.Screen name="plans" options={sheet} />
       <Stack.Screen name="app-lock" options={sheet} />

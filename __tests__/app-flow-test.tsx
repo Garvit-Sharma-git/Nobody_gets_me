@@ -18,6 +18,7 @@ import SavedCardScreen from '@/app/(app)/card/[id]';
 import FeedbackScreen from '@/app/(app)/feedback';
 import PlansScreen from '@/app/(app)/plans';
 import RevisitScreen from '@/app/(app)/revisit/[id]';
+import PauseScreen from '@/app/(app)/pause';
 import SayItScreen from '@/app/(app)/say-it';
 import EditCardScreen from '@/app/(app)/session/edit-card';
 import EditLineScreen from '@/app/(app)/session/edit-line';
@@ -84,6 +85,7 @@ const routes = {
   '(app)/card/[id]': SavedCardScreen,
   '(app)/revisit/[id]': RevisitScreen,
   '(app)/say-it': SayItScreen,
+  '(app)/pause': PauseScreen,
   '(app)/feedback': FeedbackScreen,
   '(app)/plans': PlansScreen,
   '(app)/settings': SettingsScreen,
@@ -476,6 +478,19 @@ describe('a clarity session in the chat', () => {
     await fireEvent.press(screen.getByTestId('open-settings'));
     expect(await screen.findByTestId('lock-switch')).toBeTruthy();
     expect(screen).toHavePathname('/settings');
+  });
+
+  test('the one-minute pause starts when asked, and can end early', async () => {
+    await renderRouter(routes, { initialUrl: '/' });
+    await fireEvent.press(await screen.findByTestId('open-pause'));
+
+    expect(await screen.findByText('Take a breath')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('pause-start'));
+    await waitFor(() => expect(screen.getByTestId('pause-phase')).toHaveTextContent('Breathe in'));
+    expect(screen.getByText('1:00 left')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('pause-stop'));
+    expect(await screen.findByText('Take a breath')).toBeTruthy();
   });
 });
 

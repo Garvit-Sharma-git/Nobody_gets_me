@@ -16,9 +16,15 @@ Settings ("Need help now?") and appear by themselves whenever crisis or abuse wo
 ## Home
 
 "Clarity before you react." One card, "What's on your mind?", with **Start a clarity session**
-and a plain count of free sessions left, then a gentle thought for today, a different one each
-time the app opens (`src/domain/wellbeing/quotes.ts`; written for the app, in its tone). The
-starter prompts live in the Chat tab, and saved cards in History. A revisit the person asked for
+with a plain count of free sessions left inside it. Below, **Take a moment** holds two matching
+cards: the **one-minute pause** and a gentle thought for today, a different one each time the
+app opens (`src/domain/wellbeing/quotes.ts`; written for the app, in its tone). The starter
+prompts live in the Chat tab, and saved cards in History.
+
+The pause (`src/app/(app)/pause.tsx`) starts only when the person taps Start: six slow breaths,
+in for five seconds and out for five (`src/domain/wellbeing/pause.ts`). A round cartoon cat swells
+as they breathe in and settles as they breathe out; with reduced motion it stays still and only
+the words change. It can end early, and nothing about it is saved or counted. A revisit the person asked for
 waits at the top when it's due.
 
 ## A Clarity Session: a guided chat

@@ -6,6 +6,7 @@ import type { Reflection } from '@/domain/cards/types';
 import { startersFor } from '@/domain/clarity/starters';
 import { STARTERS } from '@/domain/clarity/taxonomy';
 import { answersOf } from '@/domain/session/session';
+import { pauseAt, pauseLength } from '@/domain/wellbeing/pause';
 import { pickQuote, QUOTES } from '@/domain/wellbeing/quotes';
 import { buildDemoClarity } from '@/infrastructure/ai/demo-engine';
 import { migrateV1, migrateV2 } from '@/infrastructure/stores/reflection-migrations';
@@ -252,6 +253,18 @@ describe('the quote on Home', () => {
       expect(quote.length).toBeLessThanOrEqual(70);
       expect(quote).not.toMatch(/toxic|narcissist|avoidant|overreact|crazy/i);
     }
+  });
+});
+
+describe('the one-minute pause', () => {
+  test('six slow breaths, in for five seconds and out for five', () => {
+    expect(pauseLength()).toBe(60_000);
+    expect(pauseAt(0)).toEqual({ phase: 'in', secondsLeft: 60 });
+    expect(pauseAt(4_999).phase).toBe('in');
+    expect(pauseAt(5_000)).toEqual({ phase: 'out', secondsLeft: 55 });
+    expect(pauseAt(10_000).phase).toBe('in');
+    expect(pauseAt(59_999)).toEqual({ phase: 'out', secondsLeft: 1 });
+    expect(pauseAt(60_000)).toEqual({ phase: 'done', secondsLeft: 0 });
   });
 });
 

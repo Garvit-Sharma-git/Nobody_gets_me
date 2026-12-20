@@ -13,6 +13,7 @@ import { ThemedText } from '@/presentation/components/themed-text';
 import { UntangleMark } from '@/presentation/components/untangle-mark';
 import { CallButton } from '@/presentation/features/calls/components/call-button';
 import { QuoteCard } from '@/presentation/features/home/components/quote-card';
+import { PauseCard } from '@/presentation/features/pause/components/pause-card';
 import { useStartSession } from '@/presentation/features/reflect/use-start-session';
 import { RevisitBanner } from '@/presentation/features/revisit/components/revisit-banner';
 import { useTheme } from '@/presentation/hooks/use-theme';
@@ -20,8 +21,9 @@ import { greeting } from '@/presentation/lib/dates';
 import { radius, spacing } from '@/presentation/theme/tokens';
 
 /**
- * Home: one clear way to start, and a gentle thought for today. Nothing here measures time in
- * the app or asks anyone to come back.
+ * Home, top to bottom: a greeting, one clear way to start, and a moment for yourself (a
+ * one-minute pause and a gentle thought). Nothing here measures time in the app or asks anyone
+ * to come back.
  */
 export default function HomeScreen() {
   const router = useRouter();
@@ -54,7 +56,7 @@ export default function HomeScreen() {
 
       <RevisitBanner />
 
-      <FadeIn order={1} style={styles.start}>
+      <FadeIn order={1}>
         <HeroPanel style={styles.hero}>
           <View style={styles.heroCopy}>
             <ThemedText variant="title" color="onStage" accessibilityRole="header">
@@ -94,19 +96,23 @@ export default function HomeScreen() {
               </View>
             </PressableScale>
           )}
+          <ThemedText
+            testID="sessions-left"
+            variant="caption"
+            color="onStageMuted"
+            style={styles.count}>
+            {left > 0
+              ? `${left} of ${FREE_SESSIONS_PER_MONTH} free sessions left this month`
+              : `You’ve used this month’s ${FREE_SESSIONS_PER_MONTH} free sessions`}
+          </ThemedText>
         </HeroPanel>
-        <ThemedText
-          testID="sessions-left"
-          variant="caption"
-          color="textMuted"
-          style={styles.centered}>
-          {left > 0
-            ? `${left} of ${FREE_SESSIONS_PER_MONTH} free sessions left this month`
-            : `You’ve used this month’s ${FREE_SESSIONS_PER_MONTH} free sessions`}
-        </ThemedText>
       </FadeIn>
 
-      <FadeIn order={2}>
+      <FadeIn order={2} style={styles.section}>
+        <ThemedText variant="overline" color="textMuted" accessibilityRole="header">
+          TAKE A MOMENT
+        </ThemedText>
+        <PauseCard />
         <QuoteCard />
       </FadeIn>
     </AppScreen>
@@ -128,9 +134,6 @@ const styles = StyleSheet.create({
     height: 28,
     justifyContent: 'center',
     width: 28,
-  },
-  start: {
-    gap: spacing.sm + spacing.xs,
   },
   hero: {
     gap: spacing.lg,
@@ -155,8 +158,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     width: 44,
   },
-  centered: {
-    textAlign: 'center',
+  // Lined up with the words in the field above it.
+  count: {
+    marginTop: -spacing.sm,
+    paddingLeft: spacing.lg,
+  },
+  section: {
+    gap: spacing.sm + spacing.xs,
   },
   flex: {
     flex: 1,
