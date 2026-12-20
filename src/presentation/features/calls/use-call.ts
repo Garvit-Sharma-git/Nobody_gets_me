@@ -1,10 +1,10 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { newCall } from '@/composition/use-cases';
-import type { VoiceStyle } from '@/domain/calls/types';
+import type { CallVoice } from '@/domain/calls/types';
 
 /** Runs one call while its screen is open. */
-export function useCall(voice: VoiceStyle) {
+export function useCall(voice: CallVoice) {
   // The call starts once, with the voice picked before it.
   const [call] = useState(() => newCall(voice));
   const view = useSyncExternalStore(call.watch, call.view, call.view);

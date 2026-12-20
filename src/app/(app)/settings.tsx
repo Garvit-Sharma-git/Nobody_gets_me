@@ -14,6 +14,7 @@ import {
   useReflectionsStore,
 } from '@/composition/stores';
 import { deleteEverything, savedCards } from '@/composition/use-cases';
+import { voiceLabel } from '@/domain/calls/voices';
 import { sampleReflections } from '@/domain/cards/samples';
 import { FREE_SESSIONS_PER_MONTH, freeSessionsLeft } from '@/domain/plans/plans';
 import { AppScreen } from '@/presentation/components/app-screen';
@@ -123,6 +124,7 @@ export default function SettingsScreen() {
   const setReminders = usePreferencesStore((state) => state.setRevisitReminders);
   const sounds = usePreferencesStore((state) => state.sounds);
   const setSounds = usePreferencesStore((state) => state.setSounds);
+  const callVoice = usePreferencesStore((state) => state.callVoice);
   const reflections = useReflectionsStore((state) => state.reflections);
   const callCount = useCallsStore((state) => state.calls.length);
   const left = usePlansStore((state) => freeSessionsLeft(state));
@@ -174,7 +176,21 @@ export default function SettingsScreen() {
         />
       </Section>
 
-      <Section title="SOUNDS AND REMINDERS" order={2}>
+      <Section title="CALLS" order={2}>
+        <Row
+          testID="open-call-voice"
+          icon="mic-outline"
+          label="Call voice"
+          detail={
+            callVoice
+              ? voiceLabel(callVoice.style, callVoice.gender)
+              : 'You’ll pick one before your first call'
+          }
+          onPress={() => router.push('/call/voice')}
+        />
+      </Section>
+
+      <Section title="SOUNDS AND REMINDERS" order={3}>
         <ToggleRow
           testID="sounds-switch"
           icon="musical-notes-outline"
@@ -202,7 +218,7 @@ export default function SettingsScreen() {
         />
       </Section>
 
-      <Section title="PLAN" order={3}>
+      <Section title="PLAN" order={4}>
         <Row
           testID="open-plans"
           icon="sparkles-outline"
@@ -212,7 +228,7 @@ export default function SettingsScreen() {
         />
       </Section>
 
-      <Section title="HELP" order={4}>
+      <Section title="HELP" order={5}>
         <Row
           testID="open-help"
           icon="help-buoy-outline"
@@ -222,7 +238,7 @@ export default function SettingsScreen() {
         />
       </Section>
 
-      <Section title="YOUR DATA" order={5}>
+      <Section title="YOUR DATA" order={6}>
         <ThemedText variant="caption" color="textMuted">
           {cleared
             ? 'All saved chats deleted.'
@@ -265,7 +281,7 @@ export default function SettingsScreen() {
       </Section>
 
       {__DEV__ ? (
-        <Section title="DEVELOPER" order={6}>
+        <Section title="DEVELOPER" order={7}>
           <Button
             variant="secondary"
             label="Add sample cards"

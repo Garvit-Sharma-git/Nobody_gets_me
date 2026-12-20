@@ -4,6 +4,12 @@ import type { SessionSnapshot } from '@/domain/session/session';
 /** How the guide's voice sounds. Voices are described, never named or given a personality. */
 export type VoiceStyle = 'calm' | 'warm' | 'clear';
 
+/** Whether the guide sounds like a woman or a man. Still a description, never a character. */
+export type VoiceGender = 'female' | 'male';
+
+/** The voice a call is spoken in: a female or male voice, in one of the styles. */
+export type CallVoice = { gender: VoiceGender; style: VoiceStyle };
+
 export type Speaker = 'you' | 'guide';
 
 export type TranscriptLine = { id: string; speaker: Speaker; text: string; at: string };
@@ -24,6 +30,8 @@ export type Call = {
   startedAt: string;
   endedAt: string | null;
   voice: VoiceStyle;
+  /** Missing on calls from before female and male voices could be picked. */
+  gender?: VoiceGender;
   /** "voice" when the phone could listen; "typed" when the person typed their replies. */
   input: 'voice' | 'typed';
   lines: TranscriptLine[];

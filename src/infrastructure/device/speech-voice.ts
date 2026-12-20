@@ -1,7 +1,7 @@
 import * as Speech from 'expo-speech';
 
 import type { SpeechVoice } from '@/application/ports/speech';
-import type { VoiceStyle } from '@/domain/calls/types';
+import type { CallVoice, VoiceGender, VoiceStyle } from '@/domain/calls/types';
 import { callLanguage } from '@/infrastructure/device/locale';
 
 /** How fast and how high each style speaks. */
@@ -11,32 +11,204 @@ const DELIVERY: Record<VoiceStyle, { rate: number; pitch: number }> = {
   clear: { rate: 1.02, pitch: 1.06 },
 };
 
-const tagOf = (voice: Speech.Voice) => voice.language.toLowerCase().replace('_', '-');
+/**
+ * When the phone has no voice of the wanted kind, a neutral one is moved lower or higher instead,
+ * so female and male still sound different.
+ */
+const PITCH_SHIFT: Record<VoiceGender, number> = { female: 1.12, male: 0.8 };
 
 /**
- * Gives each style one of the phone's English voices: ones in the person's own English first,
- * better quality first, and different voices for each style where the phone has enough.
+ * Phones don't say whether a voice is female or male, so it's read from the voice's name: the
+ * names Apple, Microsoft and Google give their English voices, and Google's voice codes on
+ * Android ("en-us-x-iom-local").
  */
-export function voiceMap(
-  available: Speech.Voice[],
-  language: string,
-): Record<VoiceStyle, string | undefined> {
+const FEMALE_NAMES = new Set([
+  'allison',
+  'aria',
+  'ava',
+  'catherine',
+  'clara',
+  'emma',
+  'fiona',
+  'flo',
+  'grandma',
+  'hazel',
+  'heera',
+  'jenny',
+  'joanna',
+  'karen',
+  'kate',
+  'kathy',
+  'libby',
+  'linda',
+  'martha',
+  'michelle',
+  'moira',
+  'natasha',
+  'neerja',
+  'nicky',
+  'nora',
+  'samantha',
+  'sandy',
+  'serena',
+  'shelley',
+  'sonia',
+  'susan',
+  'tessa',
+  'veena',
+  'victoria',
+  'zira',
+  'zoe',
+]);
+const MALE_NAMES = new Set([
+  'aaron',
+  'alex',
+  'arthur',
+  'christopher',
+  'daniel',
+  'david',
+  'eddy',
+  'eric',
+  'evan',
+  'fred',
+  'george',
+  'gordon',
+  'grandpa',
+  'guy',
+  'james',
+  'lee',
+  'liam',
+  'mark',
+  'nathan',
+  'oliver',
+  'prabhat',
+  'ralph',
+  'reed',
+  'richard',
+  'rishi',
+  'rocko',
+  'roger',
+  'ryan',
+  'steffan',
+  'thomas',
+  'tom',
+  'william',
+]);
+const ANDROID_CODES: Record<string, VoiceGender> = {
+  // en-US
+  sfg: 'female',
+  iob: 'female',
+  tpc: 'female',
+  tpf: 'female',
+  iog: 'male',
+  iol: 'male',
+  iom: 'male',
+  tpd: 'male',
+  // en-GB
+  gba: 'female',
+  gbc: 'female',
+  gbg: 'female',
+  gbb: 'male',
+  gbd: 'male',
+  rjs: 'male',
+  // en-AU
+  afh: 'female',
+  aua: 'female',
+  auc: 'female',
+  aub: 'male',
+  aud: 'male',
+};
+/** Apple's novelty voices (bells, whispers, robots), never right for a call. */
+const NOVELTY = new Set([
+  'albert',
+  'bad',
+  'bahh',
+  'bells',
+  'boing',
+  'bubbles',
+  'cellos',
+  'good',
+  'jester',
+  'junior',
+  'organ',
+  'superstar',
+  'trinoids',
+  'whisper',
+  'wobble',
+  'zarvox',
+]);
+
+const wordsOf = (voice: Speech.Voice) =>
+  `${voice.name} ${voice.identifier}`
+    .toLowerCase()
+    .split(/[^a-z]+/)
+    .filter(Boolean);
+
+/** Female, male, or null when the name doesn't say. */
+export function genderOf(voice: Speech.Voice): VoiceGender | null {
+  const words = wordsOf(voice);
+  if (words.includes('female')) {
+    return 'female';
+  }
+  if (words.includes('male')) {
+    return 'male';
+  }
+  for (const word of words) {
+    if (FEMALE_NAMES.has(word)) {
+      return 'female';
+    }
+    if (MALE_NAMES.has(word)) {
+      return 'male';
+    }
+  }
+  const code = /-x-([a-z]{3})-/.exec(voice.identifier.toLowerCase())?.[1];
+  return (code && ANDROID_CODES[code]) || null;
+}
+
+const tagOf = (voice: Speech.Voice) => voice.language.toLowerCase().replace('_', '-');
+
+type Pick = { identifier: string | undefined; matched: boolean };
+export type VoiceMap = Record<VoiceGender, Record<VoiceStyle, Pick>>;
+
+/**
+ * Gives each voice one of the phone's English voices: ones in the person's own English first,
+ * better quality first, and different voices for each style where the phone has enough. Where it
+ * has no female or no male voice, a neutral one stands in, marked so its pitch is moved.
+ */
+export function voiceMap(available: Speech.Voice[], language: string): VoiceMap {
   const wanted = language.toLowerCase();
   const score = (voice: Speech.Voice) =>
     (tagOf(voice) === wanted ? 0 : 2) + (voice.quality === Speech.VoiceQuality.Enhanced ? 0 : 1);
   const ranked = available
     .filter((voice) => tagOf(voice).startsWith('en'))
+    .filter((voice) => !wordsOf(voice).some((word) => NOVELTY.has(word)))
     .sort((a, b) => score(a) - score(b));
-  return {
-    calm: ranked[0]?.identifier,
-    warm: (ranked[1] ?? ranked[0])?.identifier,
-    clear: (ranked[2] ?? ranked[0])?.identifier,
+
+  const forGender = (gender: VoiceGender): Record<VoiceStyle, Pick> => {
+    const own = ranked.filter((voice) => genderOf(voice) === gender);
+    // Otherwise a voice that isn't clearly the other one, and failing that, any voice at all.
+    const stand = ranked.filter((voice) => genderOf(voice) === null);
+    const pool = own.length > 0 ? own : stand.length > 0 ? stand : ranked;
+    const matched = own.length > 0;
+    const at = (index: number): Pick => ({
+      identifier: (pool[index] ?? pool[0])?.identifier,
+      matched,
+    });
+    return { calm: at(0), warm: at(1), clear: at(2) };
   };
+
+  return { female: forGender('female'), male: forGender('male') };
 }
 
-let cached: Record<VoiceStyle, string | undefined> | null = null;
+const EMPTY: Pick = { identifier: undefined, matched: false };
+const EMPTY_MAP: VoiceMap = {
+  female: { calm: EMPTY, warm: EMPTY, clear: EMPTY },
+  male: { calm: EMPTY, warm: EMPTY, clear: EMPTY },
+};
 
-async function voices(): Promise<Record<VoiceStyle, string | undefined>> {
+let cached: VoiceMap | null = null;
+
+async function voices(): Promise<VoiceMap> {
   if (cached) {
     return cached;
   }
@@ -49,7 +221,7 @@ async function voices(): Promise<Record<VoiceStyle, string | undefined>> {
     }
     return map;
   } catch {
-    return { calm: undefined, warm: undefined, clear: undefined };
+    return EMPTY_MAP;
   }
 }
 
@@ -58,19 +230,19 @@ async function voices(): Promise<Record<VoiceStyle, string | undefined>> {
  * gets stuck waiting for a voice.
  */
 export async function speakAs(
-  style: VoiceStyle,
+  { gender, style }: CallVoice,
   text: string,
   onDone?: () => void,
   volume = 1,
 ): Promise<void> {
   const { rate, pitch } = DELIVERY[style];
-  const voice = (await voices())[style];
+  const { identifier, matched } = (await voices())[gender][style];
   try {
     Speech.speak(text, {
       language: callLanguage(),
-      voice,
+      voice: identifier,
       rate,
-      pitch,
+      pitch: matched ? pitch : pitch * PITCH_SHIFT[gender],
       volume,
       useApplicationAudioSession: true,
       onDone,

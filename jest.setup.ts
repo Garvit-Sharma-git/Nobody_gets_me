@@ -106,13 +106,14 @@ jest.mock('expo-localization', () => ({
   getLocales: jest.fn(() => [{ languageTag: 'en-US', languageCode: 'en', regionCode: 'US' }]),
 }));
 
-// The guide's voice: three English voices, and each line "finishes" straight away.
+// The guide's voice: a female, a male and an unnamed English voice, and each line "finishes"
+// straight away.
 jest.mock('expo-speech', () => ({
   VoiceQuality: { Default: 'Default', Enhanced: 'Enhanced' },
   getAvailableVoicesAsync: jest.fn(async () => [
-    { identifier: 'en-gb-1', name: 'Three', language: 'en-GB', quality: 'Default' },
+    { identifier: 'en-gb-1', name: 'Daniel', language: 'en-GB', quality: 'Default' },
     { identifier: 'en-us-2', name: 'Two', language: 'en-US', quality: 'Default' },
-    { identifier: 'en-us-1', name: 'One', language: 'en-US', quality: 'Enhanced' },
+    { identifier: 'en-us-1', name: 'Samantha', language: 'en-US', quality: 'Enhanced' },
   ]),
   speak: jest.fn((_text: string, options?: { onDone?: () => void }) => {
     setTimeout(() => options?.onDone?.(), 0);
