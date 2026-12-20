@@ -17,6 +17,8 @@ export const supabase: SupabaseClient | null =
           autoRefreshToken: true,
           persistSession: true,
           detectSessionInUrl: false,
+          // Google sign-in comes back with a one-time code, swapped for a session on this phone.
+          flowType: 'pkce',
         },
       })
     : null;

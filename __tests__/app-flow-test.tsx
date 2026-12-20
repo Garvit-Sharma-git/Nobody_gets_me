@@ -24,6 +24,9 @@ import EditCardScreen from '@/app/(app)/session/edit-card';
 import EditLineScreen from '@/app/(app)/session/edit-line';
 import SettingsScreen from '@/app/(app)/settings';
 import RootLayout from '@/app/_layout';
+import AuthLayout from '@/app/auth/_layout';
+import AgeScreen from '@/app/auth/age';
+import AuthWelcomeScreen from '@/app/auth/index';
 import HelpScreen from '@/app/help';
 import NotForYouScreen from '@/app/not-for-you';
 import OnboardingLayout from '@/app/onboarding/_layout';
@@ -43,6 +46,7 @@ import {
   OPENER,
   SUPPORT,
 } from '@/application/guide/guide-lines';
+import { auth } from '@/composition/auth';
 import { reflectionEngine } from '@/composition/backend';
 import {
   useCallsStore,
@@ -67,6 +71,9 @@ const routes = {
   _layout: RootLayout,
   help: HelpScreen,
   'privacy-notice': PrivacyNoticeScreen,
+  'auth/_layout': AuthLayout,
+  'auth/index': AuthWelcomeScreen,
+  'auth/age': AgeScreen,
   'not-for-you': NotForYouScreen,
   'onboarding/_layout': OnboardingLayout,
   'onboarding/index': WelcomeScreen,
@@ -160,6 +167,9 @@ async function reachNextStep(text = SEEN) {
 
 beforeEach(async () => {
   await AsyncStorage.clear();
+  // Everyone here has an account; signing up and logging in are tested in auth-flow-test.
+  await auth.load();
+  await auth.logIn('sam@example.com', 'a-good-password');
   await SecureStore.deleteItemAsync('ngm.lock');
   useOnboardingStore.setState({
     ...initialOnboardingData,
@@ -713,6 +723,29 @@ describe('settings and privacy', () => {
     expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith('n1');
     await waitFor(() => expect(useLockStore.getState().enabled).toBe(false));
     expect(await SecureStore.getItemAsync('ngm.lock')).toBeNull();
+  });
+
+  test('logging out asks twice, then clears this phone and goes back to the start', async () => {
+    useReflectionsStore.setState({ reflections: [saved('r1', 'Left on read')] });
+    await renderRouter(routes, { initialUrl: '/settings' });
+    expect(await screen.findByTestId('account-email')).toHaveTextContent('sam@example.com');
+    await fireEvent.press(screen.getByTestId('log-out'));
+    expect(auth.user()).not.toBeNull();
+    await tapAgain('log-out');
+
+    expect(await screen.findByTestId('auth-create')).toBeTruthy();
+    expect(auth.user()).toBeNull();
+    expect(useReflectionsStore.getState().reflections).toHaveLength(0);
+    expect(useOnboardingStore.getState()).toMatchObject(initialOnboardingData);
+  });
+
+  test('deleting the account clears this phone too', async () => {
+    await renderRouter(routes, { initialUrl: '/settings' });
+    await fireEvent.press(await screen.findByTestId('delete-account'));
+    await tapAgain('delete-account');
+
+    expect(await screen.findByTestId('auth-create')).toBeTruthy();
+    expect(auth.user()).toBeNull();
   });
 
   test('withdrawing consent goes back to the promise step', async () => {

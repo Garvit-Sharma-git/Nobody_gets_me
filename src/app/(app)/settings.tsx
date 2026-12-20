@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { auth, deleteAccount, logOut } from '@/composition/auth';
 import { reflectionEngine } from '@/composition/backend';
 import { canUseBiometrics } from '@/composition/device';
 import {
@@ -26,6 +27,9 @@ import { Icon, type IconName } from '@/presentation/components/icon';
 import { PressableScale } from '@/presentation/components/pressable-scale';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { Toggle } from '@/presentation/components/toggle';
+import { AUTH_ERROR_TEXT } from '@/presentation/features/account/auth-errors';
+import { AuthNote } from '@/presentation/features/account/components/auth-note';
+import { useAuthUser } from '@/presentation/hooks/use-auth';
 import { useTheme } from '@/presentation/hooks/use-theme';
 import { sound } from '@/presentation/lib/sounds';
 import { radius, spacing } from '@/presentation/theme/tokens';
@@ -133,6 +137,9 @@ export default function SettingsScreen() {
   const [hasBiometrics, setHasBiometrics] = useState(false);
   const [cleared, setCleared] = useState(false);
   const [callsCleared, setCallsCleared] = useState(false);
+  const user = useAuthUser();
+  const { colors } = useTheme();
+  const [accountProblem, setAccountProblem] = useState<string | null>(null);
 
   useEffect(() => {
     canUseBiometrics().then(setHasBiometrics);
@@ -146,7 +153,42 @@ export default function SettingsScreen() {
         </ThemedText>
       </FadeIn>
 
-      <Section title="PRIVACY" order={1}>
+      <Section title="ACCOUNT" order={1}>
+        <View style={[styles.row, { backgroundColor: colors.surface }]}>
+          <Icon name="person-circle-outline" size={20} color="primary" />
+          <View style={styles.flex}>
+            <ThemedText variant="label">Signed in</ThemedText>
+            <ThemedText testID="account-email" variant="caption" color="textMuted">
+              {user?.email}
+            </ThemedText>
+          </View>
+        </View>
+        <ThemedText variant="caption" color="textMuted">
+          Your saved chats and calls stay only on this phone, so logging out deletes them here.
+        </ThemedText>
+        <ConfirmButton
+          testID="log-out"
+          label="Log out"
+          confirmLabel="Tap again to log out and clear this phone"
+          onConfirm={() => void logOut()}
+        />
+        <ConfirmButton
+          testID="delete-account"
+          label="Delete my account"
+          confirmLabel="Tap again to delete your account for good"
+          onConfirm={() => {
+            setAccountProblem(null);
+            void deleteAccount().then((result) => {
+              if (!result.ok) {
+                setAccountProblem(AUTH_ERROR_TEXT[result.error]);
+              }
+            });
+          }}
+        />
+        {accountProblem ? <AuthNote text={accountProblem} /> : null}
+      </Section>
+
+      <Section title="PRIVACY" order={2}>
         <ToggleRow
           testID="lock-switch"
           icon="lock-closed-outline"
@@ -176,7 +218,7 @@ export default function SettingsScreen() {
         />
       </Section>
 
-      <Section title="CALLS" order={2}>
+      <Section title="CALLS" order={3}>
         <Row
           testID="open-call-voice"
           icon="mic-outline"
@@ -190,7 +232,7 @@ export default function SettingsScreen() {
         />
       </Section>
 
-      <Section title="SOUNDS AND REMINDERS" order={3}>
+      <Section title="SOUNDS AND REMINDERS" order={4}>
         <ToggleRow
           testID="sounds-switch"
           icon="musical-notes-outline"
@@ -218,7 +260,7 @@ export default function SettingsScreen() {
         />
       </Section>
 
-      <Section title="PLAN" order={4}>
+      <Section title="PLAN" order={5}>
         <Row
           testID="open-plans"
           icon="sparkles-outline"
@@ -228,7 +270,7 @@ export default function SettingsScreen() {
         />
       </Section>
 
-      <Section title="HELP" order={5}>
+      <Section title="HELP" order={6}>
         <Row
           testID="open-help"
           icon="help-buoy-outline"
@@ -238,7 +280,7 @@ export default function SettingsScreen() {
         />
       </Section>
 
-      <Section title="YOUR DATA" order={6}>
+      <Section title="YOUR DATA" order={7}>
         <ThemedText variant="caption" color="textMuted">
           {cleared
             ? 'All saved chats deleted.'
@@ -281,7 +323,7 @@ export default function SettingsScreen() {
       </Section>
 
       {__DEV__ ? (
-        <Section title="DEVELOPER" order={7}>
+        <Section title="DEVELOPER" order={8}>
           <Button
             variant="secondary"
             label="Add sample cards"
@@ -299,6 +341,7 @@ export default function SettingsScreen() {
       <ThemedText variant="caption" color="textMuted" style={styles.version}>
         Nobody Gets Me · v{Constants.expoConfig?.version ?? '1.0.0'}
         {reflectionEngine.kind === 'demo' ? ' · demo AI' : ''}
+        {auth.kind === 'demo' ? ' · demo sign-in' : ''}
       </ThemedText>
     </AppScreen>
   );

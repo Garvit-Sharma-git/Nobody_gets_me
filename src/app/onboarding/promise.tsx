@@ -1,7 +1,6 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { localHelp } from '@/composition/device';
 import { useOnboardingStore } from '@/composition/stores';
 import { deleteEverything } from '@/composition/use-cases';
 import { PRIVACY_NOTICE_VERSION } from '@/domain/privacy/notice';
@@ -13,7 +12,7 @@ import { PressableScale } from '@/presentation/components/pressable-scale';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { OnboardingScreen } from '@/presentation/features/onboarding/components/onboarding-screen';
 import { useGoToStep } from '@/presentation/features/onboarding/navigation';
-import { HelplinePills } from '@/presentation/features/safety/helpline-pills';
+import { useAuthUser } from '@/presentation/hooks/use-auth';
 import { useTheme } from '@/presentation/hooks/use-theme';
 import type { ColorName } from '@/presentation/theme/colors';
 import { minTouchTarget, radius, spacing } from '@/presentation/theme/tokens';
@@ -40,10 +39,10 @@ const NOTS: { icon: IconName; tint: ColorName; title: string; line: string }[] =
 ];
 
 /**
- * What to expect, then one tap that confirms the person is 18 or older,
- * agrees to the privacy notice, and has seen where to get help in an emergency.
- * The notice and the help lines come first, so they're on screen before anyone taps, even on a
- * small phone.
+ * What to expect, then one tap that agrees to the privacy notice. Age was asked at sign-up; only
+ * someone whose account doesn't say is asked here to confirm they're 18 or older. The notice
+ * comes first, so it's on screen before anyone taps, even on a small phone. Help lines are in
+ * Settings, and appear by themselves whenever crisis words come up.
  */
 export default function PromiseScreen() {
   const router = useRouter();
@@ -55,7 +54,11 @@ export default function PromiseScreen() {
   const returning = useOnboardingStore(
     (state) => state.completedAt !== null && state.adultConfirmedAt !== null,
   );
-  const help = localHelp();
+  // Someone who gave their age at sign-up, on this phone or another, isn't asked again.
+  const accountAdultAt = useAuthUser()?.adultConfirmedAt ?? null;
+  const confirmAdult = useOnboardingStore((state) => state.confirmAdult);
+  const adultKnown =
+    useOnboardingStore((state) => state.adultConfirmedAt !== null) || accountAdultAt !== null;
 
   return (
     <OnboardingScreen
@@ -65,9 +68,12 @@ export default function PromiseScreen() {
         <>
           <Button
             testID="promise-accept"
-            label={returning ? 'I agree' : 'I’m 18 or older'}
+            label={returning || adultKnown ? 'I agree' : 'I’m 18 or older'}
             haptic="success"
             onPress={() => {
+              if (accountAdultAt) {
+                confirmAdult(accountAdultAt);
+              }
               acceptPromise(PRIVACY_NOTICE_VERSION);
               // Returning people are let back in by the route guards.
               if (!returning) {
@@ -86,7 +92,7 @@ export default function PromiseScreen() {
               confirmLabel="Tap again to delete everything"
               onConfirm={deleteEverything}
             />
-          ) : (
+          ) : adultKnown ? null : (
             // It can't be undone in the app, so it asks twice.
             <ConfirmButton
               key="under-18"
@@ -122,16 +128,6 @@ export default function PromiseScreen() {
             </ThemedText>
           </ThemedText>
         </PressableScale>
-      </FadeIn>
-
-      <FadeIn order={1} style={[styles.safety, { backgroundColor: colors.roseSoft }]}>
-        <ThemedText variant="label">This isn’t emergency help. {help.emergency}</ThemedText>
-        <HelplinePills
-          helplines={[
-            ...help.crisis.slice(0, 2),
-            ...help.abuse.filter((line) => !help.crisis.includes(line)),
-          ]}
-        />
       </FadeIn>
 
       <View style={styles.nots}>
@@ -195,11 +191,6 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
     gap: 2,
-  },
-  safety: {
-    borderRadius: radius.lg,
-    gap: spacing.sm,
-    padding: spacing.sm + spacing.xs + 2,
   },
   centered: {
     textAlign: 'center',

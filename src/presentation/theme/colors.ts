@@ -32,6 +32,12 @@ export const colors = {
   fur: '#F6CDAE',
   furShade: '#E2A77F',
   nose: '#D9837A',
+  // The first screen's brain: soft pink lobes, lighter where the light catches them, with
+  // deeper folds. Decoration only, so they never carry text.
+  brainLight: '#FCCAD0',
+  brain: '#F7A8B1',
+  brainShade: '#EE8D99',
+  brainFold: '#DD6A7B',
   // Dims the page behind a sheet the app draws itself, as in a browser.
   scrim: 'rgba(31, 29, 26, 0.4)',
   // The Untangle button: a lighter teal to start its gradient, and its soft glow.

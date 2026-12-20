@@ -87,7 +87,7 @@ function WelcomeScreen() {
             onPress={untangle}
           />
           <ThemedText variant="caption" color="textMuted" style={styles.centered}>
-            No sign-up needed
+            Takes about a minute
           </ThemedText>
         </>
       }>

@@ -1,0 +1,28 @@
+import type { AuthResult, AuthService } from '@/application/ports/auth';
+import { deleteEverything } from '@/composition/use-cases';
+import { demoAuth } from '@/infrastructure/auth/demo-auth';
+import { supabaseAuth } from '@/infrastructure/auth/supabase-auth';
+import { isSupabaseConfigured } from '@/infrastructure/backend/env';
+
+/** Real accounts once Supabase is configured; until then, a clearly labelled demo. */
+export const auth: AuthService = isSupabaseConfigured ? supabaseAuth : demoAuth;
+
+export type { AuthResult, AuthUser } from '@/application/ports/auth';
+
+/**
+ * Saved chats, calls and settings live only on this phone and aren't tied to the account, so
+ * logging out clears them: the next person to log in here never sees them.
+ */
+export async function logOut(): Promise<void> {
+  await auth.logOut();
+  deleteEverything();
+}
+
+/** Deletes the account on the server, then everything on this phone. */
+export async function deleteAccount(): Promise<AuthResult> {
+  const result = await auth.deleteAccount();
+  if (result.ok) {
+    deleteEverything();
+  }
+  return result;
+}

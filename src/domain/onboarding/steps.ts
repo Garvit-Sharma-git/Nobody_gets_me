@@ -1,7 +1,7 @@
 import type { AppStatus, OnboardingData } from '@/domain/onboarding/types';
 
 /**
- * Short, hands-on, and no sign-up before the first session:
+ * After signing up or logging in, short and hands-on:
  * 1. welcome shows the problem and lets the person untangle it;
  * 2. try is a quick go at the app's one big idea: what you know and what you're guessing;
  * 3. promise sets expectations (not a therapist, not a companion, not a judge), and records
@@ -41,9 +41,16 @@ export function isPromiseKept(data: OnboardingData, noticeVersion: string): bool
   );
 }
 
-export function getAppStatus(data: OnboardingData, noticeVersion: string): AppStatus {
+export function getAppStatus(
+  data: OnboardingData,
+  noticeVersion: string,
+  signedIn: boolean,
+): AppStatus {
   if (data.ageBlockedAt !== null) {
     return 'blocked';
+  }
+  if (!signedIn) {
+    return 'signed-out';
   }
   return data.completedAt !== null && isPromiseKept(data, noticeVersion) ? 'ready' : 'onboarding';
 }

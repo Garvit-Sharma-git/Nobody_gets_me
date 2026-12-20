@@ -19,6 +19,8 @@ export const useOnboardingStore = create<OnboardingState>()(
     (set) => ({
       ...initialOnboardingData,
       blockAsUnderage: () => set({ ageBlockedAt: now() }),
+      confirmAdult: (at) =>
+        set((state) => ({ adultConfirmedAt: state.adultConfirmedAt ?? at ?? now() })),
       withdrawPrivacy: () => set({ privacyConsent: null }),
       acceptPromise: (version) =>
         set((state) => {

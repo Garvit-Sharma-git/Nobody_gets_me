@@ -5,6 +5,11 @@ app for confusing human situations, for adults aged 18 to 27 in the US first, th
 Tagline: **Clarity before you react.** Not a therapist, not a companion, not a judge, not a
 dating coach, and not an engagement machine. Every session ends at a Clarity Card.
 
+## Accounts
+
+Everyone signs up or logs in before onboarding: email and password, or Google. Sign-up asks for a
+birth month and year first, so nobody under 18 gives an email. See `docs/accounts.md`.
+
 ## Navigation
 
 Three tabs in a floating bar: **Home**, **Chat** and **History**. On each, Settings is the gear
@@ -154,6 +159,7 @@ always the person's choice.
 
 - Voice notes, weekly reflection and export beyond sharing a card as text (P1).
 - Understanding a screenshot beyond its words, such as who said what, and pattern insights (P2).
-- Accounts, server storage and store payments: they need the backend and a development build.
+- Sign in with Apple, needed alongside Google before an iOS release (`docs/accounts.md`).
+- Server storage and store payments: they need the backend and a development build.
 - Storage will need a move: every saved card sits in one encrypted entry, and Android struggles
   with a single entry over about 2 MB. Move cards to SQLite before people save hundreds.

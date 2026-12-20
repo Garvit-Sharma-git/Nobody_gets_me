@@ -11,7 +11,8 @@ export type OnboardingData = {
   interests: Interest[];
 };
 
-export type AppStatus = 'onboarding' | 'blocked' | 'ready';
+/** Under 18 comes first, then signing in, then onboarding, then the app. */
+export type AppStatus = 'signed-out' | 'onboarding' | 'blocked' | 'ready';
 
 /** What someone usually does with a confusing moment. It words the last step, and is never saved. */
 export type Habit = 'retype' | 'group-chat' | 'replay' | 'go-quiet';

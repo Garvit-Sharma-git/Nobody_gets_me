@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { auth } from '@/composition/auth';
 import { queryClient } from '@/composition/backend';
 import { showRemindersWhileOpen } from '@/composition/device';
 import { useLockStore, useOnboardingStore, useReflectionsStore } from '@/composition/stores';
@@ -14,6 +15,7 @@ import type { AppStatus } from '@/domain/onboarding/types';
 import { LaunchCover } from '@/presentation/components/launch-cover';
 import { LockGate } from '@/presentation/features/lock/components/lock-gate';
 import { useAppStatus } from '@/presentation/hooks/use-app-status';
+import { useAuthLoaded } from '@/presentation/hooks/use-auth';
 import { useHydrated } from '@/presentation/hooks/use-hydrated';
 import { useTheme } from '@/presentation/hooks/use-theme';
 import { fontAssets } from '@/presentation/theme/fonts';
@@ -32,6 +34,7 @@ showRemindersWhileOpen();
  */
 const ENTRY_ROUTE = {
   ready: { name: '(app)' },
+  'signed-out': { name: 'auth' },
   onboarding: { name: 'onboarding' },
   blocked: { name: 'not-for-you' },
 } as const satisfies Record<AppStatus, { name: string }>;
@@ -41,15 +44,18 @@ export default function RootLayout() {
   const onboardingHydrated = useHydrated(useOnboardingStore);
   const reflectionsHydrated = useHydrated(useReflectionsStore);
   const lockLoaded = useLockStore((state) => state.loaded);
-  const hydrated = onboardingHydrated && reflectionsHydrated && lockLoaded;
+  const authLoaded = useAuthLoaded();
+  const hydrated = onboardingHydrated && reflectionsHydrated && lockLoaded && authLoaded;
   const status = useAppStatus();
   const { colors } = useTheme();
   const [firstScreenUp, setFirstScreenUp] = useState(false);
   const ready = hydrated && (fontsLoaded || fontError !== null);
 
   // The lock is read before anything shows, so a locked app never flashes its content.
+  // So is the saved session, so a signed-in person never glimpses the sign-in screen.
   useEffect(() => {
     void useLockStore.getState().load();
+    void auth.load();
   }, []);
 
   if (!ready) {
@@ -83,6 +89,9 @@ export default function RootLayout() {
             {/* Exactly one of these groups is available at a time. */}
             <Stack.Protected guard={status === 'ready'} redirectTo={entry}>
               <Stack.Screen name="(app)" />
+            </Stack.Protected>
+            <Stack.Protected guard={status === 'signed-out'} redirectTo={entry}>
+              <Stack.Screen name="auth" />
             </Stack.Protected>
             <Stack.Protected guard={status === 'onboarding'} redirectTo={entry}>
               <Stack.Screen name="onboarding" />

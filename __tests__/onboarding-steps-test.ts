@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { useOnboardingStore } from '@/composition/stores';
+import { cleanEmail, isAdult, isPlausibleBirthYear, isValidEmail } from '@/domain/account/account';
 import { getAppStatus, initialOnboardingData, resumeStep } from '@/domain/onboarding/steps';
 import type { OnboardingData } from '@/domain/onboarding/types';
 
@@ -15,26 +16,60 @@ const done: OnboardingData = { ...promised, completedAt: at };
 
 describe('onboarding status', () => {
   test('a new person starts at the welcome screen', () => {
-    expect(getAppStatus(initialOnboardingData, 'v2')).toBe('onboarding');
+    expect(getAppStatus(initialOnboardingData, 'v2', true)).toBe('onboarding');
     expect(resumeStep(initialOnboardingData, 'v2')).toBe('welcome');
   });
 
   test('after the promise, the optional preferences come next', () => {
-    expect(getAppStatus(promised, 'v2')).toBe('onboarding');
+    expect(getAppStatus(promised, 'v2', true)).toBe('onboarding');
     expect(resumeStep(promised, 'v2')).toBe('preferences');
   });
 
   test('the last step finishes onboarding', () => {
-    expect(getAppStatus(done, 'v2')).toBe('ready');
+    expect(getAppStatus(done, 'v2', true)).toBe('ready');
   });
 
   test('a new privacy notice sends a returning person back to the promise step', () => {
-    expect(getAppStatus(done, 'v3')).toBe('onboarding');
+    expect(getAppStatus(done, 'v3', true)).toBe('onboarding');
     expect(resumeStep(done, 'v3')).toBe('promise');
   });
 
+  test('nobody gets past the start without signing in, except to the under-18 screen', () => {
+    expect(getAppStatus(done, 'v2', false)).toBe('signed-out');
+    expect(getAppStatus({ ...initialOnboardingData, ageBlockedAt: at }, 'v2', false)).toBe(
+      'blocked',
+    );
+  });
+
   test('someone under 18 is blocked', () => {
-    expect(getAppStatus({ ...initialOnboardingData, ageBlockedAt: at }, 'v2')).toBe('blocked');
+    expect(getAppStatus({ ...initialOnboardingData, ageBlockedAt: at }, 'v2', true)).toBe(
+      'blocked',
+    );
+  });
+});
+
+describe('accounts', () => {
+  const now = new Date(2026, 11, 20);
+
+  test('18 or older, counting by birth month', () => {
+    expect(isAdult(2008, 12, now)).toBe(true);
+    expect(isAdult(2008, 11, now)).toBe(true);
+    expect(isAdult(2009, 1, now)).toBe(false);
+    expect(isAdult(2009, 12, now)).toBe(false);
+    expect(isAdult(1990, 6, now)).toBe(true);
+  });
+
+  test('a birth year has to be a real one', () => {
+    expect(isPlausibleBirthYear(2001, now)).toBe(true);
+    expect(isPlausibleBirthYear(1890, now)).toBe(false);
+    expect(isPlausibleBirthYear(2030, now)).toBe(false);
+  });
+
+  test('emails are checked for typos and tidied', () => {
+    expect(isValidEmail('sam@example.com')).toBe(true);
+    expect(isValidEmail('sam@example')).toBe(false);
+    expect(isValidEmail('sam example.com')).toBe(false);
+    expect(cleanEmail('  Sam@Example.COM ')).toBe('sam@example.com');
   });
 });
 

@@ -89,6 +89,8 @@ export type OnboardingState = OnboardingData & {
   openFirstSession: boolean;
   clearFirstSession: () => void;
   blockAsUnderage: () => void;
+  /** Records that the person is 18 or older, from sign-up or from their account. */
+  confirmAdult: (at?: string) => void;
   /** Withdraws consent; the app can't create anything new until it's given again. */
   withdrawPrivacy: () => void;
   /** The promise step: 18 or older, privacy notice agreed, safety note seen. */

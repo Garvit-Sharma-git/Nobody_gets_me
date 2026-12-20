@@ -24,6 +24,7 @@ import ReadyScreen from '@/app/onboarding/ready';
 import TryScreen from '@/app/onboarding/try';
 import PrivacyNoticeScreen from '@/app/privacy-notice';
 import { OPENER } from '@/application/guide/guide-lines';
+import { auth } from '@/composition/auth';
 import {
   useCallsStore,
   useFeedbackStore,
@@ -72,6 +73,9 @@ const promised = {
 
 beforeEach(async () => {
   await AsyncStorage.clear();
+  // Everyone here has an account; signing up and logging in are tested in auth-flow-test.
+  await auth.load();
+  await auth.logIn('sam@example.com', 'a-good-password');
   useOnboardingStore.getState().reset();
   usePlansStore.getState().reset();
   useSessionStore.getState().reset();
@@ -124,10 +128,8 @@ describe('onboarding', () => {
       ),
     ).toBeTruthy();
     expect(screen.getByLabelText('Not a judge. No verdicts on you or anyone else')).toBeTruthy();
-    expect(screen.getByText('This isn’t emergency help. In an emergency, call 911.')).toBeTruthy();
-    expect(screen.getByLabelText('Call 988 Lifeline on 9 8 8')).toBeTruthy();
-    expect(screen.getByLabelText(/^Call National Domestic Violence Hotline/)).toBeTruthy();
-    expect(screen.getByText('Domestic violence 1-800-799-7233')).toBeTruthy();
+    // Help lines live in Settings and appear by themselves when crisis words come up.
+    expect(screen.queryByText(/This isn’t emergency help/)).toBeNull();
     await fireEvent.press(screen.getByTestId('promise-accept'));
 
     expect(await screen.findByText('What would you like help with?')).toBeTruthy();

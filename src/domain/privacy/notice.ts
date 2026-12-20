@@ -6,7 +6,7 @@
  * before launch. Bump PRIVACY_NOTICE_VERSION whenever the meaning changes: everyone is then
  * asked to agree again.
  */
-export const PRIVACY_NOTICE_VERSION = '2026-12-19.2-draft';
+export const PRIVACY_NOTICE_VERSION = '2026-12-20.1-draft';
 
 export type NoticeSection = { title: string; paragraphs: string[] };
 
@@ -15,6 +15,15 @@ export const PRIVACY_NOTICE: NoticeSection[] = [
     title: 'The short version',
     paragraphs: [
       'What you write is used only to help you think it through. Cards you save stay on this phone, encrypted. You can delete them, or everything, at any time.',
+    ],
+  },
+  {
+    title: 'Your account',
+    paragraphs: [
+      'To use the app you create an account with your email and a password, or with Google. Accounts are run by Supabase, our backend provider, which stores your email, a scrambled form of your password that can’t be read back, and when you confirmed you’re 18 or older.',
+      'If you sign in with Google, Google shares your email address with us, along with your name and profile picture, which we don’t use.',
+      'We ask for your birth month and year once, at sign-up, to check that the app fits your age. Only the outcome is kept, never the date itself.',
+      'Your account isn’t linked to what you write: your saved chats and calls stay only on this phone, so logging out deletes them from it. You can delete your account at any time in Settings.',
     ],
   },
   {
@@ -61,7 +70,7 @@ export const PRIVACY_NOTICE: NoticeSection[] = [
   {
     title: 'Your choices',
     paragraphs: [
-      'You can edit or delete any card or call, or delete everything, in Settings.',
+      'You can edit or delete any card or call, delete everything, or delete your account, in Settings.',
       'You can withdraw your consent at any time. The app can’t start new sessions without it, and you can delete your saved cards instead.',
       'Depending on where you live, you may have more rights, such as asking what we hold about you. In the UK, you can also complain to the Information Commissioner’s Office.',
     ],
