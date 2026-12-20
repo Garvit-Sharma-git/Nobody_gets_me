@@ -11,7 +11,6 @@ import { FREE_SESSIONS_PER_MONTH, freeSessionsLeft } from '@/domain/plans/plans'
 import { AppScreen } from '@/presentation/components/app-screen';
 import { Button } from '@/presentation/components/button';
 import { Chip } from '@/presentation/components/chip';
-import { SettingsButton } from '@/presentation/components/settings-button';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { CallButton } from '@/presentation/features/calls/components/call-button';
 import { ChatComposer } from '@/presentation/features/reflect/components/chat/chat-composer';
@@ -148,7 +147,6 @@ export default function ChatTab() {
       keyboard
       scroll={false}
       ambient={false}
-      left={<SettingsButton />}
       center={
         hasReplied || draft.trim() ? (
           <NewChatButton confirm={!savedId && (hasReplied || draft.trim().length > 0)} />

@@ -63,6 +63,7 @@ export type PreferencesState = Preferences & {
   setRevisitReminders: (on: boolean) => void;
   setCallVoice: (voice: Preferences['callVoice']) => void;
   setSounds: (on: boolean) => void;
+  setPauseAnimal: (animal: Preferences['pauseAnimal']) => void;
   reset: () => void;
 };
 

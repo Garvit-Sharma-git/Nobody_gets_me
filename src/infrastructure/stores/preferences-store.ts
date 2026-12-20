@@ -13,16 +13,18 @@ export const usePreferencesStore = create<PreferencesState>()(
       setRevisitReminders: (revisitReminders) => set({ revisitReminders }),
       setCallVoice: (callVoice) => set({ callVoice }),
       setSounds: (sounds) => set({ sounds }),
+      setPauseAnimal: (pauseAnimal) => set({ pauseAnimal }),
       reset: () => set(DEFAULT_PREFERENCES),
     }),
     {
       name: 'ngm.preferences',
       version: 5,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ revisitReminders, callVoice, sounds }) => ({
+      partialize: ({ revisitReminders, callVoice, sounds, pauseAnimal }) => ({
         revisitReminders,
         callVoice,
         sounds,
+        pauseAnimal,
       }),
       migrate: (persisted, version) => {
         const state = (persisted ?? {}) as Partial<Preferences> & { checkIns?: boolean };
@@ -32,6 +34,7 @@ export const usePreferencesStore = create<PreferencesState>()(
           // Before version 5 the voice had no gender, so the person picks again, once.
           callVoice: version < 5 ? null : (state.callVoice ?? null),
           sounds: state.sounds ?? DEFAULT_PREFERENCES.sounds,
+          pauseAnimal: state.pauseAnimal ?? DEFAULT_PREFERENCES.pauseAnimal,
         };
       },
     },

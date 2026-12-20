@@ -38,16 +38,20 @@ export function friendlyDay(iso: string, now: Date = new Date()): string {
   return `on ${shortDate(date)}`;
 }
 
-/** A greeting for the hour. It says nothing about how long it's been since the last visit. */
-export function greeting(now: Date = new Date()): string {
+export type TimeOfDay = 'morning' | 'afternoon' | 'evening';
+
+/** Evening runs through the night, until 5 am. */
+export function timeOfDay(now: Date = new Date()): TimeOfDay {
   const hour = now.getHours();
   if (hour >= 5 && hour < 12) {
-    return 'Good morning.';
+    return 'morning';
   }
-  if (hour >= 12 && hour < 17) {
-    return 'Good afternoon.';
-  }
-  return 'Good evening.';
+  return hour >= 12 && hour < 17 ? 'afternoon' : 'evening';
+}
+
+/** A greeting for the hour. It says nothing about how long it's been since the last visit. */
+export function greeting(now: Date = new Date()): string {
+  return `Good ${timeOfDay(now)}.`;
 }
 
 /** Which heading a saved card sits under in History. */

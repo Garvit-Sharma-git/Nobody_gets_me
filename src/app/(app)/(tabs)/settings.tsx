@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
-import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { auth, deleteAccount, logOut } from '@/composition/auth';
@@ -19,7 +19,6 @@ import { voiceLabel } from '@/domain/calls/voices';
 import { sampleReflections } from '@/domain/cards/samples';
 import { FREE_SESSIONS_PER_MONTH, freeSessionsLeft } from '@/domain/plans/plans';
 import { AppScreen } from '@/presentation/components/app-screen';
-import { BackButton } from '@/presentation/components/back-button';
 import { Button } from '@/presentation/components/button';
 import { ConfirmButton } from '@/presentation/components/confirm-button';
 import { FadeIn } from '@/presentation/components/fade-in';
@@ -29,6 +28,7 @@ import { ThemedText } from '@/presentation/components/themed-text';
 import { Toggle } from '@/presentation/components/toggle';
 import { AUTH_ERROR_TEXT } from '@/presentation/features/account/auth-errors';
 import { AuthNote } from '@/presentation/features/account/components/auth-note';
+import { CallButton } from '@/presentation/features/calls/components/call-button';
 import { useAuthUser } from '@/presentation/hooks/use-auth';
 import { useTheme } from '@/presentation/hooks/use-theme';
 import { sound } from '@/presentation/lib/sounds';
@@ -141,12 +141,19 @@ export default function SettingsScreen() {
   const { colors } = useTheme();
   const [accountProblem, setAccountProblem] = useState<string | null>(null);
 
-  useEffect(() => {
-    canUseBiometrics().then(setHasBiometrics);
-  }, []);
+  // The tab stays mounted, so each visit starts fresh: no old "deleted" notes, and Face ID or a
+  // fingerprint set up since the last visit is noticed.
+  useFocusEffect(
+    useCallback(() => {
+      setCleared(false);
+      setCallsCleared(false);
+      setAccountProblem(null);
+      canUseBiometrics().then(setHasBiometrics);
+    }, []),
+  );
 
   return (
-    <AppScreen left={<BackButton />}>
+    <AppScreen tab right={<CallButton />}>
       <FadeIn order={0}>
         <ThemedText variant="title" accessibilityRole="header">
           Settings

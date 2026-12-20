@@ -6,7 +6,7 @@ import type { Reflection } from '@/domain/cards/types';
 import { startersFor } from '@/domain/clarity/starters';
 import { STARTERS } from '@/domain/clarity/taxonomy';
 import { answersOf } from '@/domain/session/session';
-import { pauseAt, pauseLength } from '@/domain/wellbeing/pause';
+import { BREATH_PULSES, pauseAt, pauseLength } from '@/domain/wellbeing/pause';
 import { pickQuote, QUOTES } from '@/domain/wellbeing/quotes';
 import { buildDemoClarity } from '@/infrastructure/ai/demo-engine';
 import { migrateV1, migrateV2 } from '@/infrastructure/stores/reflection-migrations';
@@ -265,6 +265,14 @@ describe('the one-minute pause', () => {
     expect(pauseAt(10_000).phase).toBe('in');
     expect(pauseAt(59_999)).toEqual({ phase: 'out', secondsLeft: 1 });
     expect(pauseAt(60_000)).toEqual({ phase: 'done', secondsLeft: 0 });
+  });
+
+  test('the taps gather while breathing in and spread out while breathing out', () => {
+    const gaps = (phase: 'in' | 'out') =>
+      BREATH_PULSES[phase].slice(1).map(({ at }, index) => at - BREATH_PULSES[phase][index].at);
+    const sorted = (values: number[]) => [...values].sort((a, b) => a - b);
+    expect(gaps('in')).toEqual(sorted(gaps('in')).reverse());
+    expect(gaps('out')).toEqual(sorted(gaps('out')));
   });
 });
 

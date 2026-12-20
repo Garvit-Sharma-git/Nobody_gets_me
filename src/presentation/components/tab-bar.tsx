@@ -22,6 +22,7 @@ const ICONS: Record<string, { selected: IconName; idle: IconName }> = {
   index: { selected: 'home', idle: 'home-outline' },
   chat: { selected: 'chatbubbles', idle: 'chatbubbles-outline' },
   history: { selected: 'time', idle: 'time-outline' },
+  settings: { selected: 'settings', idle: 'settings-outline' },
 };
 
 const CAPSULE_HEIGHT = 64;
