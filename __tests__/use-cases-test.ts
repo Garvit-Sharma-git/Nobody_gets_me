@@ -288,6 +288,75 @@ describe('the guide', () => {
   });
 });
 
+describe('coming back to the chat', () => {
+  const HOURS = 60 * 60 * 1000;
+  /** Moves everything said back in time, as if the person had been away. */
+  const away = (session: ReturnType<typeof guideWith>['session'], hours: number) =>
+    session.setState({
+      messages: session.getState().messages.map((message) => ({
+        ...message,
+        at: (message.at ?? Date.now()) - hours * HOURS,
+      })),
+    });
+  // An evening, so the greeting is known; the late-night test moves the clock itself.
+  beforeEach(() => jest.useFakeTimers({ now: new Date(2026, 11, 21, 19, 30) }));
+  afterEach(() => jest.useRealTimers());
+  const evening = () => new Date();
+
+  test('after two hours with nothing written, the guide starts afresh for the time of day', () => {
+    const { guide, session } = guideWith(fakeEngine());
+    guide.openConversation();
+    away(session, 1);
+    expect(guide.welcome(evening())).toEqual([]);
+    away(session, 2);
+    const [said] = guide.welcome(evening());
+    expect(said.text).toMatch(/^Good evening\. What’s on your mind\?/);
+    expect(session.getState().messages).toHaveLength(1);
+  });
+
+  test('an unsaved talk is never thrown away: the person picks it up or starts fresh', async () => {
+    const engine = fakeEngine();
+    const { guide, session } = guideWith(engine);
+    guide.openConversation();
+    await guide.reply('They haven’t replied since Tuesday');
+    away(session, 3);
+    const [asked] = guide.welcome(evening());
+    expect(asked).toMatchObject({ returning: 'ask', text: expect.stringMatching(/^Welcome back/) });
+    // Asked once, not again on every visit.
+    expect(guide.welcome(evening())).toEqual([]);
+
+    guide.carryOn();
+    await guide.reply('Still nothing from them');
+    // The welcome lines are the app's, so the AI never reads them.
+    expect(engine.converse.mock.calls.at(-1)?.[0].turns).not.toContainEqual(
+      expect.objectContaining({ text: expect.stringMatching(/Welcome back|Carry on/) }),
+    );
+    expect(session.getState().text).toBe('They haven’t replied since Tuesday');
+
+    away(session, 3);
+    guide.welcome(evening());
+    guide.startFresh(evening());
+    expect(session.getState()).toMatchObject({ text: '', stage: 'share' });
+    expect(session.getState().messages.map((message) => message.from)).toEqual(['guide']);
+  });
+
+  test('help on screen is never interrupted, late at night is a plain hello', async () => {
+    const { guide, session } = guideWith(fakeEngine());
+    guide.openConversation();
+    await guide.reply('I want to die');
+    away(session, 5);
+    expect(guide.welcome(evening())).toEqual([]);
+    expect(session.getState().stage).toBe('support');
+
+    jest.setSystemTime(new Date(2026, 11, 22, 2, 0));
+    const late = new Date();
+    const fresh = guideWith(fakeEngine());
+    fresh.guide.openConversation();
+    away(fresh.session, 3);
+    expect(fresh.guide.welcome(late)[0].text).toMatch(/^Hi\. What’s on your mind/);
+  });
+});
+
 describe('saved cards and their reminders', () => {
   const setUp = (allowed: boolean) => {
     const scheduler = {

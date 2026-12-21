@@ -67,6 +67,16 @@ on the phone where it can (`src/infrastructure/device/photo-reader.ts` with Appl
 ML Kit; `src/application/dictation/dictation.ts`), so both need a development build. In Expo Go
 each explains that, and the person types instead.
 
+The guide's words are plain text with no bubble and no avatar; the person's sit in soft bubbles on
+the right, with "Read" under the latest once the guide has it. A quiet time ("Today 5:16 PM") marks
+where the chat began and any gap of two hours or more.
+
+Coming back to the chat after two hours without a word, the guide starts afresh itself: a greeting
+for the time of day ("Good evening. What's on your mind?") if nothing was written or the chat was
+saved or finished, or "Welcome back. Do you want to pick up where you left off, or start fresh?",
+with Keep going and Start fresh, if an unsaved talk is still open. These lines are kept out of what
+the AI reads, they're asked once, and the help lines are never interrupted.
+
 The conversation stays in memory while the app is open, so switching tabs never loses it. "New
 chat" clears it (asking first once something unsaved is written), and Done starts the next one
 fresh. Saving keeps the card together with the whole chat.

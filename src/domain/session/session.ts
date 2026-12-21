@@ -86,6 +86,20 @@ export function answersOf(state: Pick<SessionData, 'followUps' | 'answers'>): An
     .filter((pair): pair is Answer => Boolean(pair.answer));
 }
 
+/** After this long without a word, coming back to the chat starts afresh. */
+export const FRESH_AFTER_MS = 2 * 60 * 60 * 1000;
+
+/** When anything was last said in this conversation, or null if nothing has a time. */
+export function lastActivity(state: Pick<SessionData, 'messages'>): number | null {
+  for (let index = state.messages.length - 1; index >= 0; index -= 1) {
+    const { at } = state.messages[index];
+    if (at !== undefined) {
+      return at;
+    }
+  }
+  return null;
+}
+
 /** How many back-and-forths the AI reads at most, newest kept, so a long talk stays affordable. */
 export const MAX_TURNS = 30;
 
@@ -95,7 +109,7 @@ export const MAX_TURNS = 30;
  */
 export function turnsOf(state: Pick<SessionData, 'messages'>): ConversationTurn[] {
   return state.messages
-    .filter((message) => message.from === 'you' || !message.step)
+    .filter((message) => !message.returning && (message.from === 'you' || !message.step))
     .map(({ from, text }) => ({ from, text }))
     .slice(-MAX_TURNS);
 }
@@ -113,7 +127,7 @@ export function conversationAnswers(state: Pick<SessionData, 'messages'>, max = 
   const { messages } = state;
   messages.forEach((message, index) => {
     if (message.from === 'guide') {
-      if (!message.step && !message.offersCard) {
+      if (!message.step && !message.offersCard && !message.returning) {
         lastGuide = message.text;
       }
     } else if (first) {
