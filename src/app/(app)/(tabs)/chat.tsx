@@ -1,12 +1,13 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useRef } from 'react';
-import { ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef } from 'react';
+import { AppState, ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
 
 import { usePlansStore, useSessionStore } from '@/composition/stores';
 import { chatGuide } from '@/composition/use-cases';
 import { STARTERS } from '@/domain/clarity/taxonomy';
 import type { Stage } from '@/domain/clarity/types';
 import { FREE_SESSIONS_PER_MONTH, freeSessionsLeft } from '@/domain/plans/plans';
+import { FRESH_AFTER_MS } from '@/domain/session/session';
 import { AppScreen } from '@/presentation/components/app-screen';
 import { Button } from '@/presentation/components/button';
 import { Chip } from '@/presentation/components/chip';
@@ -18,6 +19,7 @@ import { NewChatButton } from '@/presentation/features/reflect/components/chat/n
 import { SessionSteps } from '@/presentation/features/reflect/components/chat/session-steps';
 import { StepWidget } from '@/presentation/features/reflect/components/chat/step-widget';
 import { ThinkingBubble } from '@/presentation/features/reflect/components/chat/thinking-bubble';
+import { TimeMark } from '@/presentation/features/reflect/components/chat/time-mark';
 import { useTheme } from '@/presentation/hooks/use-theme';
 import { maxContentWidth, radius, spacing } from '@/presentation/theme/tokens';
 
@@ -37,7 +39,8 @@ const PLACEHOLDERS: Partial<Record<Stage, string>> = {
  * step at a time: it reflects feelings and needs, separates what's known from what's assumed,
  * offers a few other ways to see it, and lets the person choose their next step. Every step can
  * be answered in their own words or with a tap, and it ends at the Clarity Card. The
- * conversation stays while the app is open, and "New chat" clears it.
+ * conversation stays while the app is open, and "New chat" clears it. Coming back after a couple
+ * of hours, the guide starts afresh, or asks whether to pick up an unsaved talk.
  */
 export default function ChatTab() {
   const router = useRouter();
@@ -71,6 +74,19 @@ export default function ChatTab() {
     }
   }, [fresh, prompt]);
 
+  // Each time the chat comes into view, or the app comes back to the front on it.
+  useFocusEffect(
+    useCallback(() => {
+      chatGuide.welcome(new Date());
+      const watch = AppState.addEventListener('change', (now) => {
+        if (now === 'active') {
+          chatGuide.welcome(new Date());
+        }
+      });
+      return () => watch.remove();
+    }, []),
+  );
+
   const send = async () => {
     const text = draft.trim();
     if (!text || busy) {
@@ -81,6 +97,8 @@ export default function ChatTab() {
   };
 
   const hasReplied = messages.some((message) => message.from === 'you');
+  const lastYours = messages.findLastIndex((message) => message.from === 'you');
+  const asking = messages.at(-1)?.returning === 'ask';
   // A new session can't start once the month's free ones are used. Saved chats stay open.
   const outOfSessions = stage === 'share' && !counted && left <= 0;
   const placeholder = PLACEHOLDERS[stage];
@@ -168,23 +186,50 @@ export default function ChatTab() {
           }
         }}>
         <View style={styles.column}>
-          {messages.map((message, index) => (
-            <View
-              key={message.id}
-              onLayout={
-                index === messages.length - 1
-                  ? (event) => {
-                      newestY.current = event.nativeEvent.layout.y;
-                    }
-                  : undefined
-              }
-              style={styles.item}>
-              <MessageBubble message={message} lead={!hasReplied && messages.length === 1} />
-              {message.step ? (
-                <StepWidget step={message.step} current={message.step === stage} />
-              ) : null}
-            </View>
-          ))}
+          {messages.map((message, index) => {
+            const before = messages[index - 1]?.at;
+            const marked =
+              message.at !== undefined &&
+              (index === 0 || before === undefined || message.at - before >= FRESH_AFTER_MS);
+            return (
+              <View
+                key={message.id}
+                onLayout={
+                  index === messages.length - 1
+                    ? (event) => {
+                        newestY.current = event.nativeEvent.layout.y;
+                      }
+                    : undefined
+                }
+                style={styles.item}>
+                {marked && message.at !== undefined ? <TimeMark at={message.at} /> : null}
+                <MessageBubble
+                  message={message}
+                  lead={!hasReplied && messages.length === 1}
+                  read={index === lastYours && (busy || index < messages.length - 1)}
+                />
+                {message.step ? (
+                  <StepWidget step={message.step} current={message.step === stage} />
+                ) : null}
+                {asking && index === messages.length - 1 ? (
+                  <View style={styles.chips}>
+                    <Chip
+                      testID="welcome-keep-going"
+                      label="Keep going"
+                      selected={false}
+                      onSelect={() => chatGuide.carryOn()}
+                    />
+                    <Chip
+                      testID="welcome-start-fresh"
+                      label="Start fresh"
+                      selected={false}
+                      onSelect={() => chatGuide.startFresh(new Date())}
+                    />
+                  </View>
+                ) : null}
+              </View>
+            );
+          })}
           {busy ? <ThinkingBubble /> : null}
         </View>
       </ScrollView>

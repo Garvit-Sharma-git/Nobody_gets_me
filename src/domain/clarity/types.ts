@@ -137,6 +137,13 @@ export type ChatMessage = {
   step?: ChatStep;
   /** The guide offered to put the conversation on a Clarity Card, so "yes" means make it. */
   offersCard?: boolean;
+  /** When it was said, in milliseconds since 1970. Older saved chats don't have it. */
+  at?: number;
+  /**
+   * The guide's words to someone coming back after a while: asking whether to pick up where they
+   * left off or start fresh, or carrying on. They're the app's, not part of the conversation.
+   */
+  returning?: 'ask' | 'carry-on';
 };
 
 /** One turn of the conversation, as the AI reads it. */

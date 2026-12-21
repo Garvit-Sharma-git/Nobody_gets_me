@@ -6,7 +6,7 @@ import { buildReflection } from '@/domain/cards/build-reflection';
 import { cardFromSession } from '@/domain/cards/clarity-card';
 import type { ChatMessage, ChatStep, CheckStep } from '@/domain/clarity/types';
 import { detectSafetyConcern } from '@/domain/safety/detect';
-import { turnsOf } from '@/domain/session/session';
+import { FRESH_AFTER_MS, lastActivity, turnsOf } from '@/domain/session/session';
 
 /**
  * The guide: one conversation that talks a situation through, the same way in the chat and on
@@ -92,6 +92,46 @@ export function createGuide(deps: GuideDeps) {
   function openConversation(): ChatMessage {
     session().setStage('share');
     return say(lines.OPENER);
+  }
+
+  /**
+   * Someone opens the chat after a couple of hours without a word. If nothing was written, or the
+   * chat was saved or finished, the guide starts afresh with a greeting for the time of day. If an
+   * unsaved talk is still open, it asks whether to pick it up or start fresh, and the person
+   * decides. Help on screen is never interrupted, and a recent chat is left as it is.
+   */
+  function welcome(now: Date): ChatMessage[] {
+    const state = session();
+    const last = lastActivity(state);
+    if (
+      state.busy ||
+      state.stage === 'support' ||
+      last === null ||
+      now.getTime() - last < FRESH_AFTER_MS ||
+      state.messages.at(-1)?.returning === 'ask'
+    ) {
+      return [];
+    }
+    const wrote = state.messages.some((message) => message.from === 'you');
+    if (!wrote || state.savedId || state.stage === 'done') {
+      return startFresh(now);
+    }
+    return [state.addMessage({ from: 'guide', ...lines.WELCOME_BACK, returning: 'ask' })];
+  }
+
+  /** A new conversation, opened with a greeting for the time of day. */
+  function startFresh(now: Date): ChatMessage[] {
+    session().reset();
+    session().setStage('share');
+    return [say(lines.freshOpener(now.getHours()))];
+  }
+
+  /** The person chose to pick up where they left off. */
+  function carryOn(): ChatMessage[] {
+    if (session().messages.at(-1)?.returning !== 'ask') {
+      return [];
+    }
+    return [session().addMessage({ from: 'guide', ...lines.CARRY_ON, returning: 'carry-on' })];
   }
 
   /** The guide's last turn before what the person just said. */
@@ -466,6 +506,9 @@ export function createGuide(deps: GuideDeps) {
 
   return {
     openConversation,
+    welcome,
+    startFresh,
+    carryOn,
     reply,
     /** "Make my card": lays the conversation out now. */
     makeCard: () => attempt(makeCard),

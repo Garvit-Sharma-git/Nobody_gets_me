@@ -46,6 +46,8 @@ export const typography = {
   display: { fontFamily: fontFamily.display, fontSize: 34, lineHeight: 40, letterSpacing: -0.6 },
   title: { fontFamily: fontFamily.display, fontSize: 28, lineHeight: 34, letterSpacing: -0.4 },
   heading: { fontSize: 19, lineHeight: 26, fontWeight: 600, letterSpacing: -0.2 },
+  /** What the guide says in the chat: a little larger, to read easily while upset. */
+  reading: { fontSize: 19, lineHeight: 29, fontWeight: 400, letterSpacing: -0.1 },
   body: { fontSize: 17, lineHeight: 26, fontWeight: 400 },
   bodyStrong: { fontSize: 17, lineHeight: 24, fontWeight: 600, letterSpacing: -0.1 },
   callout: { fontSize: 16, lineHeight: 23, fontWeight: 400 },
@@ -64,6 +66,7 @@ export const maxFontScale: Record<TypographyVariant, number> = {
   display: 1.3,
   title: 1.4,
   heading: 1.8,
+  reading: 2,
   body: 2.2,
   bodyStrong: 2.2,
   callout: 2.2,

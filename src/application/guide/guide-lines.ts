@@ -61,6 +61,34 @@ export const OPENER: GuideLine = {
   spoken: 'Hi. What’s on your mind? Take your time.',
 };
 
+/** A greeting for the time of day. Late at night it's a plain hello, never a remark on the hour. */
+export function greeting(hour: number): string {
+  if (hour >= 5 && hour < 12) {
+    return 'Good morning.';
+  }
+  if (hour >= 12 && hour < 17) {
+    return 'Good afternoon.';
+  }
+  if (hour >= 17 && hour < 22) {
+    return 'Good evening.';
+  }
+  return 'Hi.';
+}
+
+/** The opener for a fresh start, when someone comes back to the chat after a while. */
+export function freshOpener(hour: number): GuideLine {
+  return {
+    text: `${greeting(hour)} What’s on your mind? Take your time, and write it however it comes out.`,
+  };
+}
+
+/** Coming back to a talk that's still open: the person decides whether to carry on. */
+export const WELCOME_BACK: GuideLine = {
+  text: 'Welcome back. Do you want to pick up where you left off, or start fresh?',
+};
+
+export const CARRY_ON: GuideLine = { text: 'Okay. Carry on whenever you’re ready.' };
+
 /** Said before each follow-up question on a call, in turn. */
 export const ACKNOWLEDGEMENTS = ['Thank you for telling me.', 'Okay. That helps.'];
 
