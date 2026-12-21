@@ -100,11 +100,24 @@ export async function rememberCounted(
     .run();
 }
 
-/** At most 20 requests a minute and 300 a day for each person. */
-export async function limitRequests(db: D1Database, uid: string): Promise<void> {
+/**
+ * Request limits for each person: the AI gets at most 20 requests a minute and 300 a day; the
+ * voice, which asks once for every line said and every turn heard, 60 a minute and 1,500 a day.
+ */
+const LIMITS = {
+  ai: { prefix: '', perMinute: PER_MINUTE, perDay: PER_DAY },
+  voice: { prefix: 'v', perMinute: 60, perDay: 1500 },
+} as const;
+
+export async function limitRequests(
+  db: D1Database,
+  uid: string,
+  kind: keyof typeof LIMITS = 'ai',
+): Promise<void> {
+  const { prefix, perMinute, perDay } = LIMITS[kind];
   const now = Date.now();
-  const minute = `m${Math.floor(now / 60_000)}`;
-  const day = `d${Math.floor(now / 86_400_000)}`;
+  const minute = `${prefix}m${Math.floor(now / 60_000)}`;
+  const day = `${prefix}d${Math.floor(now / 86_400_000)}`;
   const bump = db.prepare(
     `INSERT INTO request_counts (uid, bucket, count) VALUES (?1, ?2, 1)
      ON CONFLICT (uid, bucket) DO UPDATE SET count = count + 1
@@ -113,12 +126,15 @@ export async function limitRequests(db: D1Database, uid: string): Promise<void> 
   const [inMinute, inDay] = await db.batch<{ count: number }>([
     bump.bind(uid, minute),
     bump.bind(uid, day),
-    // Old buckets go as new ones arrive.
+    // Old buckets of the same kind go as new ones arrive.
     db
-      .prepare('DELETE FROM request_counts WHERE uid = ?1 AND bucket NOT IN (?2, ?3)')
-      .bind(uid, minute, day),
+      .prepare(
+        `DELETE FROM request_counts WHERE uid = ?1 AND bucket NOT IN (?2, ?3)
+         AND (bucket LIKE 'v%') = ?4`,
+      )
+      .bind(uid, minute, day, prefix === 'v' ? 1 : 0),
   ]);
-  if ((inMinute.results[0]?.count ?? 0) > PER_MINUTE || (inDay.results[0]?.count ?? 0) > PER_DAY) {
+  if ((inMinute.results[0]?.count ?? 0) > perMinute || (inDay.results[0]?.count ?? 0) > perDay) {
     throw slowDown();
   }
 }

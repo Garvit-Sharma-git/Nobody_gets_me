@@ -7,10 +7,13 @@ Spark plan. A port of the FastAPI server in `server/`.
 | --- | --- |
 | `POST /reflect` | `converse`, `follow-ups`, `clarify`, `draft` and `understand`, as in `docs/core-app.md`. Checks for crisis words before anything else, counts three free sessions a month, limits requests, and holds every answer to the app's contract and tone rules. |
 | `POST /forget` | Deletes what's kept for an account, when the person deletes it. |
+| `POST /speak` | `{ text, voice: { gender, style }, language? }`: one of the guide's lines, spoken by Cartesia, as an MP3 stream. Emails and phone numbers are removed first. |
+| `GET /listen` | A WebSocket (`?sample_rate=16000&language=en`) handed straight to Cartesia's streaming speech to text, with the key added. The phone sends 16-bit mono sound and gets Cartesia's `transcript` and `done` messages back. |
 
-Both need the person's Firebase ID token as `Authorization: Bearer <token>`. It's checked
+All need the person's Firebase ID token as `Authorization: Bearer <token>`. It's checked
 against Google's public keys for Firebase, so the Worker holds no Google secret, and `/reflect`
-also needs a confirmed email (or Google). The only secret is the Claude API key.
+also needs a confirmed email (or Google). The only secrets are the Claude and Cartesia API keys.
+The voice endpoints have their own limit: 60 requests a minute and 1,500 a day for each person.
 
 ## What it keeps
 
@@ -31,6 +34,8 @@ Nothing anyone writes is stored, and logs record only the kind of a problem, nev
 | 429 | `slow_down` | Too many requests. |
 | 502 | `ai_unavailable` | The AI failed or broke the tone rules twice. Not counted. |
 | 503 | `ai_not_configured` | No API key. |
+| 502 | `voice_unavailable` | Cartesia failed. The app falls back to the phone's own speech. |
+| 503 | `voice_not_configured` | No `CARTESIA_API_KEY`, or `CARTESIA_VOICES` is out of shape. |
 
 ## Deploy (free plan)
 
@@ -41,6 +46,7 @@ npx wrangler login                                   # a free Cloudflare account
 npx wrangler d1 create nobody-gets-me                # copy the database_id into wrangler.jsonc
 npx wrangler d1 migrations apply nobody-gets-me --remote
 npx wrangler secret put ANTHROPIC_API_KEY            # paste the Claude key
+npx wrangler secret put CARTESIA_API_KEY             # paste the Cartesia key (sk_car_...)
 npx wrangler deploy                                  # prints the Worker's address
 ```
 
@@ -53,3 +59,13 @@ for the AI doesn't count toward that. The model is Claude Haiku 4.5 for now, to 
 (`AI_MODEL` in `wrangler.jsonc`). Moving up to Claude Opus 5.5 or Sonnet 5 is a one-line change
 there; for those models the Worker also sends the `effort` setting and turns on Anthropic's
 server-side refusal fallback, which Haiku 4.5 doesn't take.
+
+## Voice (Cartesia)
+
+Calls and voice typing use Cartesia: `sonic-3.6` speaks, `ink-whisper` listens
+(`CARTESIA_TTS_MODEL`, `CARTESIA_STT_MODEL`). `CARTESIA_VOICES` maps each choice in the app's
+voice sheet (female or male; calm, warm or clear) to a Cartesia voice id. The defaults are from
+Cartesia's library; listen to each in Cartesia's playground and swap any that don't fit.
+`/listen` passes the WebSocket straight through, so the Worker spends almost no computing time on
+it. Before launch, opt the account out of Cartesia using content for training (or get its
+zero-data-retention plan): by default its privacy policy allows training on what's sent.

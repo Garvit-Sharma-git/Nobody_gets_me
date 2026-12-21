@@ -73,3 +73,9 @@ export const isFirebaseConfigured = env.firebase !== null;
 
 /** Whether the real AI is switched on. It also needs Firebase and the AI Worker's address. */
 export const isRemoteAiOn = process.env.EXPO_PUBLIC_USE_REMOTE_AI === '1' && env.aiUrl !== null;
+
+/**
+ * Whether calls and voice typing use Cartesia, through the AI Worker, instead of the phone's own
+ * speech. On whenever the real AI is, unless EXPO_PUBLIC_USE_CLOUD_VOICE=0.
+ */
+export const isCloudVoiceOn = isRemoteAiOn && process.env.EXPO_PUBLIC_USE_CLOUD_VOICE !== '0';
