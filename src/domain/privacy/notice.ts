@@ -6,7 +6,7 @@
  * before launch. Bump PRIVACY_NOTICE_VERSION whenever the meaning changes: everyone is then
  * asked to agree again.
  */
-export const PRIVACY_NOTICE_VERSION = '2026-12-21.4-draft';
+export const PRIVACY_NOTICE_VERSION = '2026-12-21.3-draft';
 
 export type NoticeSection = { title: string; paragraphs: string[] };
 
@@ -39,8 +39,8 @@ export const PRIVACY_NOTICE: NoticeSection[] = [
   {
     title: 'Which AI reads your words',
     paragraphs: [
-      'To create your session, what you write is sent through our server to DeepSeek, the company that makes the DeepSeek AI models. DeepSeek processes it under its own terms, and may handle it outside your country.',
-      'Our server runs on Cloudflare. It passes your words to DeepSeek without keeping them, and keeps only how many free sessions your account has used this month.',
+      'To create your session, what you write is sent through our server to Anthropic, the company that makes the Claude AI models. Anthropic processes it under its commercial terms, which don’t allow it to train its models on your words.',
+      'Our server runs on Cloudflare. It passes your words to Anthropic without keeping them, and keeps only how many free sessions your account has used this month.',
       'Before anything is sent, the app removes email addresses and phone numbers it can find.',
       'In this preview, the AI isn’t connected yet. A demo runs on your phone instead, and nothing you write leaves it.',
     ],

@@ -272,7 +272,7 @@ describe('onboarding', () => {
 
     expect(await screen.findByText('Privacy notice')).toBeTruthy();
     expect(screen.getByText('Which AI reads your words')).toBeTruthy();
-    expect(screen.getByText(/sent through our server to DeepSeek/)).toBeTruthy();
+    expect(screen.getByText(/sent through our server to Anthropic/)).toBeTruthy();
   });
 
   test('a swipe sorts a thought, and a small or undecided one springs back', async () => {
