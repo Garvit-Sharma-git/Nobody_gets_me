@@ -24,6 +24,11 @@ export const followUpsSchema = z.object({
     .max(2),
 });
 
+export const guideReplySchema = z.object({
+  reply: z.string().min(1).max(600),
+  offerCard: z.boolean(),
+});
+
 export const claritySchema = z.object({
   title: z.string().min(1).max(60),
   summary: z.string().min(1).max(240),

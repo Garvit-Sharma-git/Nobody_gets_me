@@ -60,13 +60,24 @@ const words = z.string().trim().min(1).max(12_000);
 
 export const requestSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('follow-ups'), text: words }),
+  // The conversation so far, oldest first. The app sends at most 30 turns.
+  z.object({
+    action: z.literal('converse'),
+    turns: z
+      .array(
+        z.object({ from: z.enum(['you', 'guide']), text: z.string().trim().min(1).max(4_000) }),
+      )
+      .min(1)
+      .max(30),
+  }),
   z.object({
     action: z.literal('clarify'),
     text: words,
-    // A skipped follow-up comes with an empty answer.
+    // The talk after what was first shared, as what the guide said and the reply; a skipped
+    // follow-up from the earlier guide comes with an empty answer.
     answers: z
       .array(z.object({ question: z.string().max(400), answer: z.string().max(12_000) }))
-      .max(2)
+      .max(12)
       .default([]),
     /** Optional. A random id for the session, so laying it out again doesn't count twice. */
     sessionId: z.uuid().optional(),
@@ -100,6 +111,12 @@ export type RequestOf<Action extends ReflectRequest['action']> = Extract<
 // afterwards, so a line that runs a little long is trimmed instead of failing the whole answer.
 
 const safety = z.enum(['none', 'abuse', 'crisis']);
+
+export const aiConverse = z.object({
+  safety,
+  reply: z.string(),
+  offer_card: z.boolean(),
+});
 
 export const aiFollowUps = z.object({
   safety,
@@ -141,6 +158,8 @@ export const aiUnderstanding = z.object({
 // What goes back to the app
 
 export type FollowUpsResponse = { questions: { text: string; why: string }[] };
+
+export type ConverseResponse = { reply: string; offerCard: boolean };
 
 export type ClarityResponse = {
   title: string;

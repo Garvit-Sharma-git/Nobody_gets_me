@@ -16,7 +16,6 @@ import { FadeIn } from '@/presentation/components/fade-in';
 import { IconButton } from '@/presentation/components/icon-button';
 import { TextArea } from '@/presentation/components/text-area';
 import { ThemedText } from '@/presentation/components/themed-text';
-import { DemoBadge } from '@/presentation/features/reflect/components/demo-badge';
 import { FlagButton } from '@/presentation/features/reflect/components/flag-button';
 import { useTheme } from '@/presentation/hooks/use-theme';
 import { haptic } from '@/presentation/lib/haptics';
@@ -89,7 +88,6 @@ export default function SayItScreen() {
             Here’s one way to say it
           </ThemedText>
         </FadeIn>
-        <DemoBadge />
         <FadeIn order={1}>
           <View
             style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>

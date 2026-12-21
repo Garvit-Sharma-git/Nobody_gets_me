@@ -1,6 +1,7 @@
 import type {
   Answer,
   ChatMessage,
+  ConversationTurn,
   Clarity,
   FeelingId,
   FollowUp,
@@ -83,6 +84,45 @@ export function answersOf(state: Pick<SessionData, 'followUps' | 'answers'>): An
   return (state.followUps ?? [])
     .map((question) => ({ question: question.text, answer: state.answers[question.id]?.trim() }))
     .filter((pair): pair is Answer => Boolean(pair.answer));
+}
+
+/** How many back-and-forths the AI reads at most, newest kept, so a long talk stays affordable. */
+export const MAX_TURNS = 30;
+
+/**
+ * The conversation as the AI reads it: what the person said and what the guide said back, in
+ * order. Help lines, the card and the closing words are the app's, not the conversation's.
+ */
+export function turnsOf(state: Pick<SessionData, 'messages'>): ConversationTurn[] {
+  return state.messages
+    .filter((message) => message.from === 'you' || !message.step)
+    .map(({ from, text }) => ({ from, text }))
+    .slice(-MAX_TURNS);
+}
+
+/**
+ * The talk after what the person first shared, as question-and-answer pairs: each thing the
+ * guide said, and their reply. That's what lays the situation out on the card. The offer of the
+ * card isn't a question about the situation, and a last message the guide never answered is the
+ * one that asked for the card, so neither goes in.
+ */
+export function conversationAnswers(state: Pick<SessionData, 'messages'>, max = 12): Answer[] {
+  const pairs: Answer[] = [];
+  let first = true;
+  let lastGuide = '';
+  const { messages } = state;
+  messages.forEach((message, index) => {
+    if (message.from === 'guide') {
+      if (!message.step && !message.offersCard) {
+        lastGuide = message.text;
+      }
+    } else if (first) {
+      first = false;
+    } else if (message.text.trim() && index < messages.length - 1) {
+      pairs.push({ question: lastGuide.slice(0, 400), answer: message.text.trim() });
+    }
+  });
+  return pairs.slice(-max);
 }
 
 /** The conversation so far, to hand over or keep with a call. */

@@ -1,27 +1,26 @@
 import * as lines from '@/application/guide/guide-lines';
-import {
-  answerFor,
-  clarifySession,
-  type LayOutDeps,
-  loadFollowUps,
-  MovedOn,
-} from '@/application/guide/lay-out';
+import { answerFor, clarifySession, type LayOutDeps, MovedOn } from '@/application/guide/lay-out';
 import { EngineError } from '@/application/ports/reflection-engine';
 import type { CallsState, CardsState, Port } from '@/application/ports/state';
 import { buildReflection } from '@/domain/cards/build-reflection';
 import { cardFromSession } from '@/domain/cards/clarity-card';
 import type { ChatMessage, ChatStep, CheckStep } from '@/domain/clarity/types';
 import { detectSafetyConcern } from '@/domain/safety/detect';
+import { turnsOf } from '@/domain/session/session';
 
 /**
- * The guide: one conversation that talks a situation through, step by step, the same way in
- * the chat and on a call. Each function returns what the guide says next, so the chat can show
- * it and a call can say it aloud.
+ * The guide: one conversation that talks a situation through, the same way in the chat and on
+ * a call. Each function returns what the guide says next, so the chat can show it and a call can
+ * say it aloud.
  *
- * The steps follow the Clarity Session: what's on your mind, at most two follow-up questions,
- * feelings and needs, what you know and what you might be assuming, other ways to see it, and
- * the next step the person chooses. Every check can be answered in their own words, or skipped
- * past with a tap.
+ * It starts with what's on the person's mind, then talks it through like a person would, one
+ * gentle turn at a time: what they might be feeling and needing, what they know and what they
+ * might be guessing, other ways to see it, and what they might do. When things seem clear, or
+ * after a long talk, it offers to put it all on a Clarity Card; the person decides, and can ask
+ * for the card at any point. The card is laid out from the whole conversation, for them to edit.
+ *
+ * The step-by-step checks further down are from the earlier guide, kept so a conversation saved
+ * that way still opens where it left off.
  */
 
 /** Saying one of these to a follow-up question skips it. */
@@ -30,6 +29,15 @@ const SKIP = /^(skip|pass|next|i don['’]?t know|no idea|not sure|i['’]?d rat
 /** Sent after the AI couldn't be reached, these mean "send what I said", not something new. */
 const RETRY =
   /^(ok(ay)?[,.]?\s+)?((please\s+)?(try|send)(\s+(it|that))?(\s+again)?|again|retry|resend|ok(ay)?|hello|hey|hi)[\s.!?]*$/i;
+
+/** After about this many replies, the guide offers the card each time, gently. It never ends the talk. */
+export const OFFER_AFTER = 8;
+
+/** Right after the guide offers the card, these mean "yes, make it". */
+const YES =
+  /^(yes|yeah|yep|yup|sure|ok(ay)?|please|go ahead|do it|let['’]?s (do it|see it)|i['’]?m ready|ready)\b[^?]{0,40}$/i;
+/** Asking for the card in so many words, at any point. */
+const WANTS_CARD = /\b(make|show|give|create|put)\b[^.!?\n]{0,30}\bcard\b/i;
 
 export type GuideDeps = LayOutDeps & {
   cards: Port<Pick<CardsState, 'add'>>;
@@ -84,6 +92,101 @@ export function createGuide(deps: GuideDeps) {
   function openConversation(): ChatMessage {
     session().setStage('share');
     return say(lines.OPENER);
+  }
+
+  /** The guide's last turn before what the person just said. */
+  function previousGuide(): ChatMessage | undefined {
+    const { messages } = session();
+    for (let index = messages.length - 2; index >= 0; index -= 1) {
+      if (messages[index].from === 'guide') {
+        return messages[index];
+      }
+    }
+    return undefined;
+  }
+
+  /** The conversation as the AI reads it, without the app's own notes about connections. */
+  function conversation() {
+    const notes = [lines.OFFLINE.text, lines.FREE_LIMIT.text];
+    return turnsOf(session()).filter((turn) => !notes.includes(turn.text));
+  }
+
+  /** One turn of talking it through, and the offer of the card when the time seems right. */
+  async function talk(words: string): Promise<ChatMessage[]> {
+    const state = session();
+    if (!state.text) {
+      state.setShared(words);
+    }
+    if (WANTS_CARD.test(words) || (previousGuide()?.offersCard && YES.test(words))) {
+      return makeCard();
+    }
+    const { reply, offerCard } = await working(() => engine.converse({ turns: conversation() }));
+    // Only once the AI has answered, so a first message that couldn't get through can be sent
+    // again, or meet the month's limit, as the start of a session.
+    session().setStage('talk');
+    const said = [say({ text: reply })];
+    const replies = session().messages.filter((message) => message.from === 'you').length;
+    if (offerCard || replies >= OFFER_AFTER) {
+      said.push(session().addMessage({ from: 'guide', ...lines.OFFER_CARD, offersCard: true }));
+    }
+    return said;
+  }
+
+  /**
+   * Lays the whole conversation out on a Clarity Card. A next step goes on it only if the person
+   * said what they'd do; otherwise they choose one on the card, or leave it.
+   */
+  async function makeCard(): Promise<ChatMessage[]> {
+    const state = session();
+    if (state.stage !== 'talk' || state.busy) {
+      return [];
+    }
+    // Laid out first, so the request for the card stays the last thing in the conversation.
+    await working(() => clarifySession(deps));
+    const said: ChatMessage[] = [say(lines.MAKING_CARD)];
+    const { clarity, feelings, needs, messages } = session();
+    if (!clarity) {
+      return said;
+    }
+    if (clarity.concern && !messages.some((message) => message.step === 'concern')) {
+      said.push(say(lines.CONCERN, 'concern'));
+    }
+    // What they said after describing the situation: the first message is what happened, not
+    // what they'll do about it.
+    const theirs = messages
+      .filter((message) => message.from === 'you')
+      .slice(1)
+      .slice(-4)
+      .map((message) => message.text)
+      .join('\n')
+      .slice(0, 2000);
+    if (!session().nextStep && theirs) {
+      try {
+        const heard = await working(() =>
+          engine.understand({
+            step: 'next-step',
+            reply: theirs,
+            feelings,
+            needs,
+            perspectives: clarity.perspectives,
+          }),
+        );
+        if (heard.nextStep) {
+          session().setNextStep(heard.nextStep);
+        }
+      } catch (error) {
+        if (error instanceof MovedOn) {
+          throw error;
+        }
+        // Not knowing their next step is fine: they can choose one on the card.
+      }
+    }
+    session().setStage('card');
+    const card = cardFromSession(session());
+    if (card) {
+      said.push(say(lines.cardLine(card), 'card'));
+    }
+    return said;
   }
 
   function support(): ChatMessage[] {
@@ -254,13 +357,9 @@ export function createGuide(deps: GuideDeps) {
     const stage = session().stage;
     const said = await attempt(async () => {
       switch (stage) {
-        case 'share': {
-          if (!state.text || !RETRY.test(words)) {
-            state.setShared(words);
-          }
-          const count = await working(() => loadFollowUps(deps));
-          return count > 0 ? askNext() : layOut();
-        }
+        case 'share':
+        case 'talk':
+          return talk(words);
         case 'follow-up': {
           const question = state.followUps?.[state.followUpIndex];
           // After an answer that didn't get through, "try again" sends that one.
@@ -279,13 +378,17 @@ export function createGuide(deps: GuideDeps) {
     return [...named, ...said];
   }
 
-  /** Names abuse or control plainly, once, in a situation that's already laid out. */
+  /** Names abuse or control plainly, once, as soon as it's described. */
   function nameConcern(words: string): ChatMessage[] {
-    const { clarity } = session();
-    if (!clarity || clarity.concern || detectSafetyConcern(words) !== 'abuse') {
+    const { clarity, messages } = session();
+    if (detectSafetyConcern(words) !== 'abuse' || clarity?.concern) {
       return [];
     }
-    session().nameConcern();
+    if (clarity) {
+      session().nameConcern();
+    } else if (messages.some((message) => message.step === 'concern')) {
+      return [];
+    }
     return [say(lines.CONCERN, 'concern')];
   }
 
@@ -364,6 +467,8 @@ export function createGuide(deps: GuideDeps) {
   return {
     openConversation,
     reply,
+    /** "Make my card": lays the conversation out now. */
+    makeCard: () => attempt(makeCard),
     noticed,
     goOn,
     skipQuestion,

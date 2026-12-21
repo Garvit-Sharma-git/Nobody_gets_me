@@ -104,9 +104,15 @@ export type StepTaken = 'yes' | 'not-yet' | 'something-else';
 
 export type FeedbackReason = 'not-helpful' | 'inaccurate' | 'judgmental' | 'unsafe';
 
-/** Where a Clarity Session is up to. The same steps run in the chat and on a call. */
+/**
+ * Where a Clarity Session is up to. The same steps run in the chat and on a call. A session now
+ * goes share → talk → card: the guide talks the situation through, then lays it out on the card.
+ * The steps between follow-up and next-step are from the earlier, step-by-step guide, kept so a
+ * conversation saved that way still opens.
+ */
 export type Stage =
   | 'share'
+  | 'talk'
   | 'follow-up'
   | 'feelings'
   | 'sort'
@@ -129,6 +135,19 @@ export type ChatMessage = {
   /** The reason under a follow-up question. */
   why?: string;
   step?: ChatStep;
+  /** The guide offered to put the conversation on a Clarity Card, so "yes" means make it. */
+  offersCard?: boolean;
+};
+
+/** One turn of the conversation, as the AI reads it. */
+export type ConversationTurn = { from: 'guide' | 'you'; text: string };
+
+/** What the guide says next while talking a situation through. */
+export type GuideReply = {
+  /** One short, warm turn: a reflection, a gentle question, or both. */
+  reply: string;
+  /** The situation seems clear enough to offer the Clarity Card. The person decides. */
+  offerCard: boolean;
 };
 
 /** The steps where the guide checks it has understood, and what it heard in a reply. */

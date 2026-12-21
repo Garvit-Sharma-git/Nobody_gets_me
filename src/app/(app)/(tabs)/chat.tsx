@@ -2,9 +2,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
 
-import { useOnboardingStore, usePlansStore, useSessionStore } from '@/composition/stores';
+import { usePlansStore, useSessionStore } from '@/composition/stores';
 import { chatGuide } from '@/composition/use-cases';
-import { startersFor } from '@/domain/clarity/starters';
 import { STARTERS } from '@/domain/clarity/taxonomy';
 import type { Stage } from '@/domain/clarity/types';
 import { FREE_SESSIONS_PER_MONTH, freeSessionsLeft } from '@/domain/plans/plans';
@@ -19,13 +18,13 @@ import { NewChatButton } from '@/presentation/features/reflect/components/chat/n
 import { SessionSteps } from '@/presentation/features/reflect/components/chat/session-steps';
 import { StepWidget } from '@/presentation/features/reflect/components/chat/step-widget';
 import { ThinkingBubble } from '@/presentation/features/reflect/components/chat/thinking-bubble';
-import { DemoBadge } from '@/presentation/features/reflect/components/demo-badge';
 import { useTheme } from '@/presentation/hooks/use-theme';
 import { maxContentWidth, radius, spacing } from '@/presentation/theme/tokens';
 
 // Short enough for one line beside the photo and mic buttons, even on a small phone.
 const PLACEHOLDERS: Partial<Record<Stage, string>> = {
   share: 'Type or tap the mic…',
+  talk: 'Type or tap the mic…',
   'follow-up': 'Type your answer…',
   feelings: 'Or in your own words…',
   sort: 'Anything to add?',
@@ -49,7 +48,6 @@ export default function ChatTab() {
   const busy = useSessionStore((state) => state.busy);
   const counted = useSessionStore((state) => state.counted);
   const savedId = useSessionStore((state) => state.savedId);
-  const interests = useOnboardingStore((state) => state.interests);
   const left = usePlansStore((state) => freeSessionsLeft(state));
   const draft = useSessionStore((state) => state.draft);
   const setDraft = useSessionStore((state) => state.setDraft);
@@ -114,7 +112,16 @@ export default function ChatTab() {
         placeholder={placeholder}
         disabled={busy}
         extra={
-          stage === 'follow-up' ? (
+          stage === 'talk' && !busy ? (
+            <View style={styles.chips}>
+              <Chip
+                testID="make-my-card"
+                label="Make my card"
+                selected={false}
+                onSelect={() => void chatGuide.makeCard()}
+              />
+            </View>
+          ) : stage === 'follow-up' ? (
             <View style={styles.chips}>
               <Chip
                 testID="chat-skip"
@@ -122,18 +129,6 @@ export default function ChatTab() {
                 selected={false}
                 onSelect={() => void chatGuide.skipQuestion()}
               />
-            </View>
-          ) : stage === 'share' && !hasReplied && !draft ? (
-            <View style={styles.chips}>
-              {startersFor(interests).map((index) => (
-                <Chip
-                  key={STARTERS[index].prompt}
-                  testID={`starter-${index}`}
-                  label={STARTERS[index].prompt}
-                  selected={false}
-                  onSelect={() => setDraft(STARTERS[index].starter)}
-                />
-              ))}
             </View>
           ) : null
         }
@@ -173,7 +168,6 @@ export default function ChatTab() {
           }
         }}>
         <View style={styles.column}>
-          <DemoBadge />
           {messages.map((message, index) => (
             <View
               key={message.id}
@@ -192,11 +186,6 @@ export default function ChatTab() {
             </View>
           ))}
           {busy ? <ThinkingBubble /> : null}
-          {stage === 'share' && !hasReplied ? (
-            <ThemedText variant="caption" color="textMuted" style={styles.private}>
-              Private. Nothing is saved unless you choose to.
-            </ThemedText>
-          ) : null}
         </View>
       </ScrollView>
     </AppScreen>
@@ -223,9 +212,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
-  },
-  private: {
-    paddingHorizontal: spacing.xs,
   },
   gate: {
     borderRadius: radius.lg,

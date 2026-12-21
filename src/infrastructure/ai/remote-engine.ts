@@ -5,13 +5,14 @@ import { maskSensitive } from '@/domain/privacy/mask';
 import {
   claritySchema,
   followUpsSchema,
+  guideReplySchema,
   messageHelpSchema,
   understandingSchema,
 } from '@/infrastructure/ai/schemas';
 import { env } from '@/infrastructure/backend/env';
 import { requireFirebase } from '@/infrastructure/backend/firebase';
 
-type Action = 'follow-ups' | 'clarify' | 'draft' | 'understand';
+type Action = 'follow-ups' | 'converse' | 'clarify' | 'draft' | 'understand';
 
 /** The codes the AI Worker answers with, as the app's own problems. */
 function problemOf(code: unknown): EngineError {
@@ -72,6 +73,12 @@ async function invoke<Schema extends z.ZodType>(
 export const remoteEngine: ReflectionEngine = {
   kind: 'remote',
   followUps: ({ text }) => invoke('follow-ups', { text: maskSensitive(text) }, followUpsSchema),
+  converse: ({ turns }) =>
+    invoke(
+      'converse',
+      { turns: turns.map(({ from, text }) => ({ from, text: maskSensitive(text) })) },
+      guideReplySchema,
+    ),
   clarify: ({ text, answers }) =>
     invoke(
       'clarify',

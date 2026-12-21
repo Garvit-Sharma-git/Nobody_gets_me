@@ -1,7 +1,7 @@
 import { MAX_FOLLOW_UPS, type ReflectionEngine } from '@/application/ports/reflection-engine';
 import type { PlansState, Port, SessionState } from '@/application/ports/state';
 import { withSafety } from '@/domain/safety/detect';
-import { answersOf } from '@/domain/session/session';
+import { answersOf, conversationAnswers } from '@/domain/session/session';
 
 export type LayOutDeps = {
   session: Port<SessionState>;
@@ -46,15 +46,17 @@ export async function loadFollowUps({
 }
 
 /**
- * Asks the AI to lay the situation out, once. The phone's own safety check has the last word,
- * and the session counts toward the month's free ones the first time it's laid out.
+ * Asks the AI to lay the situation out, once: from the whole conversation when it was talked
+ * through, or from the follow-up answers in a session from the earlier guide. The phone's own
+ * safety check has the last word, and the session counts toward the month's free ones the first
+ * time it's laid out.
  */
 export async function clarifySession({ session, engine, plans }: LayOutDeps): Promise<void> {
   const state = session.getState();
   if (state.clarity) {
     return;
   }
-  const answers = answersOf(state);
+  const answers = state.stage === 'talk' ? conversationAnswers(state) : answersOf(state);
   const clarity = await answerFor(session, () =>
     engine.clarify({ text: state.text.trim(), answers }),
   );

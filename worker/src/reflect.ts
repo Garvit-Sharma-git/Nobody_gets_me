@@ -8,10 +8,12 @@ import type { z } from 'zod';
 import { ask, type Effort } from './ai.js';
 import {
   aiClarity,
+  aiConverse,
   aiDraft,
   aiFollowUps,
   aiUnderstanding,
   type ClarityResponse,
+  type ConverseResponse,
   type DraftResponse,
   type FollowUpsResponse,
   type ReflectRequest,
@@ -33,6 +35,8 @@ function personsWords(request: ReflectRequest): string[] {
   switch (request.action) {
     case 'follow-ups':
       return [request.text];
+    case 'converse':
+      return request.turns.filter((turn) => turn.from === 'you').map((turn) => turn.text);
     case 'clarify':
       return [request.text, ...request.answers.map((pair) => pair.answer)].filter(Boolean);
     case 'draft':
@@ -96,6 +100,12 @@ export class Reflect {
       case 'follow-ups':
         await usage.checkCanStart(this.db, uid);
         return this.followUps(request);
+      case 'converse':
+        // A new conversation can't start once the month's free sessions are used.
+        if (request.turns.filter((turn) => turn.from === 'you').length === 1) {
+          await usage.checkCanStart(this.db, uid);
+        }
+        return this.converse(request);
       case 'clarify':
         return this.countedClarify(uid, request);
       case 'draft':
@@ -143,6 +153,20 @@ export class Reflect {
         .map((q) => ({ text: shorten(q.text, 200), why: shorten(q.why, 120) }))
         .slice(0, 2),
     };
+  }
+
+  /** The guide's next turn while talking it through, and whether to offer the card. */
+  private async converse(request: RequestOf<'converse'>): Promise<ConverseResponse> {
+    const content = request.turns.map((turn) => tag(turn.from, turn.text)).join('\n');
+    const result = await this.ask(prompts.CONVERSE, content, aiConverse, (it) =>
+      // The guide's turn is the app speaking, so labels and verdicts never pass.
+      breaksTone([it.reply], [], ''),
+    );
+    const reply = shorten(result.reply, 600);
+    if (!reply) {
+      throw aiUnavailable();
+    }
+    return { reply, offerCard: result.offer_card };
   }
 
   private async countedClarify(uid: string, request: RequestOf<'clarify'>) {

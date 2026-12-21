@@ -236,7 +236,7 @@ export function createCall(deps: CallDeps, voice: CallVoice) {
         prompted = stage;
         stopHearing();
         const nudge =
-          stage === 'share'
+          stage === 'share' || stage === 'talk'
             ? STILL_HERE
             : stage === 'next-step'
               ? NEXT_STEP_UNCLEAR.text

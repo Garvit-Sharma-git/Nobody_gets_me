@@ -1,5 +1,6 @@
 import {
   type ClarifyInput,
+  type ConverseInput,
   type DraftInput,
   type FollowUpsResult,
   MAX_FOLLOW_UPS,
@@ -9,6 +10,7 @@ import {
 import type {
   Clarity,
   FeelingId,
+  GuideReply,
   LineSide,
   MessageHelp,
   MessageStyle,
@@ -25,7 +27,7 @@ import { detectSafetyConcern } from '@/domain/safety/detect';
  * A stand-in for the real AI while the backend isn't connected. It follows the rules the real
  * AI must: ask only what's missing, work from the person's own words, never invent context,
  * never force a positive reading, and never choose for them. It can't truly understand what
- * someone writes, so the app labels it "Demo AI".
+ * someone writes. Settings says "demo AI" beside the version while it runs.
  */
 
 /** The kinds of situation the demo recognises, to pick sensible wording. */
@@ -616,15 +618,43 @@ export function demoUnderstand(input: UnderstandInput): Understanding {
     };
   }
 
-  const kind = STEP_WORDS.find(({ pattern }) => pattern.test(reply))?.kind;
+  // Several messages at once, as when a talked-through session makes its card: the newest one
+  // that names a step is the one they meant.
+  const said =
+    reply
+      .split('\n')
+      .reverse()
+      .find((line) => STEP_WORDS.some(({ pattern }) => pattern.test(line)))
+      ?.trim() ?? reply;
+  const kind = STEP_WORDS.find(({ pattern }) => pattern.test(said))?.kind;
   if (!kind) {
     return { ...none, agrees: yes };
   }
-  const note = wordCount(reply) >= 4 ? shorten(capitalize(reply.replace(/[.!]+$/, '')), 140) : '';
+  const note = wordCount(said) >= 4 ? shorten(capitalize(said.replace(/[.!]+$/, '')), 140) : '';
   return { ...none, agrees: true, nextStep: { kind, note } };
 }
 
 // A short pause feels like the AI is reading. Tests skip it.
+/**
+ * The demo's side of talking it through: a short, gentle script that walks the same ground as the
+ * real AI (what's weighing on them, what they know and what they're guessing, another way to see
+ * it, what they might do), then offers the card. It doesn't understand the words; the real AI does.
+ */
+export const DEMO_TURNS = [
+  'Thank you for telling me. That sounds like a lot to sit with. What part of it is staying with you the most?',
+  'That makes sense. Thinking about what happened, what do you know for sure, and what might you be guessing?',
+  'That’s a helpful line to draw. Is there another way someone could see what happened, even if it’s not the one that feels true right now?',
+  'Based on what you’ve shared, what feels right to do next? You could ask, wait, say how it felt, set a boundary, or let it go for now.',
+];
+export const DEMO_LATER =
+  'Thank you for talking it through with me. Is there anything else on your mind about it?';
+
+export function demoConverse({ turns }: ConverseInput): GuideReply {
+  const replies = turns.filter((turn) => turn.from === 'you').length;
+  const reply = DEMO_TURNS[replies - 1] ?? DEMO_LATER;
+  return { reply, offerCard: replies >= DEMO_TURNS.length };
+}
+
 const wait = (ms: number) =>
   new Promise((resolve) => setTimeout(resolve, process.env.NODE_ENV === 'test' ? 0 : ms));
 
@@ -633,6 +663,10 @@ export const demoEngine: ReflectionEngine = {
   async followUps({ text }) {
     await wait(600);
     return demoFollowUps(text);
+  },
+  async converse(input) {
+    await wait(500);
+    return demoConverse(input);
   },
   async clarify(input) {
     await wait(1100);

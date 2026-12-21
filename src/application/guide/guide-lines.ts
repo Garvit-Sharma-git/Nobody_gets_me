@@ -143,6 +143,19 @@ export const PERSPECTIVE_UNCLEAR: GuideLine = {
   text: 'Which one feels most possible? You can say the first, the second or the third.',
 };
 
+/**
+ * Said when the situation seems clear, or after a long talk. The person decides: they can make
+ * the card now, or keep talking.
+ */
+export const OFFER_CARD: GuideLine = {
+  text: 'Whenever you’re ready, I can put all of this on a Clarity Card. Or we can keep talking.',
+  spoken:
+    'Whenever you’re ready, I can put all of this on a Clarity Card. Just say so, or keep talking.',
+};
+
+/** While the card is being made from the conversation. */
+export const MAKING_CARD: GuideLine = { text: 'Okay. Let me put it all together.' };
+
 export const NEXT_STEP: GuideLine = {
   text: 'What feels right for now? There’s no wrong choice, and you can change your mind later.',
   spoken:

@@ -13,7 +13,9 @@ const STEPS: Stage[] = ['share', 'feelings', 'sort', 'perspectives', 'next-step'
  */
 export function SessionSteps({ stage }: { stage: Stage }) {
   const { colors } = useTheme();
-  if (stage === 'support') {
+  // A talked-through session has no steps to count, only a conversation. The bar stays for one
+  // saved from the earlier, step-by-step guide.
+  if (!['follow-up', 'feelings', 'sort', 'perspectives', 'next-step'].includes(stage)) {
     return null;
   }
   const at =

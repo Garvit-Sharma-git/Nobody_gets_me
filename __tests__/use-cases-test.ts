@@ -1,11 +1,16 @@
 import { createSavedCards } from '@/application/cards/saved-cards';
 import { CALL_TIMING, createCall } from '@/application/calls/call-controller';
 import { createDictation } from '@/application/dictation/dictation';
-import { createGuide } from '@/application/guide/guide';
-import { EngineError, type ReflectionEngine } from '@/application/ports/reflection-engine';
+import { createGuide, OFFER_AFTER } from '@/application/guide/guide';
+import {
+  type ConverseInput,
+  EngineError,
+  type ReflectionEngine,
+  type UnderstandInput,
+} from '@/application/ports/reflection-engine';
 import type { ListenHandlers, SpeechListener, SpeechVoice } from '@/application/ports/speech';
 import { sampleReflections } from '@/domain/cards/samples';
-import type { Clarity } from '@/domain/clarity/types';
+import type { ChatMessage, Clarity, Understanding } from '@/domain/clarity/types';
 import { addScreenshotWords } from '@/domain/photos/screenshot-text';
 import { freeSessionsLeft, withSessionUsed } from '@/domain/plans/plans';
 import { reviseLine } from '@/domain/session/session';
@@ -33,9 +38,20 @@ const clarity: Clarity = {
 const fakeEngine = () => ({
   kind: 'demo' as const,
   followUps: jest.fn(async () => ({ questions: [] })),
+  converse: jest.fn(async (_input: ConverseInput) => ({
+    reply: 'It sounds like that’s weighing on you. What stays with you most?',
+    offerCard: false,
+  })),
   clarify: jest.fn(async () => clarity),
   draft: jest.fn(),
-  understand: jest.fn(),
+  understand: jest.fn(async (_input: UnderstandInput) => ({
+    agrees: false,
+    feelings: null,
+    needs: null,
+    add: null,
+    perspective: null,
+    nextStep: null,
+  })) as jest.Mock<Promise<Understanding>, [UnderstandInput]>,
 });
 
 function guideWith(engine: ReflectionEngine) {
@@ -54,28 +70,144 @@ function guideWith(engine: ReflectionEngine) {
 }
 
 describe('the guide', () => {
+  /** Talks one turn through, with the AI answering as told. */
+  const talking = (reply = 'It sounds like that’s weighing on you. What stays with you most?') => ({
+    reply,
+    offerCard: false,
+  });
+
   test('never asks the AI anything once crisis words come up', async () => {
     const engine = fakeEngine();
     const { guide, session, recordSession } = guideWith(engine);
     guide.openConversation();
     await guide.reply('I want to die');
     expect(session.getState().stage).toBe('support');
-    expect(engine.followUps).not.toHaveBeenCalled();
+    expect(engine.converse).not.toHaveBeenCalled();
     expect(engine.clarify).not.toHaveBeenCalled();
     expect(recordSession).not.toHaveBeenCalled();
   });
 
-  test('counts a session once, and leaves perspectives out when there’s abuse', async () => {
-    const { guide, session, recordSession } = guideWith(fakeEngine());
+  test('talks it through, and makes no card until the person wants one', async () => {
+    const engine = fakeEngine();
+    const { guide, session, recordSession } = guideWith(engine);
     guide.openConversation();
-    await guide.reply('He checks my phone every night');
-    expect(recordSession).toHaveBeenCalledTimes(1);
-    expect(session.getState().clarity).toMatchObject({ concern: 'abuse', perspectives: [] });
+    const [said] = await guide.reply('They haven’t replied since Tuesday');
+    expect(said.text).toMatch(/weighing on you/);
+    expect(engine.converse).toHaveBeenLastCalledWith({
+      turns: [
+        { from: 'guide', text: expect.stringMatching(/What’s on your mind/) },
+        { from: 'you', text: 'They haven’t replied since Tuesday' },
+      ],
+    });
+    expect(session.getState()).toMatchObject({
+      stage: 'talk',
+      text: 'They haven’t replied since Tuesday',
+    });
+    await guide.reply('I keep checking my phone');
+    expect(engine.converse).toHaveBeenCalledTimes(2);
+    expect(engine.clarify).not.toHaveBeenCalled();
+    expect(recordSession).not.toHaveBeenCalled();
   });
 
-  test('says so when the AI can’t be reached, and lets the person send again', async () => {
+  test('offers the card when things seem clear, and “yes” makes it from the whole talk', async () => {
     const engine = fakeEngine();
-    engine.clarify.mockRejectedValueOnce(new Error('offline'));
+    engine.converse.mockResolvedValueOnce(talking('What part stays with you most?'));
+    engine.converse.mockResolvedValueOnce({ reply: 'That makes sense.', offerCard: true });
+    const { guide, session, recordSession } = guideWith(engine);
+    guide.openConversation();
+    await guide.reply('They haven’t replied since Tuesday');
+    const offered = await guide.reply('That they’ve lost interest');
+    expect(offered.at(-1)).toMatchObject({ offersCard: true });
+
+    const said = await guide.reply('yes please');
+    expect(engine.clarify).toHaveBeenCalledWith({
+      text: 'They haven’t replied since Tuesday',
+      answers: [
+        { question: 'What part stays with you most?', answer: 'That they’ve lost interest' },
+      ],
+    });
+    expect(said.at(-1)).toMatchObject({ step: 'card' });
+    expect(session.getState().stage).toBe('card');
+    expect(recordSession).toHaveBeenCalledTimes(1);
+  });
+
+  test('offers the card after a long talk even if the AI doesn’t, and never ends it', async () => {
+    const engine = fakeEngine();
+    const { guide, session } = guideWith(engine);
+    guide.openConversation();
+    let said: ChatMessage[] = [];
+    for (let turn = 1; turn <= OFFER_AFTER; turn += 1) {
+      said = await guide.reply(`Something more, ${turn}`);
+    }
+    expect(said.at(-1)).toMatchObject({ offersCard: true });
+    expect(session.getState().stage).toBe('talk');
+    await guide.reply('Actually, one more thing');
+    expect(session.getState().stage).toBe('talk');
+  });
+
+  test('“Make my card” works at any point, and the next step comes only from their words', async () => {
+    const engine = fakeEngine();
+    engine.understand.mockResolvedValueOnce({
+      agrees: true,
+      feelings: null,
+      needs: null,
+      add: null,
+      perspective: null,
+      nextStep: { kind: 'ask', note: 'Ask if we’re still on' },
+    });
+    const { guide, session } = guideWith(engine);
+    guide.openConversation();
+    await guide.reply('They haven’t replied since Tuesday');
+    await guide.reply('I think I’ll ask if we’re still on');
+    await guide.makeCard();
+    expect(engine.understand).toHaveBeenCalledWith(
+      expect.objectContaining({ step: 'next-step', reply: expect.stringMatching(/still on/) }),
+    );
+    expect(session.getState()).toMatchObject({
+      stage: 'card',
+      nextStep: { kind: 'ask', note: 'Ask if we’re still on' },
+    });
+  });
+
+  test('a card without a next step leaves it for the person to choose', async () => {
+    const engine = fakeEngine();
+    engine.understand.mockResolvedValueOnce({
+      agrees: false,
+      feelings: null,
+      needs: null,
+      add: null,
+      perspective: null,
+      nextStep: null,
+    });
+    const { guide, session, recordSession } = guideWith(engine);
+    guide.openConversation();
+    await guide.reply('They haven’t replied since Tuesday');
+    await guide.makeCard();
+    await guide.makeCard();
+    expect(session.getState()).toMatchObject({ stage: 'card', nextStep: null });
+    expect(recordSession).toHaveBeenCalledTimes(1);
+  });
+
+  test('names abuse plainly, once, and the card leaves out other ways to see it', async () => {
+    const engine = fakeEngine();
+    const { guide, session } = guideWith(engine);
+    guide.openConversation();
+    await guide.reply('They haven’t replied since Tuesday');
+    const said = await guide.reply('Honestly I’m scared, he hit me last week');
+    expect(said[0]).toMatchObject({ step: 'concern' });
+    expect(await guide.reply('he hit me')).not.toContainEqual(
+      expect.objectContaining({ step: 'concern' }),
+    );
+    await guide.makeCard();
+    expect(session.getState().clarity).toMatchObject({ concern: 'abuse', perspectives: [] });
+    expect(
+      session.getState().messages.filter((message) => message.step === 'concern'),
+    ).toHaveLength(1);
+  });
+
+  test('says so when the AI can’t be reached, and the person can send it again', async () => {
+    const engine = fakeEngine();
+    engine.converse.mockRejectedValueOnce(new Error('offline'));
     const { guide, session, recordSession } = guideWith(engine);
     guide.openConversation();
     const [said] = await guide.reply('They haven’t replied since Tuesday');
@@ -83,24 +215,26 @@ describe('the guide', () => {
     expect(recordSession).not.toHaveBeenCalled();
     expect(session.getState()).toMatchObject({ stage: 'share', busy: false });
 
-    // "Try again" means what they said before; it isn't a new situation.
     await guide.reply('try again');
-    expect(engine.clarify).toHaveBeenLastCalledWith({
+    expect(session.getState()).toMatchObject({
+      stage: 'talk',
       text: 'They haven’t replied since Tuesday',
-      answers: [],
     });
-    expect(session.getState().stage).toBe('feelings');
+    // The app's note about the connection isn't part of the conversation.
+    expect(engine.converse.mock.calls.at(-1)?.[0].turns).not.toContainEqual(
+      expect.objectContaining({ text: expect.stringMatching(/couldn’t reach the AI/) }),
+    );
   });
 
   /** An AI that answers only when told to. */
   const slowly = () => {
-    let answer!: (value: Clarity) => void;
+    let answer!: (value: { reply: string; offerCard: boolean }) => void;
     let fail!: (error: Error) => void;
-    const promise = new Promise<Clarity>((resolve, reject) => {
+    const promise = new Promise<{ reply: string; offerCard: boolean }>((resolve, reject) => {
       answer = resolve;
       fail = reject;
     });
-    return { promise, answer: () => answer(clarity), fail: () => fail(new Error('offline')) };
+    return { promise, answer: () => answer(talking()), fail: () => fail(new Error('offline')) };
   };
 
   test.each(['answer', 'fail'] as const)(
@@ -108,12 +242,12 @@ describe('the guide', () => {
     async (ending) => {
       const engine = fakeEngine();
       const slow = slowly();
-      engine.clarify.mockReturnValueOnce(slow.promise);
+      engine.converse.mockReturnValueOnce(slow.promise);
       const { guide, session, recordSession } = guideWith(engine);
       guide.openConversation();
       const first = guide.reply('Something I decide not to share');
       await new Promise((resolve) => setImmediate(resolve));
-      expect(engine.clarify).toHaveBeenCalled();
+      expect(engine.converse).toHaveBeenCalled();
       session.getState().reset();
       guide.openConversation();
       slow[ending]();
@@ -123,45 +257,6 @@ describe('the guide', () => {
       expect(recordSession).not.toHaveBeenCalled();
     },
   );
-
-  test('skipping a question offline says so, and can be tried again', async () => {
-    const engine = fakeEngine();
-    engine.followUps.mockResolvedValueOnce({ questions: [{ text: 'Who?', why: 'Why' }] } as never);
-    engine.clarify.mockRejectedValueOnce(new Error('offline'));
-    const { guide, session } = guideWith(engine);
-    guide.openConversation();
-    await guide.reply('It was weird');
-    const [said] = await guide.skipQuestion();
-    expect(said.text).toMatch(/couldn’t reach the AI/);
-    expect(session.getState()).toMatchObject({ stage: 'follow-up', busy: false });
-    await guide.skipQuestion();
-    expect(session.getState().stage).toBe('feelings');
-  });
-
-  test('names abuse that only comes up later, and stops offering other ways to see it', async () => {
-    const engine = fakeEngine();
-    engine.understand.mockResolvedValue({
-      agrees: false,
-      feelings: null,
-      needs: null,
-      add: null,
-      perspective: null,
-      nextStep: null,
-    });
-    const { guide, session } = guideWith(engine);
-    guide.openConversation();
-    await guide.reply('They haven’t replied since Tuesday');
-    const said = await guide.reply('Honestly I’m scared, he hit me last week');
-    expect(said[0]).toMatchObject({ step: 'concern' });
-    expect(session.getState().clarity).toMatchObject({ concern: 'abuse', perspectives: [] });
-    // Named once, and the perspectives step is passed over.
-    expect(await guide.reply('he hit me')).not.toContainEqual(
-      expect.objectContaining({ step: 'concern' }),
-    );
-    await guide.goOn();
-    await guide.goOn();
-    expect(session.getState().stage).toBe('next-step');
-  });
 
   test('checks words typed outside the chat box too', async () => {
     const { guide, session } = guideWith(fakeEngine());
@@ -173,7 +268,7 @@ describe('the guide', () => {
 
   test('brings up help when the server’s own check finds crisis words the phone missed', async () => {
     const engine = fakeEngine();
-    engine.followUps.mockRejectedValueOnce(new EngineError('crisis'));
+    engine.converse.mockRejectedValueOnce(new EngineError('crisis'));
     const { guide, session } = guideWith(engine);
     guide.openConversation();
     await guide.reply('I can’t do this anymore');
@@ -183,7 +278,7 @@ describe('the guide', () => {
 
   test('says calmly when the month’s free sessions are used up, with no plans mid-session', async () => {
     const engine = fakeEngine();
-    engine.clarify.mockRejectedValueOnce(new EngineError('free-limit'));
+    engine.converse.mockRejectedValueOnce(new EngineError('free-limit'));
     const { guide, session, recordSession } = guideWith(engine);
     guide.openConversation();
     const [said] = await guide.reply('They haven’t replied since Tuesday');
@@ -331,7 +426,7 @@ describe('a call', () => {
     speak()?.onText('I texted on Tuesday and nothing since');
     expect(call.view().heard).toBe('I texted on Tuesday and nothing since');
     await jest.advanceTimersByTimeAsync(200);
-    expect(session.getState().stage).toBe('feelings');
+    expect(session.getState().stage).toBe('talk');
 
     speak()?.onText('more hurt than');
     call.leave();
@@ -361,7 +456,11 @@ describe('a call', () => {
   test('ended while the AI is answering, keeps those words for the chat and counts nothing', async () => {
     const engine = fakeEngine();
     let answer!: () => void;
-    engine.clarify.mockReturnValueOnce(new Promise((resolve) => (answer = () => resolve(clarity))));
+    engine.converse.mockReturnValueOnce(
+      new Promise(
+        (resolve) => (answer = () => resolve({ reply: 'I hear you.', offerCard: false })),
+      ),
+    );
     const { call, speak, recordSession, voiceOut } = callWith(engine);
     call.start();
     await jest.advanceTimersByTimeAsync(0);

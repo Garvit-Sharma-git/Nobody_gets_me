@@ -27,7 +27,8 @@ tap plays them again, and with reduced motion nothing moves. Behind them is a sm
 follows the time of day: a sun in the morning and afternoon, a moon in the evening. Below it are
 **Start a chat** (or **Continue your chat**) and two tiles: the **one-minute pause**, with the
 chosen animal asleep, and **Talk it out loud**, which starts a call. The free sessions left are counted in
-Settings, the starter prompts live in the Chat tab, and saved cards in History.
+Settings, and saved cards in History. The Chat tab opens on an empty box, with no suggested
+prompts.
 
 The pause (`src/app/(app)/pause.tsx`) starts only when the person taps Start: six slow breaths,
 in for five seconds and out for five (`src/domain/wellbeing/pause.ts`). The person
@@ -38,24 +39,26 @@ of air around it, and gentle taps follow the breath so it works with eyes closed
 over. It can end early, and nothing about it is saved or counted. A revisit the person asked for
 waits at the top when it's due.
 
-## A Clarity Session: a guided chat
+## A Clarity Session: a conversation
 
-The session is the Chat tab (`src/app/(app)/(tabs)/chat.tsx`). The guide talks the
-situation through a step at a time; every step can be answered in the person's own words or with
-a tap, and it ends at the Clarity Card. The steps live in one controller,
-`src/application/guide/guide.ts`, shared with calls, and everything the guide says is in
-`src/application/guide/guide-lines.ts`.
+The session is the Chat tab (`src/app/(app)/(tabs)/chat.tsx`). The person shares what's on their
+mind, and the guide talks it through with them, like a calm person would: one thing at a time,
+at most one question per turn. Over the talk it helps them notice what they feel and need, what
+they know and what they might be guessing, other ways to see it, and what they might do. It
+never picks a step for them. The flow lives in one controller, `src/application/guide/guide.ts`,
+shared with calls; the fixed lines are in `src/application/guide/guide-lines.ts`, and each reply
+comes from the engine's `converse`.
 
-| Step | What the guide does | What the person can do |
+| Part | What the guide does | What the person can do |
 | --- | --- | --- |
-| What's on your mind? | Asks, with starter prompts as chips. | Type it however it comes out, say it with the mic, or add the words from a screenshot. |
-| Follow-ups | Zero to two questions, only when essential context is missing, each with its reason. | Answer, tap "Skip this question", or type "skip". |
-| Feelings and needs | One warm line that shows it heard them, then "It sounds like you might be feeling…" and what seems to matter. | Tap chips, or say it differently ("more frustrated than anxious"), then "Looks right". |
-| Know vs assuming | Lays out what they know and what they might be assuming, the thinking habit (never a label), what's still unknown, and one honest question. | Tap a line to reword, move or remove it; type anything to add. |
-| Other ways to see it | Two or three possibilities that never force a positive reading, dismiss the worry or invent context. Skipped for abuse. | Pick the one that feels most possible, by tap or "the second one". |
-| Next step | Ask, Wait, Express, Set a boundary, Let go, Reflect more, explained neutrally, none chosen. | Tap one, or say it: "I'll just ask her", which also becomes the note. |
-| Clarity Card | Shows the card. | Save it, make a small edit, flag it, or finish without saving. |
+| What's on your mind? | Asks, with an empty box to write in. | Type it however it comes out, say it with the mic, or add the words from a screenshot. |
+| Talking it through | Reflects back, tentatively, and asks one gentle question at a time. Abuse or control is named plainly, once, with the right help lines. | Reply in their own words, as long or short as they like. "Make my card" sits above the box the whole time. |
+| The offer | When things seem clear, and after `OFFER_AFTER` (8) replies at the latest, it offers the card ("Or we can keep talking"). It never ends the talk itself. | Say yes, ask for the card, tap "Make my card", or keep talking. |
+| Clarity Card | Lays the whole conversation out: feelings, needs, what they know and might be assuming, other ways to see it (none for abuse), and the next step if they named one ("I'll just ask her" becomes the note). | Choose a next step on the card if they like, save it, make a small edit, flag it, or finish without saving. |
 | Close | "You don't need to solve the whole situation right now." | A revisit reminder, "Help me say it" for Ask, Express and Boundary, and Done. |
+
+A session counts toward the month's free ones when its card is made, not when the talk starts;
+the Worker checks the limit on the first reply. The AI reads the latest `MAX_TURNS` messages.
 
 Outside the message box, the photo button (left) reads the words in a screenshot and the mic
 (right) turns speech into text, as the person speaks. Either way the words land in the box for
@@ -81,12 +84,12 @@ and moves a neutral voice's pitch where the phone has none of that kind. The cho
 later calls start straight away; Settings → Call voice opens the same sheet to change it. Then
 the call:
 
-- The guide talks the whole session through out loud, the same steps as the chat: what's on
-  your mind, follow-ups, feelings and needs, what you know and might be assuming (read back as
-  "you texted…"), other ways to see it, and which next step feels right. The person talks; the
-  phone turns it into text live, and a pause ends their turn, as on a phone call.
-- Replies work as in the chat: "yes", "more hurt than angry", "the second one", "I'll just ask
-  her". Staying quiet skips a follow-up, and after one gentle nudge moves past a check.
+- The guide talks the situation through out loud, the same conversation as the chat. The
+  person talks; the phone turns it into text live, and a pause ends their turn, as on a phone
+  call.
+- The card comes the same way as in the chat: "yes" when the guide offers it, or asking for it
+  ("make my card"). Staying quiet brings one gentle nudge, and the guide never moves on by
+  itself.
 - Three controls only: **Speaker** (loudspeaker or earpiece on iPhone; elsewhere a quieter
   voice), **Mute** (the phone stops listening) and **End**.
 - Crisis words stop the questions; the guide points to the help lines shown on screen.
@@ -149,7 +152,8 @@ replies and the guide still speaks.
 
 The app only talks to `reflectionEngine`, chosen in `src/composition/backend.ts`:
 
-- **Demo AI:** rules on the phone, labelled "Demo AI". It works only from the person's words.
+- **Demo AI:** rules on the phone, with a short scripted conversation. It works only from the
+  person's words, and is only there until the real AI is switched on.
 - **Real AI:** the AI Worker's `/reflect` (`worker/`), on with `EXPO_PUBLIC_USE_REMOTE_AI=1` and
   `EXPO_PUBLIC_AI_URL` once Firebase is configured. Emails, phone numbers and chat names are removed on the phone first.
 
@@ -157,8 +161,9 @@ The function receives `{ action, ...payload }`. Answers are validated against `s
 
 | Action | Payload | Returns |
 | --- | --- | --- |
-| `follow-ups` | `text` | `{ questions: [{ text, why }] }`, zero to two, only for missing essential context |
-| `clarify` | `text`, `answers` | `title`, `summary`, `topic`, `feelings`, `needs`, `facts`, `assumptions` (each with a `trap` quoting the person, or `null`), `unknowns`, `perspectives` (none for abuse), `honestQuestion`, `concern`, `reflection` (one warm line) |
+| `converse` | `turns` (`[{ from: 'you' \| 'guide', text }]`, up to 30) | `{ reply, offerCard }`: the guide's next turn, under 500 characters, and whether things seem clear enough to offer the card |
+| `follow-ups` | `text` | `{ questions: [{ text, why }] }`, zero to two; only the earlier step-by-step guide uses it |
+| `clarify` | `text`, `answers` (the talk as up to 12 question-and-answer pairs) | `title`, `summary`, `topic`, `feelings`, `needs`, `facts`, `assumptions` (each with a `trap` quoting the person, or `null`), `unknowns`, `perspectives` (none for abuse), `honestQuestion`, `concern`, `reflection` (one warm line) |
 | `draft` | `style` (`calm`, `shorter`, `ask`, `boundary`), `draft`, `nextStep` | `{ message, tip }`, in the person's own voice |
 | `understand` | `step` (`feelings`, `sort`, `perspectives`, `next-step`), `reply`, current `feelings`, `needs`, `perspectives` | `{ agrees, feelings, needs, add, perspective, nextStep }`: what the person's reply to a check means |
 

@@ -224,6 +224,7 @@ function NextStep({ current }: { current: boolean }) {
 function Card({ current }: { current: boolean }) {
   const router = useRouter();
   const session = useSessionStore();
+  const setNextStep = useSessionStore((state) => state.setNextStep);
   const card = cardFromSession(session);
   // The card lands with a warm chord, once. Not when it names a safety concern.
   const chime = current && card !== null && card.concern === null;
@@ -243,6 +244,21 @@ function Card({ current }: { current: boolean }) {
       </PopIn>
       {current ? (
         <>
+          {/* Taken from their own words when they said it; otherwise theirs to choose, or leave. */}
+          <View style={styles.block}>
+            <ThemedText variant="label">
+              {session.nextStep ? 'Your next step' : 'Choose a next step, if you like'}
+            </ThemedText>
+            <NextStepList
+              value={session.nextStep?.kind ?? null}
+              onChange={(kind) =>
+                setNextStep({
+                  kind,
+                  note: session.nextStep?.kind === kind ? session.nextStep.note : '',
+                })
+              }
+            />
+          </View>
           <Button
             testID="save-card"
             label="Save card"

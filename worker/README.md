@@ -5,7 +5,7 @@ Spark plan. A port of the FastAPI server in `server/`.
 
 | Endpoint | What it does |
 | --- | --- |
-| `POST /reflect` | `follow-ups`, `clarify`, `draft` and `understand`, as in `docs/core-app.md`. Checks for crisis words before anything else, counts three free sessions a month, limits requests, and holds every answer to the app's contract and tone rules. |
+| `POST /reflect` | `converse`, `follow-ups`, `clarify`, `draft` and `understand`, as in `docs/core-app.md`. Checks for crisis words before anything else, counts three free sessions a month, limits requests, and holds every answer to the app's contract and tone rules. |
 | `POST /forget` | Deletes what's kept for an account, when the person deletes it. |
 
 Both need the person's Firebase ID token as `Authorization: Bearer <token>`. It's checked
