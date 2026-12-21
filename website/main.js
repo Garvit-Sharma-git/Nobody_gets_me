@@ -1,7 +1,7 @@
 // The landing page's small jobs: point every sign-up and log-in link into the app, firm up the
-// glass nav once the page scrolls, fade things in as they come into view, run the story (the panel
-// shows the scene for whichever line is in the middle of the screen), and run the hero scene,
-// where worries drift around a brain until "Untangle it" pops them into clarity.
+// glass nav once the page scrolls, fade things in as they come into view, and run the page's
+// playful parts: the pile of theories in the hero (matter.min.js does the physics), the scroll
+// scene that sorts a hundred theories, the example Clarity Cards, the tiles and the call.
 // There's no way into the app from here except signing up or logging in.
 
 (() => {
@@ -340,16 +340,6 @@
     document.addEventListener('visibilitychange', runCall);
   }
 
-  // SVG's own animations, such as the untangling line, pause and play with their part of the page.
-  const playSvgs = (element, on) =>
-    element.querySelectorAll('svg').forEach((svg) => {
-      if (on && !reduceMotion.matches) {
-        svg.unpauseAnimations?.();
-      } else {
-        svg.pauseAnimations?.();
-      }
-    });
-
   // Anything marked to play does so only while it's on screen.
   const play = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
@@ -358,483 +348,481 @@
   });
   document.querySelectorAll('[data-play]').forEach((element) => play.observe(element));
 
-  // The story: whichever line crosses the middle of the screen is the one the panel shows, and
-  // only that scene plays, and only while the story is on screen.
-  const typed = document.getElementById('typed');
-  const story = document.querySelector('.story');
-  const steps = [...document.querySelectorAll('.step')];
-  const scenes = [...document.querySelectorAll('.scene')];
-  const stepList = document.querySelector('.steps');
-  let current = -1;
-  let storyVisible = false;
-  const showScene = () => {
-    scenes.forEach((scene, index) => {
-      const on = index === current;
-      const playing = on && storyVisible;
-      scene.classList.toggle('on', on);
-      if (scene.classList.contains('playing') !== playing) {
-        scene.classList.toggle('playing', playing);
-        playSvgs(scene, playing);
-      }
-    });
-    steps.forEach((step, index) => step.classList.toggle('on', index === current));
-    stepList?.style.setProperty(
-      '--progress',
-      String(steps.length > 1 ? current / (steps.length - 1) : 1),
-    );
-    typing = current === 0 && storyVisible;
-    typeNext();
-  };
-  const choose = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          current = steps.indexOf(entry.target);
-          showScene();
-        }
-      });
-    },
-    { rootMargin: '-45% 0px -45% 0px' },
-  );
-  steps.forEach((step) => choose.observe(step));
-  if (story) {
-    new IntersectionObserver(([entry]) => {
-      storyVisible = entry.isIntersecting;
-      if (current < 0) {
-        current = 0;
-      }
-      showScene();
-    }).observe(story);
-  }
+  // What someone might come up with after a one-letter reply. Exactly a hundred: worried ones,
+  // hopeful ones and perfectly boring ones, because any of them could be true.
+  const THEORIES = `are they mad?|was it my text?|too many questions?|did i say too much?|they’re busy
+they’re driving|phone at 2%|are we ok?|was that a joke?|they hate tacos|they hate movies|bad day?|in a meeting
+at the gym|it’s a good k|it’s a bad k|why the period?|the period!!|they always say k|do they always say k?
+should i say sorry?|sorry for what?|did sam tell them?|they saw my story|they’re with friends|they fell asleep
+one thumb typing|autocorrect|they’re tired|i’m tired|is friday off?|is friday on?|too keen?|not keen enough?
+wrong chat?|meant “ok!!”|they’re cooking|on the train|no signal|they’re shy|they’re annoyed|at me?|at work?
+is it the movie?|i overthought it|or did i?|they need space|did i forget something?|was it tuesday?
+what happened tuesday?|their mom called|they’re at dinner|quick reply|cold reply|just a reply|new phone?
+they’ll text later|they won’t|they might|ask again?|don’t ask again|send a meme?|not a meme|double text?
+never double text|call them?|who calls?|they’re gaming|laundry day|it’s 9:41 pm|early night?|long day
+they’re mid-show|they typed more|then deleted it|they’re stressed|exam week|moving week|it’s the weather
+they said yes?|that’s a yes|that’s a maybe|that’s a no|they’re over it|they like me|they don’t
+as a friend?|they’re thinking|they’re not thinking|it’s nothing|it’s something|i’d never say k|i said k once
+i was busy|maybe they’re busy|read it again|and again|say something|say nothing|it’s just a k`
+    .split(/[|\n]/)
+    .map((theory) => theory.trim());
+  const TINTS = ['butter', 'rose', 'lavender', 'peach', 'mint', 'white'];
+  const clamp = (value) => Math.min(1, Math.max(0, value));
+  const mix = (from, to, amount) => from + (to - from) * amount;
+  const smooth = (value) => value * value * (3 - 2 * value);
+  /** How far along `at` is between two points, eased. */
+  const during = (at, from, to) => smooth(clamp((at - from) / (to - from)));
 
-  // With reduced motion, the knot is shown already untangled, and still.
-  document.querySelectorAll('svg[data-clear-at]').forEach((svg) => {
-    svg.pauseAnimations?.();
-    if (reduceMotion.matches) {
-      svg.setCurrentTime?.(Number(svg.dataset.clearAt));
-    }
-  });
-
-  // "Say it however it comes out": a few messages typed out slowly, one after another.
-  const MESSAGES = [
-    'they left me on read again',
-    'was that a joke or not??',
-    'should i just say sorry',
-    'idk what i did tbh',
-  ];
-  let typing = false;
-  let timer = 0;
-  let message = 0;
-  let shown = typed?.textContent.length ?? 0;
-  let erasing = false;
-  function typeNext() {
-    clearTimeout(timer);
-    if (!typed || !typing || reduceMotion.matches || document.hidden) {
+  // The hero's pile: theories drop in and heap up along the bottom. With a mouse, each can be
+  // picked up and thrown; a tap makes one hop. "Untangle it" pops them all. It rests as soon as
+  // everything has settled, and with reduced motion the pile is simply there.
+  const hero = document.getElementById('hero');
+  const pile = document.getElementById('pile');
+  const untangle = document.getElementById('untangle');
+  const startPile = () => {
+    const M = window.Matter;
+    if (!hero || !pile || !untangle || !M) {
+      untangle?.remove();
       return;
     }
-    const words = MESSAGES[message];
-    let wait = 70 + Math.random() * 60;
-    if (!erasing && shown < words.length) {
-      shown += 1;
-    } else if (!erasing) {
-      erasing = true;
-      wait = 2600;
-    } else if (shown > 0) {
-      shown -= 1;
-      wait = 28;
-    } else {
-      erasing = false;
-      message = (message + 1) % MESSAGES.length;
-      wait = 600;
-    }
-    typed.textContent = MESSAGES[message].slice(0, shown);
-    timer = setTimeout(typeNext, wait);
-  }
-  document.addEventListener('visibilitychange', () => typeNext());
-
-  // Threads behind the hero: tangled, like a hundred theories. Wherever the cursor or a finger
-  // moves through them, they ease into calm, parallel lines, and the cleared trail drifts back
-  // slowly. "Untangle it" clears them all at once. Drawn only while the hero is on screen; with
-  // reduced motion they're drawn once, still.
-  const canvas = document.getElementById('threads');
-  const hero = canvas?.closest('.hero');
-  const context = canvas?.getContext('2d');
-  if (canvas && hero && context) {
-    const COUNT = 14;
-    const POINTS = 56;
-    const REACH = 200;
-    const strands = Array.from({ length: COUNT }, (_, index) => ({
-      lane: (index + 0.5) / COUNT,
-      base: 0.15 + (((index * 37) % 13) / 13) * 0.7,
-      tilt: (((index * 29) % 11) - 5) / 18,
-      amp: 26 + ((index * 13) % 7) * 7,
-      wave: 0.007 + ((index * 7) % 5) * 0.0016,
-      speed: 0.35 + ((index * 11) % 6) * 0.07,
-      phase: index * 1.7,
-      calm: new Float32Array(POINTS + 1),
-      cleared: 0,
-    }));
+    const PILE = [
+      'are they mad?', 'why the period?', 'was that a joke?', 'should i say sorry?', 'k.',
+      'are we ok?', 'they saw it hours ago', 'read it again', 'did i say too much?', '???',
+      'is it me?', 'it’s just a k', 'double text?', 'was it my text?', 'they’re busy',
+      'k.', 'phone at 2%', 'that’s a maybe', 'typing…', 'what happened tuesday?', 'too keen?',
+      'say nothing', 'they hate tacos', 'or did i?', 'ok but why',
+    ];
+    const STEP = 1000 / 60;
+    const engine = M.Engine.create({ enableSleeping: true });
+    let items = [];
+    let walls = [];
+    let timers = [];
     let width = 0;
     let height = 0;
-    let cleared = 0;
-    const pointer = { x: -9999, y: -9999, active: false };
+    let frame = 0;
+    let last = 0;
+    let behind = 0;
+    let visible = true;
+    let cleared = false;
+    let held = null;
 
-    const size = () => {
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const paint = () => {
+      for (const { body, element, w, h } of items) {
+        element.style.transform = `translate3d(${body.position.x - w / 2}px, ${body.position.y - h / 2}px, 0) rotate(${body.angle}rad)`;
+      }
+    };
+    const loop = (now) => {
+      // Steps are always the same size, whatever the screen's refresh rate: an uneven step would
+      // fling everything off the page.
+      behind = Math.min(STEP * 4, behind + now - last);
+      last = now;
+      while (behind >= STEP) {
+        M.Engine.update(engine, STEP);
+        behind -= STEP;
+      }
+      paint();
+      const resting = !held && !timers.length && items.every(({ body }) => body.isSleeping);
+      frame = resting ? 0 : requestAnimationFrame(loop);
+    };
+    const run = () => {
+      const on = visible && !document.hidden && !reduceMotion.matches;
+      if (on && !frame) {
+        last = performance.now();
+        frame = requestAnimationFrame(loop);
+      } else if (!on && frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      }
+    };
+    const wake = () => {
+      items.forEach(({ body }) => M.Sleeping.set(body, false));
+      run();
+    };
+
+    const add = (words, tint, x, y, angle, big) => {
+      const element = document.createElement('span');
+      element.className = `theory tint-${tint}${big ? ' theory-big' : ''}`;
+      element.textContent = words;
+      pile.append(element);
+      const w = element.offsetWidth;
+      const h = element.offsetHeight;
+      const edge = Math.min(Math.max(x, w / 2 + 8), width - w / 2 - 8);
+      const body = M.Bodies.rectangle(edge, y, w, h, {
+        chamfer: { radius: h / 2 - 1 },
+        angle,
+        restitution: 0.32,
+        friction: 0.35,
+        frictionAir: 0.012,
+        density: 0.0012,
+      });
+      M.Composite.add(engine.world, body);
+      const item = { body, element, w, h };
+      items.push(item);
+      element.addEventListener('pointerdown', (event) => grab(event, item));
+      paint();
+    };
+
+    const point = (event) => {
+      const box = pile.getBoundingClientRect();
+      return { x: event.clientX - box.left, y: event.clientY - box.top };
+    };
+    const grab = (event, { body, element }) => {
+      if (reduceMotion.matches) {
+        return;
+      }
+      wake();
+      if (event.pointerType === 'touch') {
+        // A finger may be scrolling, so a touch only makes it hop.
+        M.Body.setVelocity(body, { x: (Math.random() - 0.5) * 8, y: -11 });
+        M.Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.2);
+        return;
+      }
+      event.preventDefault();
+      const at = point(event);
+      const constraint = M.Constraint.create({
+        pointA: at,
+        bodyB: body,
+        pointB: { x: at.x - body.position.x, y: at.y - body.position.y },
+        length: 0,
+        stiffness: 0.12,
+        damping: 0.08,
+      });
+      M.Composite.add(engine.world, constraint);
+      held = { constraint };
+      element.classList.add('held');
+      const move = (next) => {
+        constraint.pointA = point(next);
+        M.Sleeping.set(body, false);
+      };
+      const drop = () => {
+        M.Composite.remove(engine.world, constraint);
+        held = null;
+        element.classList.remove('held');
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', drop);
+        window.removeEventListener('pointercancel', drop);
+        wake();
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', drop);
+      window.addEventListener('pointercancel', drop);
+    };
+
+    const empty = () => {
+      timers.forEach(clearTimeout);
+      timers = [];
+      items.forEach(({ body, element }) => {
+        M.Composite.remove(engine.world, body);
+        element.remove();
+      });
+      items = [];
+    };
+    /** Runs something a little later, and keeps the pile awake until it has. */
+    const later = (task, wait) => {
+      const timer = setTimeout(() => {
+        timers = timers.filter((other) => other !== timer);
+        task();
+        run();
+      }, wait);
+      timers.push(timer);
+    };
+    const settle = () => {
+      for (let i = 0; i < 420; i++) {
+        M.Engine.update(engine, STEP);
+      }
+      paint();
+    };
+
+    const fill = () => {
+      empty();
       width = hero.clientWidth;
       height = hero.clientHeight;
-      canvas.width = Math.round(width * ratio);
-      canvas.height = Math.round(height * ratio);
-      context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    };
-
-    const mix = (from, to, amount) => from + (to - from) * amount;
-
-    const draw = (time, settle = false) => {
-      context.clearRect(0, 0, width, height);
-      const t = time / 1000;
-      const top = height * 0.12;
-      const span = height * 0.76;
-      for (const strand of strands) {
-        // "Untangle it" lays every thread out side by side, a little after the one before it.
-        strand.cleared = settle
-          ? cleared
-          : strand.cleared + (cleared - strand.cleared) * (0.035 + strand.lane * 0.02);
-        const laid = strand.cleared * strand.cleared * (3 - 2 * strand.cleared);
-        let lastX = 0;
-        let lastY = 0;
-        let calmSum = 0;
-        context.beginPath();
-        for (let i = 0; i <= POINTS; i++) {
-          const x = -40 + ((width + 80) * i) / POINTS;
-          const u = x - width / 2;
-          // Tangled: waves on waves, so the threads loop over and across each other.
-          const tangled =
-            strand.base * height +
-            u * strand.tilt * 0.35 +
-            Math.sin(x * strand.wave + t * strand.speed + strand.phase) * strand.amp +
-            Math.sin(x * strand.wave * 2.3 - t * strand.speed * 1.4 + strand.phase * 2) *
-              strand.amp *
-              0.55 +
-            Math.cos(x * strand.wave * 0.5 + t * strand.speed * 0.6) * strand.amp * 0.8;
-          // Smoothed: the same thread with its loops let out, along its own middle.
-          const smooth =
-            strand.base * height + u * strand.tilt * 0.35 + Math.sin(x * 0.004 + t * 0.5) * 5;
-          // Laid out: evenly spaced, side by side, breathing together.
-          const lane = top + strand.lane * span + Math.sin(x * 0.004 + t * 0.5) * 6;
-
-          // Close to the pointer, a thread smooths out quickly; away from it, it slowly tangles again.
-          let target = 0;
-          if (pointer.active) {
-            const distance = Math.hypot(
-              x - pointer.x,
-              mix(tangled, smooth, strand.calm[i]) - pointer.y,
-            );
-            if (distance < REACH) {
-              target = (1 - distance / REACH) ** 0.8;
-            }
-          }
-          const current = strand.calm[i];
-          strand.calm[i] = settle
-            ? target
-            : current + (target - current) * (target > current ? 0.14 : 0.004);
-          calmSum += Math.max(strand.calm[i], strand.cleared);
-
-          const eased = strand.calm[i] * strand.calm[i] * (3 - 2 * strand.calm[i]);
-          const y = mix(mix(tangled, smooth, eased), lane, laid);
-          if (i === 0) {
-            context.moveTo(x, y);
-          } else {
-            context.quadraticCurveTo(lastX, lastY, (lastX + x) / 2, (lastY + y) / 2);
-          }
-          lastX = x;
-          lastY = y;
+      walls.forEach((wall) => M.Composite.remove(engine.world, wall));
+      const still = { isStatic: true, friction: 0.6 };
+      walls = [
+        M.Bodies.rectangle(width / 2, height + 90, width + 800, 200, still),
+        M.Bodies.rectangle(-100, height / 2 - 1000, 200, height + 3000, still),
+        M.Bodies.rectangle(width + 100, height / 2 - 1000, 200, height + 3000, still),
+      ];
+      M.Composite.add(engine.world, walls);
+      // Only as many as fit in the space under the words, so the pile never covers them.
+      const copy = hero.querySelector('.hero-copy');
+      const room = Math.max(80, height - copy.offsetTop - copy.offsetHeight);
+      const each = width < 640 ? 7400 : width < 1100 ? 9000 : 15500;
+      const count = Math.min(PILE.length, Math.max(5, Math.floor((width * room * 0.62) / each)));
+      PILE.slice(0, count).forEach((words, index) => {
+        const drop = () =>
+          add(
+            words,
+            TINTS[index % TINTS.length],
+            width * (0.08 + (((index * 61) % 100) / 100) * 0.84),
+            reduceMotion.matches ? height * 0.5 - index * 50 : -60,
+            (((index * 37) % 10) - 5) / 9,
+            words === 'k.' || words === '???',
+          );
+        if (reduceMotion.matches) {
+          drop();
+        } else {
+          later(drop, 250 + index * 110);
         }
-        context.lineTo(lastX, lastY);
-        // Tangled threads are a muddled peach; cleared ones turn the app's calm teal.
-        const calmness = calmSum / (POINTS + 1);
-        const red = Math.round(mix(205, 47, calmness));
-        const green = Math.round(mix(150, 107, calmness));
-        const blue = Math.round(mix(125, 111, calmness));
-        context.strokeStyle = `rgba(${red}, ${green}, ${blue}, ${mix(0.3, 0.42, calmness)})`;
-        context.lineWidth = mix(1.1, 1.5, calmness);
-        context.stroke();
+      });
+      if (reduceMotion.matches) {
+        settle();
       }
+      run();
     };
 
-    let heroVisible = true;
-    let threadFrame = 0;
-    const threadLoop = (time) => {
-      draw(time);
-      threadFrame = requestAnimationFrame(threadLoop);
-    };
-    const runThreads = () => {
-      const run = heroVisible && !document.hidden && !reduceMotion.matches;
-      if (run && !threadFrame) {
-        threadFrame = requestAnimationFrame(threadLoop);
-      } else if (!run && threadFrame) {
-        cancelAnimationFrame(threadFrame);
-        threadFrame = 0;
+    untangle.addEventListener('click', () => {
+      cleared = !cleared;
+      untangle.textContent = cleared ? 'Again' : 'Untangle it';
+      if (!cleared) {
+        fill();
+        return;
       }
-      if (!run) {
-        draw(0, true);
+      if (reduceMotion.matches) {
+        empty();
+        return;
       }
-    };
-
-    // The cursor anywhere over the hero, or a finger on it, without getting in the way of scrolling.
-    const follow = (clientX, clientY) => {
-      const box = canvas.getBoundingClientRect();
-      pointer.x = clientX - box.left;
-      pointer.y = clientY - box.top;
-      pointer.active = pointer.y >= 0 && pointer.y <= box.height;
-    };
-    window.addEventListener('pointermove', (event) => follow(event.clientX, event.clientY), {
-      passive: true,
-    });
-    const touch = (event) =>
-      event.touches[0] && follow(event.touches[0].clientX, event.touches[0].clientY);
-    hero.addEventListener('touchstart', touch, { passive: true });
-    hero.addEventListener('touchmove', touch, { passive: true });
-    const letGo = () => {
-      pointer.active = false;
-    };
-    hero.addEventListener('touchend', letGo, { passive: true });
-    document.documentElement.addEventListener('pointerleave', letGo);
-    // "Untangle it" clears every thread; "Again" lets them tangle back.
-    document.addEventListener('untangle', (event) => {
-      cleared = event.detail ? 1 : 0;
-      runThreads();
+      timers.forEach(clearTimeout);
+      timers = [];
+      const old = items;
+      items = [];
+      old.forEach(({ body, element }, index) => {
+        // Each one pops where it lies, in quick succession.
+        M.Composite.remove(engine.world, body);
+        element.style.transitionDelay = `${index * 28}ms`;
+        element.classList.add('popped');
+      });
+      later(() => {
+        old.forEach(({ element }) => element.remove());
+        add('okay. one thing at a time.', 'mint', width / 2, -60, -0.06, true);
+      }, old.length * 28 + 320);
+      run();
     });
 
+    let filledFor = hero.clientWidth;
     new ResizeObserver(() => {
-      size();
-      runThreads();
+      // Phones change height as their toolbars slide away; only a new width starts over.
+      if (Math.abs(hero.clientWidth - filledFor) > 40) {
+        filledFor = hero.clientWidth;
+        cleared = false;
+        untangle.textContent = 'Untangle it';
+        fill();
+      }
     }).observe(hero);
     new IntersectionObserver(([entry]) => {
-      heroVisible = entry.isIntersecting;
-      runThreads();
+      visible = entry.isIntersecting;
+      run();
     }).observe(hero);
-    document.addEventListener('visibilitychange', runThreads);
-    reduceMotion.addEventListener?.('change', runThreads);
-    size();
-    runThreads();
-  }
-
-  const stage = document.getElementById('stage');
-  const room = document.getElementById('room');
-  const brain = document.getElementById('brain');
-  const button = document.getElementById('untangle');
-  if (!stage || !room || !brain || !button) {
-    return;
-  }
-
-  const thoughts = [...room.querySelectorAll('.thought')];
-
-  // Where each thought starts, as a share of the room, and which way it's heading.
-  const STARTS = [
-    [0.05, 0.06, 0.6],
-    [0.55, 0.1, 2.4],
-    [0.18, 0.3, -0.9],
-    [0.62, 0.36, 3.6],
-    [0.06, 0.62, 1.2],
-    [0.42, 0.78, -2.2],
-    [0.72, 0.86, 4.4],
-  ];
-  const BRAIN_REACH = 66;
-  // A slow drift, so the scene feels busy in the head but calm to watch.
-  const PULL = 14;
-
-  const bodies = thoughts.map((element, index) => {
-    const speed = 13 + ((index * 7) % 5) * 2.5;
-    const [, , angle] = STARTS[index];
-    return {
-      element,
-      x: 0,
-      y: 0,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed,
-      speed,
-      w: 0,
-      h: 0,
-    };
-  });
-
-  let width = 0;
-  let height = 0;
-  const measure = () => {
-    width = room.clientWidth;
-    height = room.clientHeight;
-    bodies.forEach((body) => {
-      body.w = body.element.offsetWidth;
-      body.h = body.element.offsetHeight;
-    });
+    document.addEventListener('visibilitychange', run);
+    fill();
   };
 
-  const place = () => {
-    measure();
-    bodies.forEach((body, index) => {
-      body.x = STARTS[index][0] * Math.max(0, width - body.w);
-      body.y = STARTS[index][1] * Math.max(0, height - body.h);
-      body.element.style.transform = `translate3d(${body.x}px, ${body.y}px, 0)`;
-      body.element.classList.add('placed');
-    });
-  };
-
-  let lastHit = 0;
-  const flinch = (now) => {
-    if (now - lastHit < 900) {
+  // The scroll scene. One letter in the middle; theories scatter around it; then each finds its
+  // place, one thing known and a hundred guessed; then the guesses go, and the choices stay.
+  const sort = document.getElementById('sort');
+  const pin = document.getElementById('sort-pin');
+  const startSort = () => {
+    const field = document.getElementById('theories');
+    const kay = document.getElementById('kay');
+    const know = document.getElementById('tally-know');
+    const guess = document.getElementById('tally-guess');
+    const choices = document.getElementById('sort-choices');
+    const lines = [...document.querySelectorAll('.sort-line')];
+    if (!sort || !pin || !field || !kay || !know || !guess || !choices) {
       return;
     }
-    lastHit = now;
-    brain.classList.remove('hit');
-    // Restart the buzz even if the last one hasn't finished.
-    void brain.offsetWidth;
-    brain.classList.add('hit');
-    setTimeout(() => brain.classList.remove('hit'), 420);
-  };
+    const chips = THEORIES.map((words, index) => {
+      const element = document.createElement('span');
+      element.className = `theory tint-${TINTS[(index * 7) % TINTS.length]}`;
+      element.textContent = words;
+      field.append(element);
+      return { element, w: 0, h: 0, x: 0, y: 0, size: 1, tilt: 0, gx: 0, gy: 0 };
+    });
+    let small = 0.5;
+    let box = { width: 0, height: 0 };
+    let middle = { x: 0, y: 0 };
+    let home = { x: 0, y: 0, size: 1 };
 
-  const step = (dt, now) => {
-    const cx = width / 2;
-    const cy = height / 2;
-    for (const body of bodies) {
-      // Drawn toward the brain at the same pace, so the thoughts keep flying at it.
-      const towardX = cx - (body.x + body.w / 2);
-      const towardY = cy - (body.y + body.h / 2);
-      const away = Math.max(1, Math.hypot(towardX, towardY));
-      body.vx += (towardX / away) * PULL * dt;
-      body.vy += (towardY / away) * PULL * dt;
-      const pace = Math.max(1, Math.hypot(body.vx, body.vy));
-      body.vx = (body.vx / pace) * body.speed;
-      body.vy = (body.vy / pace) * body.speed;
-      body.x += body.vx * dt;
-      body.y += body.vy * dt;
+    const layout = () => {
+      const width = pin.clientWidth;
+      const height = pin.clientHeight;
+      const phone = width < 760;
+      box = { width, height };
+      const top = lines[0].parentElement.offsetTop + lines[0].parentElement.offsetHeight + 24;
+      const tall = height - top - 24;
+      middle = { x: width / 2, y: top + tall * 0.5 };
+      const edge = phone ? 20 : Math.max(48, (width - 1160) / 2);
 
-      // A thought that reaches the brain bounces off, and the brain buzzes.
-      const nearestX = Math.min(Math.max(cx, body.x), body.x + body.w);
-      const nearestY = Math.min(Math.max(cy, body.y), body.y + body.h);
-      let nx = nearestX - cx;
-      let ny = nearestY - cy;
-      let gap = Math.hypot(nx, ny);
-      if (gap < BRAIN_REACH) {
-        if (gap === 0) {
-          nx = -towardX;
-          ny = -towardY;
-          gap = away;
-        }
-        nx /= gap;
-        ny /= gap;
-        const depth = BRAIN_REACH - Math.min(gap, BRAIN_REACH);
-        body.x += nx * depth;
-        body.y += ny * depth;
-        const inward = body.vx * nx + body.vy * ny;
-        if (inward < 0) {
-          body.vx -= 2 * inward * nx;
-          body.vy -= 2 * inward * ny;
-          flinch(now);
-        }
-      }
+      const knowY = top + (phone ? 0 : 20);
+      const guessX = phone ? edge : width * 0.4;
+      const guessY = phone ? top + 104 : knowY;
+      know.style.transform = `translate(${edge}px, ${knowY}px)`;
+      guess.style.transform = `translate(${guessX}px, ${guessY}px)`;
+      home = phone
+        ? { x: width - edge - 50, y: knowY + 40, size: 0.42 }
+        : { x: edge + 110, y: knowY + know.offsetHeight + 120, size: 0.85 };
 
-      // And off the edges of the panel.
-      const maxX = Math.max(0, width - body.w);
-      const maxY = Math.max(0, height - body.h);
-      if (body.x < 0 || body.x > maxX) {
-        body.vx = -body.vx;
-      }
-      if (body.y < 0 || body.y > maxY) {
-        body.vy = -body.vy;
-      }
-    }
-
-    // Thoughts bump off each other too, so none hides another for long.
-    for (let i = 0; i < bodies.length; i++) {
-      for (let j = i + 1; j < bodies.length; j++) {
-        const a = bodies[i];
-        const b = bodies[j];
-        const overlapX = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
-        const overlapY = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
-        if (overlapX <= 0 || overlapY <= 0) {
-          continue;
-        }
-        if (overlapX < overlapY) {
-          const side = a.x + a.w / 2 < b.x + b.w / 2 ? -1 : 1;
-          a.x += (side * overlapX) / 2;
-          b.x -= (side * overlapX) / 2;
-          if ((a.vx - b.vx) * side < 0) {
-            [a.vx, b.vx] = [b.vx, a.vx];
-          }
-        } else {
-          const side = a.y + a.h / 2 < b.y + b.h / 2 ? -1 : 1;
-          a.y += (side * overlapY) / 2;
-          b.y -= (side * overlapY) / 2;
-          if ((a.vy - b.vy) * side < 0) {
-            [a.vy, b.vy] = [b.vy, a.vy];
-          }
-        }
-      }
-    }
-
-    for (const body of bodies) {
-      body.x = Math.min(Math.max(0, width - body.w), Math.max(0, body.x));
-      body.y = Math.min(Math.max(0, height - body.h), Math.max(0, body.y));
-      body.element.style.transform = `translate3d(${body.x}px, ${body.y}px, 0)`;
-    }
-  };
-
-  // Moving only while the scene is on screen, the tab is open, and motion is welcome.
-  let visible = true;
-  let cleared = false;
-  let frame = 0;
-  let last = 0;
-  const loop = (now) => {
-    const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
-    last = now;
-    step(dt, now);
-    frame = requestAnimationFrame(loop);
-  };
-  const update = () => {
-    const run = visible && !cleared && !reduceMotion.matches && !document.hidden;
-    stage.classList.toggle('breathing', run);
-    if (run && !frame) {
-      last = performance.now();
-      frame = requestAnimationFrame(loop);
-    } else if (!run && frame) {
-      cancelAnimationFrame(frame);
-      frame = 0;
-    }
-  };
-
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    update();
-  }).observe(stage);
-  document.addEventListener('visibilitychange', update);
-  reduceMotion.addEventListener?.('change', update);
-  new ResizeObserver(measure).observe(room);
-
-  // "Untangle it" pops the thoughts one after another; "Again" brings them back.
-  button.addEventListener('click', () => {
-    if (!cleared) {
-      cleared = true;
-      update();
-      thoughts.forEach((thought, index) => {
-        setTimeout(() => thought.classList.add('popped'), reduceMotion.matches ? 0 : index * 70);
+      chips.forEach((chip, index) => {
+        chip.w = chip.element.offsetWidth;
+        chip.h = chip.element.offsetHeight;
+        // A sunflower spiral spreads them evenly, leaving the middle clear for the letter.
+        const angle = index * 2.39996;
+        const reach = Math.sqrt((index + 14) / 114);
+        chip.x = middle.x + Math.cos(angle) * reach * width * (phone ? 0.52 : 0.5);
+        chip.y = middle.y + Math.sin(angle) * reach * (tall * 0.5 - 16);
+        chip.size = (phone ? 0.5 : 0.84) + ((index * 13) % 10) / 28;
+        chip.tilt = ((index * 17) % 21) - 10;
       });
-      setTimeout(() => stage.classList.add('cleared'), reduceMotion.matches ? 0 : 520);
-      document.dispatchEvent(new CustomEvent('untangle', { detail: true }));
-      button.textContent = 'Again';
-    } else {
-      cleared = false;
-      stage.classList.remove('cleared');
-      document.dispatchEvent(new CustomEvent('untangle', { detail: false }));
-      thoughts.forEach((thought) => thought.classList.remove('popped'));
-      button.textContent = 'Untangle it';
-      update();
-    }
-  });
 
-  // Fonts change the bubbles' sizes, so they're placed once the fonts are in.
+      // Sorted, they line up in rows, at the largest size that fits.
+      const left = guessX;
+      const right = width - edge;
+      const from = guessY + guess.offsetHeight + (phone ? 12 : 24);
+      const gap = phone ? 5 : 7;
+      for (small = 1; small > 0.3; small -= 0.02) {
+        let x = left;
+        let y = from;
+        for (const chip of chips) {
+          if (x + chip.w * small > right) {
+            x = left;
+            y += chip.h * small + gap;
+          }
+          chip.gx = x + (chip.w * small) / 2;
+          chip.gy = y + (chip.h * small) / 2;
+          x += chip.w * small + gap;
+        }
+        if (y + chips[0].h * small < height - 24) {
+          break;
+        }
+      }
+    };
+
+    const put = (element, x, y, size, tilt, seen) => {
+      element.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) rotate(${tilt}deg) scale(${size})`;
+      element.style.opacity = seen;
+      element.style.visibility = seen > 0.01 ? 'visible' : 'hidden';
+    };
+
+    const draw = (at) => {
+      const marks = [0, 0.13, 0.43, 0.76, 1.2];
+      lines.forEach((line, index) => {
+        const arrive = index === 0 ? 1 : during(at, marks[index], marks[index] + 0.035);
+        const leave = during(at, marks[index + 1] - 0.03, marks[index + 1]);
+        line.style.opacity = arrive * (1 - leave);
+        line.style.transform = `translateY(${(1 - arrive) * 24 - leave * 24}px)`;
+      });
+      chips.forEach((chip, index) => {
+        const order = index / chips.length;
+        const burst = during(at, 0.1 + order * 0.2, 0.17 + order * 0.2);
+        const sorted = during(at, 0.45 + order * 0.1, 0.55 + order * 0.1);
+        const gone = during(at, 0.74 + (1 - order) * 0.06, 0.79 + (1 - order) * 0.06);
+        const x = mix(mix(middle.x, chip.x, burst), chip.gx, sorted);
+        const y = mix(mix(middle.y, chip.y, burst), chip.gy, sorted);
+        const size = mix(burst * chip.size, small, sorted) * (1 - gone * 0.6);
+        put(chip.element, x, y + gone * 30, size, chip.tilt * (1 - sorted), burst * (1 - gone));
+      });
+      const away = during(at, 0.45, 0.6);
+      const back = during(at, 0.78, 0.88);
+      const there = away * (1 - back);
+      const shrink = 1 - during(at, 0.1, 0.25) * 0.3;
+      put(
+        kay,
+        mix(middle.x, home.x, there),
+        mix(middle.y, home.y, there) - back * box.height * 0.07,
+        mix(shrink, home.size, there),
+        mix(-4, 0, there),
+        1,
+      );
+      const counted = during(at, 0.56, 0.64) * (1 - during(at, 0.74, 0.79));
+      know.style.opacity = counted;
+      guess.style.opacity = counted;
+      const offer = during(at, 0.85, 0.93);
+      choices.style.opacity = offer;
+      choices.style.transform = `translate(-50%, ${middle.y + box.height * 0.13 + (1 - offer) * 30}px)`;
+    };
+
+    let shown = -1;
+    let frame = 0;
+    const target = () =>
+      reduceMotion.matches
+        ? 0.7
+        : clamp(-sort.getBoundingClientRect().top / Math.max(1, sort.offsetHeight - innerHeight));
+    const follow = () => {
+      const goal = target();
+      // Trails the scroll a touch, so a mouse wheel's jumps come out smooth.
+      shown = shown < 0 || Math.abs(goal - shown) < 0.0008 ? goal : mix(shown, goal, 0.2);
+      draw(shown);
+      frame = shown === goal ? 0 : requestAnimationFrame(follow);
+    };
+    const nudge = () => {
+      const { top, bottom } = sort.getBoundingClientRect();
+      if (!frame && top < innerHeight * 1.2 && bottom > -innerHeight * 0.2) {
+        frame = requestAnimationFrame(follow);
+      }
+    };
+    const redo = () => {
+      layout();
+      shown = -1;
+      draw(target());
+      nudge();
+    };
+    window.addEventListener('scroll', nudge, { passive: true });
+    reduceMotion.addEventListener?.('change', redo);
+    new ResizeObserver(redo).observe(pin);
+    redo();
+  };
+
+  // Private: the words turn into scrambled characters and back, as they would on the phone.
+  const cipher = document.getElementById('cipher');
+  if (cipher && !reduceMotion.matches) {
+    const plain = cipher.textContent;
+    const MARKS = 'x7#k%2q&9z+4v@8w=3';
+    let timer = 0;
+    let mixed = 0;
+    let locking = true;
+    const tick = () => {
+      cipher.textContent = [...plain]
+        .map((letter, index) =>
+          index < mixed && letter !== ' '
+            ? MARKS[Math.floor(Math.random() * MARKS.length)]
+            : letter,
+        )
+        .join('');
+      mixed += locking ? 1 : -1;
+      const turn = mixed > plain.length || mixed < 0;
+      cipher.classList.toggle('locked', mixed > plain.length / 2);
+      if (turn) {
+        locking = !locking;
+        mixed = Math.min(plain.length, Math.max(0, mixed));
+      }
+      timer = setTimeout(tick, turn ? 2200 : 45);
+    };
+    new IntersectionObserver(([entry]) => {
+      clearTimeout(timer);
+      if (entry.isIntersecting) {
+        timer = setTimeout(tick, 1200);
+      }
+    }).observe(cipher);
+  }
+
+  // Your next step: try one on. Nothing is chosen until the visitor chooses it.
+  const nextSay = document.getElementById('next-say');
+  const nextButtons = [...document.querySelectorAll('#next button')];
+  nextButtons.forEach((button) =>
+    button.addEventListener('click', () => {
+      nextButtons.forEach((other) =>
+        other.setAttribute('aria-pressed', String(other === button)),
+      );
+      if (nextSay) {
+        nextSay.textContent = button.dataset.say;
+      }
+    }),
+  );
+
+  // Fonts change the bubbles' sizes, so both scenes start once the fonts are in.
   (document.fonts?.ready ?? Promise.resolve()).then(() => {
-    place();
-    update();
+    startPile();
+    startSort();
   });
 })();

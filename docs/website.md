@@ -12,7 +12,7 @@ and log-in (`/auth/log-in`) screens, at the address in the `app-url` meta tag in
 `website/index.html`. Someone already signed in who follows one is taken on into the app. While
 you preview the page on `localhost`, the links go to the dev server at `http://localhost:8081`.
 
-Under the headline, "Your browser" opens sign-up. The App Store and Google Play badges say "Coming
+"Start free" opens sign-up. The App Store and Google Play buttons at the foot of the page say "Coming
 soon", and tapping one shows a short note that points to the browser instead. Give them their
 store links once the apps are published.
 
@@ -50,15 +50,25 @@ a deploy shows at once and a browser never mixes a new page with old styles. Ima
 page also asks for `styles.css?v=…` and `main.js?v=…`; change that tag when a deploy must reach
 browsers that cached files before these headers existed.
 
-## Keeping it quiet
+## Bold, but still kind
 
-The page is minimal on purpose. Below the hero, seven short lines scroll past while a sticky panel
-beside them (above them on a phone) shows one gentle, looping figure for each: a message typing, a line drawing of the brain where the alarm (amygdala) lights before
-thinking (prefrontal cortex), worries settling into "Know" or "Guessing", a signal crossing the
-gap between two neurons, a knot easing into one line, next steps lighting in turn, and a
-breathing circle over a slow heartbeat. Soft threads drift behind the hero and part around the cursor or a finger, and the nav is a floating pill of frosted glass. No cards
-of explanation, no paragraphs, no FAQ. Headings are Plus Jakarta Sans and text is Inter. The figures are drawn to feel real but soft, for adults: a shaded brain with folded tissue (one drawing in `website/index.html`, used in the hero and in Fig. 02), frosted message bubbles, a textbook-style neuron and a real-looking thread. Nothing has a face or a cartoon look. Animations play only
-while their moment is on screen, and reduced motion shows everything still.
+The page is colorful and playful where the app is quiet: it has a few seconds to show someone what
+this is. It uses the app's own deep teal and pastels, very large Plus Jakarta Sans headings, and
+short lines. No walls of text, no FAQ. In order:
+
+- **The hero.** Theories drop in and pile up under "A hundred theories." With a mouse each can be
+  picked up and thrown; a tap makes one hop. "Untangle it" pops them all. The physics is
+  [matter.js](https://brm.io/matter-js/) 0.20.0 (MIT), kept in `website/matter.min.js` so nothing
+  loads from another company. Always step it by the same amount: uneven steps fling everything away.
+- **One letter, a hundred theories.** A tall section whose scene stays put while the scroll moves it:
+  "k.", then the theories around it, then "1 thing you know, 100 guesses", then the choices. The list
+  in `main.js` holds exactly 100, so keep it at 100. It mixes worried, hopeful and boring ones,
+  because any could be true. Never add one that insults or labels anybody.
+- **The tiles.** The brain, a breath, a screenshot being read, words being encrypted, and next steps
+  to try. Each says one true thing about the app.
+
+Everything rests when it's off screen or has settled. With reduced motion the pile is already
+there, and the scroll scene stands still, sorted.
 
 ## Standing apart
 

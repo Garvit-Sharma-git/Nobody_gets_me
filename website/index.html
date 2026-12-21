@@ -7,7 +7,7 @@
     <meta
       name="description"
       content="One text. A hundred theories. Talk it through, sort what you know from what you're guessing, and choose your next step." />
-    <meta name="theme-color" content="#FAF8F5" />
+    <meta name="theme-color" content="#123F43" />
     <meta property="og:title" content="Nobody Gets Me" />
     <meta
       property="og:description"
@@ -21,15 +21,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
       rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=26c179c" />
+    <link rel="stylesheet" href="styles.css?v=play1" />
     <script>
       document.documentElement.classList.add('js');
     </script>
   </head>
   <body>
-    <!-- Shared artwork: a realistic brain, drawn once and used in the hero and in Fig. 02. -->
+    <!-- Shared artwork: a realistic brain, drawn once and used in "Your brain’s alarm rings first". -->
     <svg class="sprite" aria-hidden="true" focusable="false">
       <defs>
         <radialGradient id="nb-tissue" cx="38%" cy="30%" r="80%">
@@ -194,95 +194,41 @@
     </header>
 
     <main id="main">
-      <section class="hero" data-play>
-        <canvas class="threads" id="threads" aria-hidden="true"></canvas>
-        <div class="wrap hero-inner">
-          <div class="hero-copy">
-            <p class="eyebrow-pill"><span></span>For the text you can’t stop rereading</p>
-            <h1>One text.<br />A hundred theories.</h1>
-            <p class="lede">Clarity before you react.</p>
-            <div class="stores">
-              <a
-                class="store store-web"
-                data-app-link
-                data-path="/auth/age"
-                href="https://nobody-gets-me-app.web.app/auth/age">
-                <svg class="store-icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <circle
-                    cx="12"
-                    cy="12"
-                    r="9"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.7" />
-                  <path
-                    d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3Z"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.7"
-                    stroke-linejoin="round" />
-                </svg>
-                <span class="store-words"><small>Use it now in</small>Your browser</span>
-              </a>
-              <button class="store" type="button" data-soon="iPhone">
-                <svg class="store-icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    fill="currentColor"
-                    d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.3 1.2 9.7.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.5-1-2.5-3.8ZM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4Z" />
-                </svg>
-                <span class="store-words"><small>Coming soon to the</small>App Store</span>
-              </button>
-              <button class="store" type="button" data-soon="Android">
-                <svg class="store-icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    fill="currentColor"
-                    d="M4.6 2.6c-.3.3-.4.7-.4 1.2v16.4c0 .5.1.9.4 1.2l9.2-9.4-9.2-9.4Z"
-                    opacity=".85" />
-                  <path
-                    fill="currentColor"
-                    d="m17 8.8-3.2 3.2 3.2 3.2 3.6-2c1-.6 1-1.8 0-2.4l-3.6-2Z" />
-                  <path
-                    fill="currentColor"
-                    d="M13.8 12 4.6 21.4c.4.4 1 .4 1.7.1L17 15.2 13.8 12Z"
-                    opacity=".7" />
-                  <path
-                    fill="currentColor"
-                    d="M17 8.8 6.3 2.5c-.7-.4-1.3-.3-1.7.1l9.2 9.4L17 8.8Z"
-                    opacity=".55" />
-                </svg>
-                <span class="store-words"><small>Coming soon to</small>Google Play</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="stage-wrap">
-            <div
-              class="stage"
-              id="stage"
-              role="img"
-              aria-label="A brain with worried thoughts drifting around it: Why just “k.”? They saw it hours ago. Was that a joke? What did that mean? Should I say sorry? Do they even like me? Is it me?">
-              <div class="room" id="room" aria-hidden="true">
-                <div class="brain-spot" id="brain-spot">
-                  <div class="halo"></div>
-                  <div class="brain" id="brain">
-                    <svg viewBox="0 0 200 160" width="168" height="134">
-                      <use href="#nb-brain" />
-                    </svg>
-                  </div>
-                </div>
-                <span class="thought reply">Why just “k.”?</span>
-                <span class="thought">They saw it hours ago</span>
-                <span class="thought">Was that a joke?</span>
-                <span class="thought">What did that mean?</span>
-                <span class="thought">Should I say sorry?</span>
-                <span class="thought">Do they even like me?</span>
-                <span class="thought">Is it me?</span>
-              </div>
-              <p class="clarity" aria-hidden="true">Clarity.</p>
-            </div>
-            <button class="button button-quiet stage-button" id="untangle" type="button">
+      <!-- The hero: a hundred theories, literally piling up. Grab one and throw it. -->
+      <section class="hero" id="hero">
+        <div class="pile" id="pile" aria-hidden="true"></div>
+        <div class="hero-copy">
+          <h1>One text.<br /><span>A hundred theories.</span></h1>
+          <p class="lede">Clarity before you react.</p>
+          <div class="hero-actions">
+            <a class="button button-light button-large" data-app-link data-path="/auth/age" href="https://nobody-gets-me-app.web.app/auth/age">Start free</a>
+            <button class="button button-ghost button-large" id="untangle" type="button">
               Untangle it
             </button>
+          </div>
+          <p class="hero-note">In your browser now. iPhone and Android soon.</p>
+        </div>
+      </section>
+
+      <!-- One letter, a hundred theories: scrolling scatters them, sorts them, and lets them go. -->
+      <section class="sort" id="sort" aria-labelledby="sort-title">
+        <h2 class="visually-hidden" id="sort-title">
+          One letter. A hundred theories. You know one thing, and the rest are guesses. Now choose
+          what’s next.
+        </h2>
+        <div class="sort-pin" id="sort-pin" aria-hidden="true">
+          <div class="sort-lines">
+            <p class="sort-line">It’s one letter.</p>
+            <p class="sort-line">Then come the theories.</p>
+            <p class="sort-line">Know it, or guessing it?</p>
+            <p class="sort-line">Now, what’s next?</p>
+          </div>
+          <div class="theories" id="theories"></div>
+          <div class="tally" id="tally-know"><b>1</b><span>thing you know</span></div>
+          <div class="tally" id="tally-guess"><b>100</b><span>guesses</span></div>
+          <div class="kay" id="kay">k.</div>
+          <div class="sort-choices" id="sort-choices">
+            <span>Ask</span><span>Wait</span><span>Let it go</span>
           </div>
         </div>
       </section>
@@ -290,9 +236,9 @@
       <!-- The demo: pick a situation and watch it become a Clarity Card. Scripted, never what a
            visitor types. -->
       <section class="demo" id="demo" aria-labelledby="demo-title">
-        <div class="wrap">
+        <div class="block">
           <div class="demo-head" data-reveal>
-            <h2 id="demo-title">Pick one. Watch it get clear.</h2>
+            <h2 id="demo-title">Pick one.<br />Watch it get clear.</h2>
             <div class="demo-tabs" role="tablist" aria-label="Example situations">
               <button class="demo-tab" role="tab" type="button" data-case="0" aria-selected="true">
                 Left on read
@@ -319,12 +265,99 @@
         </div>
       </section>
 
+      <!-- What's inside, one idea a tile. -->
+      <section class="tiles" aria-labelledby="tiles-title">
+        <div class="wrap">
+          <h2 id="tiles-title" data-reveal>For the minute before you hit send.</h2>
+          <div class="tile-grid">
+            <article class="tile tile-brain" data-play data-reveal>
+              <div class="tile-words">
+                <h3>Your brain’s alarm rings first.</h3>
+                <p>Clear thinking takes a little longer. Give it a minute.</p>
+              </div>
+              <div class="tile-art" aria-hidden="true">
+                <svg class="anatomy" viewBox="0 0 320 240">
+                    <use href="#nb-brain" x="40" y="26" width="240" height="192" />
+                    <g class="leaders">
+                      <path d="M76 86V28" />
+                      <path d="M114 141L102 196" />
+                    </g>
+                    <path class="pathway" d="M114 141C104 124 92 106 76 86" />
+                    <path class="signal" pathLength="100" d="M114 141C104 124 92 106 76 86" />
+                    <circle class="alarm-ring" cx="114" cy="141" r="8" />
+                    <circle class="alarm" cx="114" cy="141" r="4.5" filter="url(#nb-glow)" />
+                    <circle class="think-glow" cx="76" cy="86" r="22" />
+                    <circle class="think" cx="76" cy="86" r="4.5" filter="url(#nb-glow)" />
+                    <text class="anatomy-label" x="48" y="20" text-anchor="start">
+                      Prefrontal cortex · thinking
+                    </text>
+                    <text class="anatomy-label" x="102" y="210" text-anchor="middle">
+                      Amygdala · alarm
+                    </text>
+                  </svg>
+              </div>
+            </article>
+            <article class="tile tile-breath" data-play data-reveal>
+              <div class="tile-art" aria-hidden="true">
+                <div class="breath">
+                  <i></i><i></i><i></i>
+                  <span class="breath-in">in</span><span class="breath-out">out</span>
+                </div>
+              </div>
+              <div class="tile-words">
+                <h3>Breathe first, if you need to.</h3>
+                <p>A one-minute pause is always there.</p>
+              </div>
+            </article>
+            <article class="tile tile-photo" data-play data-reveal>
+              <div class="tile-art" aria-hidden="true">
+                <div class="shot">
+                  <p class="shot-them">we should hang out sometime</p>
+                  <p class="shot-you">yes! for sure</p>
+                  <p class="shot-them">haha ok</p>
+                  <span class="shot-scan"></span>
+                </div>
+              </div>
+              <div class="tile-words">
+                <h3>Drop in the screenshot.</h3>
+                <p>Your phone reads the words. The photo never leaves it.</p>
+              </div>
+            </article>
+            <article class="tile tile-private" data-reveal>
+              <div class="tile-art" aria-hidden="true">
+                <p class="cipher" id="cipher">i really thought we were good</p>
+              </div>
+              <div class="tile-words">
+                <h3>Saved for your eyes only.</h3>
+                <p>
+                  Saved chats stay encrypted on your phone. No ads, never sold.
+                  <a class="" data-app-link data-path="/privacy-notice" href="https://nobody-gets-me-app.web.app/privacy-notice">Privacy notice</a>
+                </p>
+              </div>
+            </article>
+            <article class="tile tile-next" data-reveal>
+              <div class="tile-art">
+                <div class="next" id="next" role="group" aria-label="Try a next step">
+                  <button type="button" aria-pressed="false" data-say="“Hey, are we good?”">Ask</button>
+                  <button type="button" aria-pressed="false" data-say="It can still be there tomorrow.">Wait</button>
+                  <button type="button" aria-pressed="false" data-say="That’s a choice too.">Let it go</button>
+                </div>
+                <p class="next-say" id="next-say" aria-live="polite">Go on, tap one.</p>
+              </div>
+              <div class="tile-words">
+                <h3>Your next step is always yours.</h3>
+                <p>You see the options. You choose.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
       <!-- The call: the same conversation, spoken. A live call plays on a phone beside the line. -->
       <section class="call" id="call" aria-labelledby="call-title">
-        <div class="wrap call-grid">
+        <div class="block call-grid">
           <div class="call-words" data-reveal>
-            <p class="eyebrow-pill"><span></span>Calls</p>
-            <h2 id="call-title">Rather say it out loud? Call.</h2>
+                        <h2 id="call-title">Rather say it out loud? Call.</h2>
             <p class="call-lede">
               A calm voice, one question at a time. Hang up with a Clarity Card.
             </p>
@@ -403,249 +436,6 @@
         </div>
       </section>
 
-      <!-- The story: the lines scroll past, and the panel beside them shows each one. -->
-      <section class="story" aria-label="How it helps">
-        <div class="wrap story-grid">
-          <div class="story-stage" aria-hidden="true">
-            <div class="panel">
-              <figure class="scene" data-scene="0">
-                <div class="visual" aria-hidden="true">
-                  <div class="bubble">
-                    <span id="typed">they left me on read again</span><span class="caret"></span>
-                  </div>
-                </div>
-                <figcaption><span>Fig. 01</span>A message, as it comes out</figcaption>
-              </figure>
-              <figure class="scene" data-scene="1">
-                <div class="visual" aria-hidden="true">
-                  <svg class="anatomy" viewBox="0 0 320 240">
-                    <use href="#nb-brain" x="40" y="26" width="240" height="192" />
-                    <g class="leaders">
-                      <path d="M76 86V28" />
-                      <path d="M114 141L102 196" />
-                    </g>
-                    <path class="pathway" d="M114 141C104 124 92 106 76 86" />
-                    <path class="signal" pathLength="100" d="M114 141C104 124 92 106 76 86" />
-                    <circle class="alarm-ring" cx="114" cy="141" r="8" />
-                    <circle class="alarm" cx="114" cy="141" r="4.5" filter="url(#nb-glow)" />
-                    <circle class="think-glow" cx="76" cy="86" r="22" />
-                    <circle class="think" cx="76" cy="86" r="4.5" filter="url(#nb-glow)" />
-                    <text class="anatomy-label" x="48" y="20" text-anchor="start">
-                      Prefrontal cortex · thinking
-                    </text>
-                    <text class="anatomy-label" x="102" y="210" text-anchor="middle">
-                      Amygdala · alarm
-                    </text>
-                  </svg>
-                </div>
-                <figcaption><span>Fig. 02</span>Amygdala and prefrontal cortex</figcaption>
-              </figure>
-              <figure class="scene" data-scene="2">
-                <div class="visual sorter" aria-hidden="true">
-                  <div class="column">
-                    <p class="column-label">Know</p>
-                    <span class="chip from-right" style="--i: 0">I texted Tuesday</span>
-                    <span class="chip from-right" style="--i: 2">No reply yet</span>
-                  </div>
-                  <div class="column">
-                    <p class="column-label">Guessing</p>
-                    <span class="chip from-left" style="--i: 1">They’re upset</span>
-                    <span class="chip from-left" style="--i: 3">It’s me</span>
-                  </div>
-                </div>
-                <figcaption><span>Fig. 03</span>What’s known, and what’s guessed</figcaption>
-              </figure>
-              <figure class="scene" data-scene="3">
-                <div class="visual" aria-hidden="true">
-                  <svg class="synapse" viewBox="0 0 360 150">
-                    <defs>
-                      <radialGradient id="nb-soma" cx="38%" cy="34%" r="70%">
-                        <stop offset="0" stop-color="#cfe6e4" />
-                        <stop offset="0.6" stop-color="#7fb2b1" />
-                        <stop offset="1" stop-color="#3f7d7f" />
-                      </radialGradient>
-                      <linearGradient id="nb-myelin" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0" stop-color="#fbf7f1" />
-                        <stop offset="0.55" stop-color="#e9e1d6" />
-                        <stop offset="1" stop-color="#c9beb0" />
-                      </linearGradient>
-                    </defs>
-                    <g class="dendrites">
-                      <path d="M40 72C28 62 20 50 8 42" stroke-width="3.2" />
-                      <path d="M24 56C18 48 16 38 10 30" stroke-width="1.6" />
-                      <path d="M38 80C26 86 16 96 6 100" stroke-width="3" />
-                      <path d="M20 92C14 102 12 112 6 118" stroke-width="1.4" />
-                      <path d="M44 62C42 48 46 34 40 22" stroke-width="2.4" />
-                      <path d="M44 86C46 100 42 112 46 126" stroke-width="2.2" />
-                    </g>
-                    <path class="axon" d="M60 74C100 72 140 76 186 74" />
-                    <g class="myelin">
-                      <rect x="72" y="67" width="24" height="13" rx="6.5" />
-                      <rect x="102" y="67" width="24" height="13" rx="6.5" />
-                      <rect x="132" y="67" width="24" height="13" rx="6.5" />
-                      <rect x="162" y="67" width="18" height="13" rx="6.5" />
-                    </g>
-                    <path
-                      class="soma-body"
-                      d="M46 58C56 54 66 62 66 74C66 86 56 94 46 90C36 86 32 78 34 70C36 64 40 60 46 58Z" />
-                    <circle class="nucleus" cx="50" cy="73" r="6" />
-                    <circle cx="48" cy="71" r="1.6" fill="#fff" opacity="0.7" />
-                    <path class="terminal" d="M184 66C192 64 200 68 200 75C200 82 192 86 184 84Z" />
-                    <g class="vesicles">
-                      <circle cx="191" cy="71" r="1.6" />
-                      <circle cx="194" cy="77" r="1.6" />
-                      <circle cx="189" cy="79" r="1.4" />
-                    </g>
-                    <path
-                      class="axon-signal"
-                      pathLength="100"
-                      d="M60 74C100 72 140 76 186 74"
-                      filter="url(#nb-glow)" />
-                    <g class="transmitters" filter="url(#nb-glow)">
-                      <circle cx="204" cy="70" r="2" style="--i: 0" />
-                      <circle cx="204" cy="76" r="2" style="--i: 1" />
-                      <circle cx="204" cy="81" r="1.7" style="--i: 2" />
-                    </g>
-                    <path class="receiver" d="M222 62C214 66 214 84 222 88" />
-                    <g class="dendrites">
-                      <path d="M222 75C250 74 280 76 304 75" stroke-width="3" />
-                      <path d="M326 70C336 60 344 50 354 44" stroke-width="2.6" />
-                      <path d="M326 80C336 90 342 102 352 108" stroke-width="2.4" />
-                      <path d="M340 56C344 48 346 40 352 34" stroke-width="1.4" />
-                    </g>
-                    <path
-                      class="soma-body soma-b"
-                      d="M314 60C324 58 334 66 334 76C334 88 324 94 314 90C304 86 300 78 302 70C304 64 308 61 314 60Z" />
-                    <circle class="nucleus" cx="318" cy="75" r="5.5" />
-                    <text class="anatomy-label" x="210" y="132" text-anchor="middle">
-                      Synapse · the gap
-                    </text>
-                  </svg>
-                </div>
-                <figcaption><span>Fig. 04</span>Two neurons, and the gap between them</figcaption>
-              </figure>
-              <figure class="scene" data-scene="4">
-                <div class="visual" aria-hidden="true">
-                  <svg class="tangle" viewBox="0 0 360 180" data-clear-at="3.6">
-                    <g class="thread-shadow">
-                      <path
-                        class="thread-under"
-                        d="M20 90 C90 10 130 170 70 120 C10 70 170 20 150 100 C130 180 230 30 205 95 C180 160 290 25 265 100 C240 175 340 70 310 85 C300 90 330 90 340 90">
-                        <animate
-                          attributeName="d"
-                          dur="9s"
-                          repeatCount="indefinite"
-                          values="M20 90 C90 10 130 170 70 120 C10 70 170 20 150 100 C130 180 230 30 205 95 C180 160 290 25 265 100 C240 175 340 70 310 85 C300 90 330 90 340 90;M20 90 C38 90 55 90 73 90 C91 90 109 90 127 90 C145 90 162 90 180 90 C198 90 215 90 233 90 C251 90 269 90 287 90 C305 90 322 90 340 90;M20 90 C38 90 55 90 73 90 C91 90 109 90 127 90 C145 90 162 90 180 90 C198 90 215 90 233 90 C251 90 269 90 287 90 C305 90 322 90 340 90;M20 90 C90 10 130 170 70 120 C10 70 170 20 150 100 C130 180 230 30 205 95 C180 160 290 25 265 100 C240 175 340 70 310 85 C300 90 330 90 340 90"
-                          keyTimes="0;0.4;0.75;1"
-                          calcMode="spline"
-                          keySplines="0.45 0 0.25 1;0 0 1 1;0.45 0 0.25 1" />
-                        <animate
-                          attributeName="stroke"
-                          dur="9s"
-                          repeatCount="indefinite"
-                          values="#8a6a5c;#24585b;#24585b;#8a6a5c"
-                          keyTimes="0;0.4;0.75;1" />
-                      </path>
-                    </g>
-                    <path
-                      class="thread"
-                      d="M20 90 C90 10 130 170 70 120 C10 70 170 20 150 100 C130 180 230 30 205 95 C180 160 290 25 265 100 C240 175 340 70 310 85 C300 90 330 90 340 90">
-                      <animate
-                        attributeName="d"
-                        dur="9s"
-                        repeatCount="indefinite"
-                        values="M20 90 C90 10 130 170 70 120 C10 70 170 20 150 100 C130 180 230 30 205 95 C180 160 290 25 265 100 C240 175 340 70 310 85 C300 90 330 90 340 90;M20 90 C38 90 55 90 73 90 C91 90 109 90 127 90 C145 90 162 90 180 90 C198 90 215 90 233 90 C251 90 269 90 287 90 C305 90 322 90 340 90;M20 90 C38 90 55 90 73 90 C91 90 109 90 127 90 C145 90 162 90 180 90 C198 90 215 90 233 90 C251 90 269 90 287 90 C305 90 322 90 340 90;M20 90 C90 10 130 170 70 120 C10 70 170 20 150 100 C130 180 230 30 205 95 C180 160 290 25 265 100 C240 175 340 70 310 85 C300 90 330 90 340 90"
-                        keyTimes="0;0.4;0.75;1"
-                        calcMode="spline"
-                        keySplines="0.45 0 0.25 1;0 0 1 1;0.45 0 0.25 1" />
-                      <animate
-                        attributeName="stroke"
-                        dur="9s"
-                        repeatCount="indefinite"
-                        values="#c99883;#3d7f82;#3d7f82;#c99883"
-                        keyTimes="0;0.4;0.75;1" />
-                    </path>
-                    <path
-                      class="thread-light"
-                      d="M20 90 C90 10 130 170 70 120 C10 70 170 20 150 100 C130 180 230 30 205 95 C180 160 290 25 265 100 C240 175 340 70 310 85 C300 90 330 90 340 90">
-                      <animate
-                        attributeName="d"
-                        dur="9s"
-                        repeatCount="indefinite"
-                        values="M20 90 C90 10 130 170 70 120 C10 70 170 20 150 100 C130 180 230 30 205 95 C180 160 290 25 265 100 C240 175 340 70 310 85 C300 90 330 90 340 90;M20 90 C38 90 55 90 73 90 C91 90 109 90 127 90 C145 90 162 90 180 90 C198 90 215 90 233 90 C251 90 269 90 287 90 C305 90 322 90 340 90;M20 90 C38 90 55 90 73 90 C91 90 109 90 127 90 C145 90 162 90 180 90 C198 90 215 90 233 90 C251 90 269 90 287 90 C305 90 322 90 340 90;M20 90 C90 10 130 170 70 120 C10 70 170 20 150 100 C130 180 230 30 205 95 C180 160 290 25 265 100 C240 175 340 70 310 85 C300 90 330 90 340 90"
-                        keyTimes="0;0.4;0.75;1"
-                        calcMode="spline"
-                        keySplines="0.45 0 0.25 1;0 0 1 1;0.45 0 0.25 1" />
-                      <animate
-                        attributeName="stroke"
-                        dur="9s"
-                        repeatCount="indefinite"
-                        values="#f3dccf;#bfe0dd;#bfe0dd;#f3dccf"
-                        keyTimes="0;0.4;0.75;1" />
-                    </path>
-                    <circle class="tangle-end" cx="340" cy="90" r="5" filter="url(#nb-glow)" />
-                  </svg>
-                </div>
-                <figcaption><span>Fig. 05</span>Many theories, one line</figcaption>
-              </figure>
-              <figure class="scene" data-scene="5">
-                <div class="visual choices" aria-hidden="true">
-                  <span class="choice" style="--i: 0">Ask</span>
-                  <span class="choice" style="--i: 1">Wait</span>
-                  <span class="choice" style="--i: 2">Let it go</span>
-                </div>
-                <figcaption><span>Fig. 06</span>The options, none chosen</figcaption>
-              </figure>
-              <figure class="scene" data-scene="6">
-                <div class="visual settle" aria-hidden="true">
-                  <div class="breath">
-                    <span class="breath-ring"></span>
-                    <span class="breath-core"></span>
-                    <span class="breath-word in">in</span>
-                    <span class="breath-word out">out</span>
-                  </div>
-                  <svg class="heartline" viewBox="0 0 240 80" preserveAspectRatio="none">
-                    <path
-                      d="M0 40 L36 40 C42 40 44 26 48 26 C52 26 54 54 58 54 C62 54 63 40 68 40 L120 40 L156 40 C162 40 164 26 168 26 C172 26 174 54 178 54 C182 54 183 40 188 40 L240 40 L276 40 C282 40 284 26 288 26 C292 26 294 54 298 54 C302 54 303 40 308 40 L360 40 L396 40 C402 40 404 26 408 26 C412 26 414 54 418 54 C422 54 423 40 428 40 L480 40 L516 40 C522 40 524 26 528 26 C532 26 534 54 538 54 C542 54 543 40 548 40 L600 40" />
-                  </svg>
-                </div>
-                <figcaption><span>Fig. 07</span>A breath, over a steady heart</figcaption>
-              </figure>
-            </div>
-          </div>
-          <ol class="steps">
-            <li class="step" data-step="0">
-              <span class="step-index">01</span>
-              <h2>Say it however it comes out.</h2>
-            </li>
-            <li class="step" data-step="1">
-              <span class="step-index">02</span>
-              <h2>Your brain’s alarm rings first. Clear thinking catches up.</h2>
-            </li>
-            <li class="step" data-step="2">
-              <span class="step-index">03</span>
-              <h2>Know what you know. Notice what you’re guessing.</h2>
-            </li>
-            <li class="step" data-step="3">
-              <span class="step-index">04</span>
-              <h2>A little space between the feeling and the reply.</h2>
-            </li>
-            <li class="step" data-step="4">
-              <span class="step-index">05</span>
-              <h2>From a hundred theories to one clear step.</h2>
-            </li>
-            <li class="step" data-step="5">
-              <span class="step-index">06</span>
-              <h2>Your next step is always yours.</h2>
-            </li>
-            <li class="step" data-step="6">
-              <span class="step-index">07</span>
-              <h2>Breathe first, if you need to.</h2>
-            </li>
-          </ol>
-        </div>
-      </section>
-
       <!-- Why this, and not another AI to talk to. -->
       <section class="compare" aria-labelledby="compare-title">
         <div class="wrap">
@@ -688,41 +478,65 @@
         </div>
       </section>
 
-      <!-- Promises, a line each -->
-      <section class="ledger" aria-label="Privacy and price">
+      <section class="price" aria-labelledby="price-title">
         <div class="wrap">
-          <dl class="ledger-rows" data-reveal>
-            <div>
-              <dt>Privacy</dt>
-              <dd>
-                Private by default. No ads, never sold.
-                <a
-                  data-app-link
-                  data-path="/privacy-notice"
-                  href="https://nobody-gets-me-app.web.app/privacy-notice"
-                  >Privacy notice</a
-                >
-              </dd>
-            </div>
-            <div>
-              <dt>Price</dt>
-              <dd>Free for 3 sessions a month. Plus is $5.99 a month, or $39.99 a year.</dd>
-            </div>
-          </dl>
+          <h2 id="price-title" data-reveal>Start free. Stay free, if that’s enough.</h2>
+          <div class="price-grid" data-reveal>
+            <article class="price-card">
+              <h3>Free</h3>
+              <p class="price-figure">$0</p>
+              <ul>
+                <li>3 clarity sessions a month</li>
+                <li>Your saved cards, always</li>
+                <li>Help in a crisis, always free</li>
+              </ul>
+              <a class="button" data-app-link data-path="/auth/age" href="https://nobody-gets-me-app.web.app/auth/age">Start free</a>
+            </article>
+            <article class="price-card price-plus">
+              <h3>Plus</h3>
+              <p class="price-figure">$5.99 <small>a month, or $39.99 a year</small></p>
+              <ul>
+                <li>Unlimited clarity sessions</li>
+                <li>Everything in Free</li>
+              </ul>
+            </article>
+          </div>
         </div>
       </section>
 
       <section class="closing">
         <div class="wrap">
-          <div class="closing-panel" data-reveal>
-            <h2>Clarity before you react.</h2>
-            <a
-              class="button button-light"
-              data-app-link
-              data-path="/auth/age"
-              href="https://nobody-gets-me-app.web.app/auth/age"
-              >Start free</a
-            >
+          <h2 data-reveal>Clarity<br />before you react.</h2>
+          <div class="closing-actions" data-reveal>
+            <a class="button button-light button-large" data-app-link data-path="/auth/age" href="https://nobody-gets-me-app.web.app/auth/age">Start free</a>
+            <button class="store" type="button" data-soon="iPhone">
+                <svg class="store-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="currentColor"
+                    d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.3 1.2 9.7.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.5-1-2.5-3.8ZM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4Z" />
+                </svg>
+                <span class="store-words"><small>Coming soon to the</small>App Store</span>
+              </button>
+            <button class="store" type="button" data-soon="Android">
+                <svg class="store-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="currentColor"
+                    d="M4.6 2.6c-.3.3-.4.7-.4 1.2v16.4c0 .5.1.9.4 1.2l9.2-9.4-9.2-9.4Z"
+                    opacity=".85" />
+                  <path
+                    fill="currentColor"
+                    d="m17 8.8-3.2 3.2 3.2 3.2 3.6-2c1-.6 1-1.8 0-2.4l-3.6-2Z" />
+                  <path
+                    fill="currentColor"
+                    d="M13.8 12 4.6 21.4c.4.4 1 .4 1.7.1L17 15.2 13.8 12Z"
+                    opacity=".7" />
+                  <path
+                    fill="currentColor"
+                    d="M17 8.8 6.3 2.5c-.7-.4-1.3-.3-1.7.1l9.2 9.4L17 8.8Z"
+                    opacity=".55" />
+                </svg>
+                <span class="store-words"><small>Coming soon to</small>Google Play</span>
+              </button>
           </div>
         </div>
       </section>
@@ -747,6 +561,7 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-    <script src="main.js?v=26c179c" defer></script>
+    <script src="matter.min.js" defer></script>
+    <script src="main.js?v=play1" defer></script>
   </body>
 </html>
