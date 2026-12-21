@@ -19,11 +19,7 @@ export const isDeepSeek = (model: string) => model.startsWith('deepseek');
 
 const DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions';
 /** How hard DeepSeek thinks. Off for quick turns, so a call doesn't wait. */
-const DEEPSEEK_THINKING: Record<Effort, object> = {
-  low: { thinking: { type: 'disabled' } },
-  medium: { reasoning_effort: 'low' },
-  high: { reasoning_effort: 'high' },
-};
+const DEEPSEEK_EFFORT: Record<Effort, string> = { low: 'none', medium: 'low', high: 'high' };
 
 /** Haiku 4.5 and Sonnet 4.5 reject the effort setting; newer models take it. */
 const takesEffort = (model: string) => !/haiku-4-5|sonnet-4-5/.test(model);
@@ -62,7 +58,7 @@ async function askDeepSeek<Shape extends z.ZodType>(
       body: JSON.stringify({
         model,
         max_tokens: 8000,
-        ...DEEPSEEK_THINKING[effort],
+        reasoning_effort: DEEPSEEK_EFFORT[effort],
         response_format: { type: 'json_object' },
         messages: [
           {
