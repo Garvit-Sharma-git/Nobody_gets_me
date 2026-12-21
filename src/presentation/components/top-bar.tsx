@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { spacing } from '@/presentation/theme/tokens';
 
 /**
- * The bar at the top of every full screen. Its three slots never move: back or Settings on the
+ * The bar at the top of every full screen. Its three slots never move: back or close on the
  * left, something about the screen in the middle, such as progress, and one action, such as Skip
  * or the call button, on the right. That way people always know where to look.
  */

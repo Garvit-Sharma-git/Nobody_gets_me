@@ -5,7 +5,7 @@ import { PressableScale } from '@/presentation/components/pressable-scale';
 import { useTheme } from '@/presentation/hooks/use-theme';
 import { radius } from '@/presentation/theme/tokens';
 
-/** A round icon-only button for top bars: back, close, settings. */
+/** A round icon-only button for top bars: back, close. */
 export function IconButton({
   icon,
   label,

@@ -217,6 +217,9 @@ export const firebaseAuth: AuthService = {
   },
 
   async logOut() {
+    // Signed out on this phone at once; Firebase's own notice can come a moment later.
+    latest += 1;
+    cell.set(null);
     await forgetGoogle();
     await signOut(requireFirebase().auth);
   },
@@ -238,6 +241,8 @@ export const firebaseAuth: AuthService = {
       await callWorker('/forget', {}).catch(() => null);
       await deleteDoc(profile(user.uid));
       await deleteUser(user);
+      latest += 1;
+      cell.set(null);
       await forgetGoogle();
       return OK;
     } catch (error) {

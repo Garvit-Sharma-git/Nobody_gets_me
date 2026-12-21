@@ -1,7 +1,14 @@
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useEffect, useRef, useState } from 'react';
 import { Easing, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { type BreathPhase, pauseAt, PAUSE_TIMING, pauseLength } from '@/domain/wellbeing/pause';
+import {
+  BREATH_PULSES,
+  type BreathPhase,
+  pauseAt,
+  PAUSE_TIMING,
+  pauseLength,
+} from '@/domain/wellbeing/pause';
 import { announce } from '@/presentation/lib/announce';
 import { haptic } from '@/presentation/lib/haptics';
 
@@ -10,12 +17,15 @@ const PHASE_WORDS: Record<Exclude<BreathPhase, 'done'>, string> = {
   out: 'Breathe out',
 };
 
+const KEEP_AWAKE_TAG = 'one-minute-pause';
+
 export type PauseState = 'ready' | Exclude<BreathPhase, 'done'> | 'done';
 
 /**
  * Runs the one-minute pause while its screen is open: which half of the breath it's in, how long
- * is left, and a 0-to-1 `breath` for the cat to follow. With reduced motion the cat stays still
- * and only the words change. Everything stops when the screen closes.
+ * is left, and a 0-to-1 `breath` for the animal to follow, with taps to feel along the way. With
+ * reduced motion the animal stays still; the words and taps carry on. The screen stays on while
+ * it runs, and everything stops when the pause's screen closes.
  */
 export function usePause() {
   const reduceMotion = useReducedMotion();
@@ -58,6 +68,32 @@ export function usePause() {
     return () => clearInterval(timer);
   }, [breath, reduceMotion, startedAt]);
 
+  // The taps belong to one half of a breath, and stop with it.
+  useEffect(() => {
+    if (state !== 'in' && state !== 'out') {
+      return;
+    }
+    const taps = BREATH_PULSES[state].map(({ at, strength }) =>
+      setTimeout(
+        () => haptic(strength === 'soft' ? 'breathSoft' : 'breathFull'),
+        at * PAUSE_TIMING.halfMs,
+      ),
+    );
+    return () => taps.forEach(clearTimeout);
+  }, [state]);
+
+  // Nobody touches the phone for a minute, which is long enough for it to lock itself.
+  const breathing = state === 'in' || state === 'out';
+  useEffect(() => {
+    if (!breathing) {
+      return;
+    }
+    activateKeepAwakeAsync(KEEP_AWAKE_TAG).catch(() => {});
+    return () => {
+      deactivateKeepAwake(KEEP_AWAKE_TAG).catch(() => {});
+    };
+  }, [breathing]);
+
   const start = () => {
     phase.current = 'ready';
     setStartedAt(Date.now());
@@ -66,10 +102,10 @@ export function usePause() {
   const stop = () => {
     setStartedAt(null);
     phase.current = 'ready';
-    breath.set(0);
+    breath.set(reduceMotion ? 0 : withTiming(0, { duration: 600 }));
     setState('ready');
     setSecondsLeft(Math.round(pauseLength() / 1000));
   };
 
-  return { state, secondsLeft, breath, start, stop, words: PHASE_WORDS };
+  return { state, breathing, secondsLeft, breath, start, stop, words: PHASE_WORDS };
 }

@@ -12,15 +12,20 @@ import { elevation, radius } from '@/presentation/theme/tokens';
 export function HeroPanel({
   children,
   style,
+  base,
+  glow,
 }: {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
+  /** Other colours for the panel and its glow, dark enough for the `onStage` text colours. */
+  base?: string;
+  glow?: string;
 }) {
   const { colors } = useTheme();
   const id = `hero${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
     <View style={[styles.shadow, { boxShadow: elevation.lifted }]}>
-      <View style={[styles.panel, { backgroundColor: colors.stage }, style]}>
+      <View style={[styles.panel, { backgroundColor: base ?? colors.stage }, style]}>
         <View
           pointerEvents="none"
           accessibilityElementsHidden
@@ -29,8 +34,8 @@ export function HeroPanel({
           <Svg width="100%" height="100%">
             <Defs>
               <RadialGradient id={id} cx="88%" cy="0%" r="95%">
-                <Stop offset="0" stopColor={colors.stageGlow} stopOpacity={0.95} />
-                <Stop offset="1" stopColor={colors.stageGlow} stopOpacity={0} />
+                <Stop offset="0" stopColor={glow ?? colors.stageGlow} stopOpacity={0.95} />
+                <Stop offset="1" stopColor={glow ?? colors.stageGlow} stopOpacity={0} />
               </RadialGradient>
             </Defs>
             <Rect width="100%" height="100%" fill={`url(#${id})`} />

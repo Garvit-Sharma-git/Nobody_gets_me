@@ -6,7 +6,7 @@ import type { Reflection } from '@/domain/cards/types';
 import { startersFor } from '@/domain/clarity/starters';
 import { STARTERS } from '@/domain/clarity/taxonomy';
 import { answersOf } from '@/domain/session/session';
-import { pauseAt, pauseLength } from '@/domain/wellbeing/pause';
+import { BREATH_PULSES, pauseAt, pauseLength } from '@/domain/wellbeing/pause';
 import { pickQuote, QUOTES } from '@/domain/wellbeing/quotes';
 import { buildDemoClarity } from '@/infrastructure/ai/demo-engine';
 import { migrateV1, migrateV2 } from '@/infrastructure/stores/reflection-migrations';
@@ -266,6 +266,14 @@ describe('the one-minute pause', () => {
     expect(pauseAt(59_999)).toEqual({ phase: 'out', secondsLeft: 1 });
     expect(pauseAt(60_000)).toEqual({ phase: 'done', secondsLeft: 0 });
   });
+
+  test('the taps gather while breathing in and spread out while breathing out', () => {
+    const gaps = (phase: 'in' | 'out') =>
+      BREATH_PULSES[phase].slice(1).map(({ at }, index) => at - BREATH_PULSES[phase][index].at);
+    const sorted = (values: number[]) => [...values].sort((a, b) => a - b);
+    expect(gaps('in')).toEqual(sorted(gaps('in')).reverse());
+    expect(gaps('out')).toEqual(sorted(gaps('out')));
+  });
 });
 
 describe('starter prompts', () => {
@@ -275,4 +283,34 @@ describe('starter prompts', () => {
     expect(STARTERS[order[0]].interests).toContain('friendship');
     expect(startersFor([])).toEqual([0, 1, 2]);
   });
+});
+
+test('a call cut off when the app was closed ends at its last line, and can become a card', async () => {
+  const { useCallsStore: store } = jest.requireActual<
+    typeof import('@/infrastructure/stores/calls-store')
+  >('@/infrastructure/stores/calls-store');
+  store.setState({
+    calls: [
+      {
+        id: 'c1',
+        startedAt: '2026-12-13T10:00:00.000Z',
+        endedAt: null,
+        voice: 'warm',
+        input: 'voice',
+        lines: [
+          { id: 't1', at: '2026-12-13T10:00:02.000Z', speaker: 'guide', text: 'Hi.' },
+          { id: 't2', at: '2026-12-13T10:00:30.000Z', speaker: 'you', text: 'She left early' },
+        ],
+        concern: null,
+        session: null,
+        reflectionId: null,
+      },
+    ],
+  });
+  await store.persist.rehydrate();
+  expect(store.getState().calls[0]).toMatchObject({
+    endedAt: '2026-12-13T10:00:30.000Z',
+    pending: 'She left early',
+  });
+  store.setState({ calls: [] });
 });

@@ -12,24 +12,30 @@ birth month and year first, so nobody under 18 gives an email. See `docs/account
 
 ## Navigation
 
-Three tabs in a floating bar: **Home**, **Chat** and **History**. On each, Settings is the gear
-top left and the call button is top right. Settings opens as its own page. On the Chat tab the
+Four tabs in a floating bar: **Home**, **Chat**, **History** and **Settings**. On each, the call
+button is top right. On the Chat tab the
 bar settles into a small pill of icons, so the conversation has the room, and grows back with its
-labels on Home and History; screen readers hear each tab's name either way. Help lines live in
+labels on the others; screen readers hear each tab's name either way. Help lines live in
 Settings ("Need help now?") and appear by themselves whenever crisis or abuse words come up.
 
 ## Home
 
-"Clarity before you react." One card, "What's on your mind?", with **Start a clarity session**
-with a plain count of free sessions left inside it. Below, **Take a moment** holds two matching
-cards: the **one-minute pause** and a gentle thought for today, a different one each time the
-app opens (`src/domain/wellbeing/quotes.ts`; written for the app, in its tone). The starter
-prompts live in the Chat tab, and saved cards in History.
+"Clarity before you react." The panel at the top is a gentle **thought for today**, a different
+one each time the app opens (`src/domain/wellbeing/quotes.ts`; written for the app, in its tone).
+Its words drift in one by one, golden at first, then stay still while a few sparkles twinkle; a
+tap plays them again, and with reduced motion nothing moves. Behind them is a small scene that
+follows the time of day: a sun in the morning and afternoon, a moon in the evening. Below it are
+**Start a chat** (or **Continue your chat**) and two tiles: the **one-minute pause**, with the
+chosen animal asleep, and **Talk it out loud**, which starts a call. The free sessions left are counted in
+Settings, the starter prompts live in the Chat tab, and saved cards in History.
 
 The pause (`src/app/(app)/pause.tsx`) starts only when the person taps Start: six slow breaths,
-in for five seconds and out for five (`src/domain/wellbeing/pause.ts`). A round cartoon cat swells
-as they breathe in and settles as they breathe out; with reduced motion it stays still and only
-the words change. It can end early, and nothing about it is saved or counted. A revisit the person asked for
+in for five seconds and out for five (`src/domain/wellbeing/pause.ts`). The person
+picks a round cartoon animal (cat, puppy, bunny, panda, fox or penguin; kept for next time). It
+closes its eyes, swells as they breathe in and settles as they breathe out, with rings and specks
+of air around it, and gentle taps follow the breath so it works with eyes closed
+(`BREATH_PULSES`). With reduced motion the animal stays still. The screen stays on until it's
+over. It can end early, and nothing about it is saved or counted. A revisit the person asked for
 waits at the top when it's due.
 
 ## A Clarity Session: a guided chat
@@ -105,7 +111,7 @@ replies and the guide still speaks.
 | Help me say it | The person's draft and a suggested version side by side. "Keep mine" and "Use this one" are equal choices; both copy. Nothing is ever sent. |
 | Feedback | Not helpful, Got it wrong, Felt judgmental, Unsafe or harmful, and an optional note. "Unsafe" shows help lines. Kept encrypted on the phone until the backend exists. |
 | Plans | Free: 3 sessions a month. Plus: unlimited, $5.99 a month or $39.99 a year. Payments aren't connected yet. |
-| Settings | Opened from the gear. App lock, Face ID or fingerprint, privacy notice, revisit reminders, plan, help lines, delete all saved chats, delete all calls, delete everything, withdraw consent. |
+| Settings | The last tab. App lock, Face ID or fingerprint, privacy notice, revisit reminders, plan, help lines, delete all saved chats, delete all calls, delete everything, withdraw consent. |
 
 ## Rules that shape the experience
 
@@ -118,6 +124,12 @@ replies and the guide still speaks.
 - **Three free sessions a month.** A session counts once the AI lays it out. When they're used
   up, the plans explain why before a new session starts. Never mid-session, never on safety help,
   and saved cards are never locked.
+- **The app lock** covers sheets too. After five wrong PINs each further try waits, from 30
+  seconds up to 15 minutes. A forgotten PIN can't be read back, so "Forgot your PIN?" logs out and
+  clears the phone. If the keystore can't be read, a phone with a lock set stays locked.
+- **Safety words count everywhere**, not only in the first message: later replies, reworded lines,
+  card edits, look backs, message drafts and feedback are all checked on the phone. Phrases the
+  check must catch, or must let through, live in `__tests__/safety-phrases-test.ts`.
 - **Unsaved chats are never kept.** They live in memory while the app is open. Saving keeps the
   card and the whole chat together, encrypted on the phone with AES-256-GCM; deleting removes
   both.

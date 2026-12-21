@@ -1,4 +1,5 @@
 import type { CallVoice } from '@/domain/calls/types';
+import type { PauseAnimal } from '@/domain/wellbeing/pause-animals';
 
 export type Preferences = {
   /** Offer a revisit reminder after saving a card. Nothing is ever scheduled unasked. */
@@ -10,10 +11,13 @@ export type Preferences = {
   callVoice: CallVoice | null;
   /** Play the app's few soft sounds. The phone's silent switch always wins. */
   sounds: boolean;
+  /** The animal that breathes along on the one-minute pause. */
+  pauseAnimal: PauseAnimal;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
   revisitReminders: true,
   callVoice: null,
   sounds: true,
+  pauseAnimal: 'cat',
 };

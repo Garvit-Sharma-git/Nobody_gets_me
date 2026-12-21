@@ -1,5 +1,5 @@
 import { localHelp } from '@/composition/device';
-import { usePlansStore } from '@/composition/stores';
+import { useLockStore, usePlansStore } from '@/composition/stores';
 import { freeSessionsLeft, nextReset } from '@/domain/plans/plans';
 import { REVISIT_TEXT, revisitTime } from '@/domain/reminders/revisit';
 import { HELP, helplineLabel, regionFrom, spokenNumber } from '@/domain/safety/helplines';
@@ -67,8 +67,36 @@ describe('the app lock', () => {
     await savePin('2580', false);
     const stored = await readLock();
     expect(stored?.hash).not.toContain('2580');
-    expect(await checkPin('2580')).toBe(true);
-    expect(await checkPin('1111')).toBe(false);
+    expect((await checkPin('2580')).ok).toBe(true);
+    expect((await checkPin('1111')).ok).toBe(false);
+  });
+
+  test('makes guessing slow: after five wrong PINs, even the right one has to wait', async () => {
+    await savePin('2580', false);
+    const now = Date.now();
+    for (let attempt = 1; attempt < 5; attempt += 1) {
+      expect(await checkPin('1111', now)).toEqual({ ok: false, waitUntil: 0 });
+    }
+    const { waitUntil } = await checkPin('1111', now);
+    expect(waitUntil).toBe(now + 30_000);
+    expect((await checkPin('2580', now + 29_000)).ok).toBe(false);
+    // Each further wrong one waits longer, and the right one clears the count.
+    expect((await checkPin('1111', waitUntil)).waitUntil).toBe(waitUntil + 60_000);
+    expect((await checkPin('2580', waitUntil + 60_000)).ok).toBe(true);
+    expect(await checkPin('1111', now)).toEqual({ ok: false, waitUntil: 0 });
+  });
+
+  test('stays locked when the keystore can’t be read, but only if a lock was set', async () => {
+    const SecureStore = jest.requireMock('expo-secure-store');
+    await savePin('2580', true);
+    SecureStore.getItemAsync.mockRejectedValueOnce(new Error('keystore'));
+    await useLockStore.getState().load();
+    expect(useLockStore.getState()).toMatchObject({ loaded: true, enabled: true, locked: true });
+
+    await useLockStore.getState().disable();
+    SecureStore.getItemAsync.mockRejectedValueOnce(new Error('keystore'));
+    await useLockStore.getState().load();
+    expect(useLockStore.getState()).toMatchObject({ loaded: true, enabled: false, locked: false });
   });
 });
 

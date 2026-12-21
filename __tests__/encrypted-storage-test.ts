@@ -3,9 +3,17 @@ import type AsyncStorage from '@react-native-async-storage/async-storage';
 type EncryptedStorageModule = typeof import('@/infrastructure/storage/encrypted-storage');
 
 const mockSecureStore = new Map<string, string>();
+/** How many more reads the keystore refuses. */
+const mockKeystore = { failures: 0 };
 
 jest.mock('expo-secure-store', () => ({
-  getItemAsync: jest.fn(async (key: string) => mockSecureStore.get(key) ?? null),
+  getItemAsync: jest.fn(async (key: string) => {
+    if (mockKeystore.failures > 0) {
+      mockKeystore.failures -= 1;
+      throw new Error('keystore busy');
+    }
+    return mockSecureStore.get(key) ?? null;
+  }),
   setItemAsync: jest.fn(async (key: string, value: string) => {
     mockSecureStore.set(key, value);
   }),
@@ -123,6 +131,36 @@ describe('encryptedStorage', () => {
 
     expect(await reinstall.encryptedStorage.getItem('session')).toBeNull();
     expect(await reinstall.asyncStorage.getItem('session')).toBeNull();
+  });
+
+  test('a keystore that fails for a moment never costs the person what they saved', async () => {
+    const before = launchApp();
+    await before.encryptedStorage.setItem('cards', 'mine');
+    const stored = await before.asyncStorage.getItem('cards');
+    const again = launchApp();
+    await again.asyncStorage.setItem('cards', stored!);
+    mockKeystore.failures = 1;
+    expect(await again.encryptedStorage.getItem('cards')).toBe('mine');
+
+    // Even when it stays unreadable, the sealed value is left for the next launch.
+    const later = launchApp();
+    await later.asyncStorage.setItem('cards', stored!);
+    mockKeystore.failures = 99;
+    await expect(later.encryptedStorage.getItem('cards')).rejects.toThrow('keystore busy');
+    mockKeystore.failures = 0;
+    expect(await later.asyncStorage.getItem('cards')).toBe(stored);
+  });
+
+  test('a delete asked for after a write always wins', async () => {
+    const { encryptedStorage, asyncStorage } = launchApp();
+    const writing = encryptedStorage.setItem('cards', 'old');
+    await Promise.all([writing, encryptedStorage.removeItem('cards')]);
+    expect(await asyncStorage.getItem('cards')).toBeNull();
+
+    await Promise.all(
+      Array.from({ length: 20 }, (_, index) => encryptedStorage.setItem('cards', `v${index}`)),
+    );
+    expect(await encryptedStorage.getItem('cards')).toBe('v19');
   });
 
   test('removeItem deletes the stored value', async () => {

@@ -14,8 +14,10 @@ export type { AuthResult, AuthUser } from '@/application/ports/auth';
  * logging out clears them: the next person to log in here never sees them.
  */
 export async function logOut(): Promise<void> {
-  await auth.logOut();
+  // The phone is cleared straight away: telling the server can take a while on a bad connection.
+  const signedOut = auth.logOut().catch(() => {});
   deleteEverything();
+  await signedOut;
 }
 
 /** Deletes the account on the server, then everything on this phone. */

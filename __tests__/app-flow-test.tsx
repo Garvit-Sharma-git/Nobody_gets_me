@@ -22,7 +22,7 @@ import PauseScreen from '@/app/(app)/pause';
 import SayItScreen from '@/app/(app)/say-it';
 import EditCardScreen from '@/app/(app)/session/edit-card';
 import EditLineScreen from '@/app/(app)/session/edit-line';
-import SettingsScreen from '@/app/(app)/settings';
+import SettingsScreen from '@/app/(app)/(tabs)/settings';
 import RootLayout from '@/app/_layout';
 import AuthLayout from '@/app/auth/_layout';
 import AgeScreen from '@/app/auth/age';
@@ -95,7 +95,7 @@ const routes = {
   '(app)/pause': PauseScreen,
   '(app)/feedback': FeedbackScreen,
   '(app)/plans': PlansScreen,
-  '(app)/settings': SettingsScreen,
+  '(app)/(tabs)/settings': SettingsScreen,
   '(app)/app-lock': AppLockScreen,
   '(app)/call/index': ChooseVoiceScreen,
   '(app)/call/live': LiveCallScreen,
@@ -207,7 +207,7 @@ describe('a clarity session in the chat', () => {
 
   test('the guide talks it through, a step at a time, and never chooses for the person', async () => {
     await renderRouter(routes, { initialUrl: '/' });
-    expect(screen.getByText('3 of 3 free sessions left this month')).toBeTruthy();
+    expect(usePlansStore.getState().used).toBe(0);
     await startChat(SEEN);
 
     // Nothing essential was missing, so it reflects feelings and needs straight away.
@@ -455,8 +455,7 @@ describe('a clarity session in the chat', () => {
     useReflectionsStore.setState({ reflections: [saved('r1', 'Left on read')] });
     await renderRouter(routes, { initialUrl: '/' });
 
-    expect(await screen.findByText('You’ve used this month’s 3 free sessions')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('start-session'));
+    await fireEvent.press(await screen.findByTestId('start-session'));
     expect(await screen.findByText('You’ve used this month’s free sessions')).toBeTruthy();
     expect(screen.getByText(/Your saved cards are always yours to open/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('choose-plus'));
@@ -472,7 +471,7 @@ describe('a clarity session in the chat', () => {
     expect(await screen.findByTestId('clarity-card')).toBeTruthy();
   });
 
-  test('Home has Settings top left, the call button top right, a quote, and no cards', async () => {
+  test('Home has the call button top right, a quote, and no cards, and Settings is a tab', async () => {
     useReflectionsStore.setState({ reflections: [saved('r1', 'Left on read')] });
     await renderRouter(routes, { initialUrl: '/' });
 
@@ -483,11 +482,53 @@ describe('a clarity session in the chat', () => {
     expect(screen.queryByText('Left on read')).toBeNull();
     expect(screen.getByTestId('call-button')).toBeTruthy();
     expect(screen.getByTestId('tab-chat')).toBeTruthy();
-    expect(screen.queryByTestId('tab-settings')).toBeNull();
+    expect(screen.queryByTestId('open-settings')).toBeNull();
 
-    await fireEvent.press(screen.getByTestId('open-settings'));
+    await fireEvent.press(screen.getByTestId('tab-settings'));
     expect(await screen.findByTestId('lock-switch')).toBeTruthy();
     expect(screen).toHavePathname('/settings');
+  });
+
+  test('the thought for today leads Home, word by word, and a tap plays it again', async () => {
+    await renderRouter(routes, { initialUrl: '/' });
+    const card = await screen.findByTestId('home-quote');
+    const quote = String(card.props.accessibilityLabel).replace('A thought for today. ', '');
+    const [first] = quote.split(' ');
+    expect(within(card).getAllByText(first).length).toBeGreaterThan(0);
+    expect(screen.queryByText('What’s on your mind?')).toBeNull();
+
+    const Haptics = jest.requireActual('expo-haptics') as typeof import('expo-haptics');
+    const impact = jest.spyOn(Haptics, 'impactAsync').mockResolvedValue(undefined);
+    await fireEvent.press(card);
+    expect(impact).toHaveBeenCalledTimes(1);
+    impact.mockRestore();
+    expect(screen.getByTestId('home-quote').props.accessibilityLabel).toContain(quote);
+    expect(screen.getByTestId('start-session')).toBeTruthy();
+
+    // The other way in is out loud: the first time, it asks for a voice.
+    await fireEvent.press(screen.getByTestId('talk-it-out'));
+    expect(await screen.findByText('Choose a voice')).toBeTruthy();
+  });
+
+  test('the pause offers animals to breathe with, remembers the choice, and taps with the breath', async () => {
+    const Haptics = jest.requireActual('expo-haptics') as typeof import('expo-haptics');
+    const impact = jest.spyOn(Haptics, 'impactAsync').mockResolvedValue(undefined);
+    await renderRouter(routes, { initialUrl: '/pause' });
+
+    expect((await screen.findByTestId('pause-animal-cat')).props.accessibilityState).toMatchObject({
+      checked: true,
+    });
+    await fireEvent.press(screen.getByTestId('pause-animal-panda'));
+    expect(screen.getByTestId('pause-animal-panda').props.accessibilityState).toMatchObject({
+      checked: true,
+    });
+    expect(usePreferencesStore.getState().pauseAnimal).toBe('panda');
+
+    await fireEvent.press(screen.getByTestId('pause-start'));
+    await waitFor(() => expect(impact).toHaveBeenCalledWith('soft'));
+    // Nothing to choose while breathing.
+    expect(screen.queryByTestId('pause-animal-cat')).toBeNull();
+    impact.mockRestore();
   });
 
   test('the one-minute pause starts when asked, and can end early', async () => {
@@ -638,6 +679,69 @@ describe('settings and privacy', () => {
       await fireEvent.press(screen.getByTestId(`pin-key-${digit}`));
     }
     expect(screen.queryByTestId('lock-screen')).toBeNull();
+  });
+
+  test('a forgotten PIN has a way out, which clears this phone', async () => {
+    useReflectionsStore.setState({ reflections: [saved('r1', 'Left on read')] });
+    await useLockStore.getState().enable('2580', false);
+    await renderRouter(routes, { initialUrl: '/' });
+    await act(async () => useLockStore.getState().lock());
+
+    await fireEvent.press(await screen.findByTestId('forgot-pin'));
+    expect(useReflectionsStore.getState().reflections).toHaveLength(1);
+    await tapAgain('forgot-pin');
+    expect(await screen.findByTestId('auth-create')).toBeTruthy();
+    expect(screen.queryByTestId('lock-screen')).toBeNull();
+    expect(useReflectionsStore.getState().reflections).toHaveLength(0);
+  });
+
+  test('too many wrong PINs pause the pad', async () => {
+    await useLockStore.getState().enable('2580', false);
+    await renderRouter(routes, { initialUrl: '/' });
+    await act(async () => useLockStore.getState().lock());
+    for (const digit of '11111111111111111111') {
+      await fireEvent.press(screen.getByTestId(`pin-key-${digit}`));
+    }
+    expect(await screen.findByText(/^Too many tries\. Try again in \d+ seconds\.$/)).toBeTruthy();
+    for (const digit of '2580') {
+      await fireEvent.press(screen.getByTestId(`pin-key-${digit}`));
+    }
+    expect(screen.getByTestId('lock-screen')).toBeTruthy();
+    await act(async () => jest.advanceTimersByTime(31_000));
+    for (const digit of '2580') {
+      await fireEvent.press(screen.getByTestId(`pin-key-${digit}`));
+    }
+    await waitFor(() => expect(screen.queryByTestId('lock-screen')).toBeNull());
+  });
+
+  test('help with a message never sends crisis words to the AI', async () => {
+    const draft = jest.spyOn(reflectionEngine, 'draft');
+    await renderRouter(routes, { initialUrl: '/say-it' });
+    await fireEvent.changeText(await screen.findByTestId('say-it-draft'), 'i wanna die');
+    expect(await screen.findByText('You deserve support right now.')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('say-it-help'));
+    expect(draft).not.toHaveBeenCalled();
+    draft.mockRestore();
+  });
+
+  test('a search can always be cleared, even with only a few chats left', async () => {
+    const cards = ['a', 'b', 'c', 'd'].map((id) => saved(id, `Card ${id}`));
+    useReflectionsStore.setState({ reflections: cards });
+    await renderRouter(routes, { initialUrl: '/history' });
+    await fireEvent.changeText(await screen.findByTestId('history-search'), 'nothing like this');
+    await act(async () => useReflectionsStore.getState().remove('a'));
+    await fireEvent.changeText(screen.getByTestId('history-search'), '');
+    expect(screen.getByText('Card b')).toBeTruthy();
+  });
+
+  test('cancelling an edit to a saved card really lets it go', async () => {
+    useReflectionsStore.setState({ reflections: [saved('r1', 'Left on read')] });
+    await renderRouter(routes, { initialUrl: '/card/r1' });
+    await fireEvent.press(await screen.findByTestId('edit-card'));
+    await fireEvent.changeText(screen.getByTestId('edit-title'), 'Oops');
+    await fireEvent.press(screen.getByText('Cancel'));
+    await fireEvent.press(screen.getByTestId('edit-card'));
+    expect(screen.getByTestId('edit-title').props.value).toBe('Left on read');
   });
 
   test('opening with the lock on goes from the splash to the lock, never to what’s behind it', async () => {

@@ -1,11 +1,24 @@
-import { useEffect, useRef, useState } from 'react';
-import { AppState, StyleSheet, View } from 'react-native';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { AppState, Platform, StyleSheet, View } from 'react-native';
+import { FullWindowOverlay } from 'react-native-screens';
 
 import { useLockStore } from '@/composition/stores';
 import { RELOCK_AFTER_MS } from '@/domain/lock/rules';
 import { EmojiBadge } from '@/presentation/components/emoji-badge';
 import { LockScreen } from '@/presentation/features/lock/components/lock-screen';
 import { useTheme } from '@/presentation/hooks/use-theme';
+
+/**
+ * An iPhone shows sheets, such as "Help me say it", above the app's own views, so there the lock
+ * needs a window of its own to cover them too.
+ */
+function AboveEverything({ children }: { children: ReactNode }) {
+  return Platform.OS === 'ios' ? (
+    <FullWindowOverlay unstable_accessibilityContainerViewIsModal>{children}</FullWindowOverlay>
+  ) : (
+    children
+  );
+}
 
 /**
  * Keeps the app private on a shared phone. With the lock on, it locks again after a minute in
@@ -36,15 +49,22 @@ export function LockGate() {
   }, [lock]);
 
   if (enabled && locked) {
-    return <LockScreen />;
+    return (
+      <AboveEverything>
+        <LockScreen />
+      </AboveEverything>
+    );
   }
   if (enabled && covered) {
     return (
-      <View
-        pointerEvents="none"
-        style={[StyleSheet.absoluteFill, styles.cover, { backgroundColor: colors.background }]}>
-        <EmojiBadge emoji="🔒" tint="mint" />
-      </View>
+      <AboveEverything>
+        <View
+          testID="lock-cover"
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, styles.cover, { backgroundColor: colors.background }]}>
+          <EmojiBadge emoji="🔒" tint="mint" />
+        </View>
+      </AboveEverything>
     );
   }
   return null;

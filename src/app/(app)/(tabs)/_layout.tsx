@@ -4,8 +4,8 @@ import { TabBar } from '@/presentation/components/tab-bar';
 import { useTheme } from '@/presentation/hooks/use-theme';
 
 /**
- * Three places: Home, where sessions start; Chat, the guided conversation; and History. Settings
- * sits top left and the call button top right on each.
+ * Four places: Home, where sessions start; Chat, the guided conversation; History; and Settings.
+ * The call button sits top right on each.
  */
 export default function TabsLayout() {
   const { colors } = useTheme();
@@ -18,6 +18,10 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="history"
         options={{ title: 'History', tabBarButtonTestID: 'tab-history' }}
+      />
+      <Tabs.Screen
+        name="settings"
+        options={{ title: 'Settings', tabBarButtonTestID: 'tab-settings' }}
       />
     </Tabs>
   );

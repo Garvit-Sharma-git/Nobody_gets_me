@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, TextInput } from 'react-native';
 
 import { useSessionStore } from '@/composition/stores';
+import { chatGuide } from '@/composition/use-cases';
 import { NEXT_STEPS } from '@/domain/clarity/taxonomy';
 import { AppScreen } from '@/presentation/components/app-screen';
 import { Button } from '@/presentation/components/button';
@@ -56,6 +57,7 @@ export default function EditCardScreen() {
             if (nextStep) {
               setNextStep({ ...nextStep, note: note.trim() });
             }
+            chatGuide.noticed([title, summary, note].join('\n'));
             router.back();
           }}
         />

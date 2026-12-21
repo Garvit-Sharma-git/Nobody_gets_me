@@ -29,6 +29,8 @@ export function createDictation(
   onListening: (listening: boolean) => void,
 ) {
   let hearing: Hearing | null = null;
+  // Changes on every start and cancel, so a start still waiting for permission knows it's over.
+  let turn = 0;
   let quiet: ReturnType<typeof setTimeout> | null = null;
 
   const clearQuiet = () => {
@@ -46,6 +48,7 @@ export function createDictation(
 
   /** Stops listening and lets late words go, such as when the message is sent. */
   const cancel = () => {
+    turn += 1;
     clearQuiet();
     const current = hearing;
     hearing = null;
@@ -57,12 +60,19 @@ export function createDictation(
   };
 
   const start = async ({ written, onChange, onProblem }: DictationTurn): Promise<void> => {
-    if (!(await listener.canListen())) {
-      onProblem('not-available');
+    if (hearing) {
       return;
     }
-    if (!(await listener.allowListening())) {
-      onProblem('no-permission');
+    const mine = (turn += 1);
+    const over = () => mine !== turn;
+    const available = await listener.canListen();
+    const allowed = available && !over() && (await listener.allowListening());
+    // Sent, cancelled or left while the phone was asking: the mic stays off.
+    if (over()) {
+      return;
+    }
+    if (!allowed) {
+      onProblem(available ? 'no-permission' : 'not-available');
       return;
     }
     const before = written.trim();
@@ -87,6 +97,10 @@ export function createDictation(
       },
       onError: (code) => onProblem(problemFrom(code)),
     });
+    if (over()) {
+      current?.abort();
+      return;
+    }
     if (!current) {
       onProblem('not-available');
       return;

@@ -11,7 +11,7 @@ import HistoryScreen from '@/app/(app)/(tabs)/history';
 import HomeScreen from '@/app/(app)/(tabs)/index';
 import AppLayout from '@/app/(app)/_layout';
 import PlansScreen from '@/app/(app)/plans';
-import SettingsScreen from '@/app/(app)/settings';
+import SettingsScreen from '@/app/(app)/(tabs)/settings';
 import RootLayout from '@/app/_layout';
 import HelpScreen from '@/app/help';
 import NotForYouScreen from '@/app/not-for-you';
@@ -59,7 +59,7 @@ const routes = {
   '(app)/(tabs)/index': HomeScreen,
   '(app)/(tabs)/history': HistoryScreen,
   '(app)/(tabs)/chat': ChatTab,
-  '(app)/settings': SettingsScreen,
+  '(app)/(tabs)/settings': SettingsScreen,
   '(app)/plans': PlansScreen,
 };
 
@@ -251,7 +251,7 @@ describe('onboarding', () => {
     useOnboardingStore.setState({ ...promised, completedAt: at });
     await renderRouter(routes, { initialUrl: '/' });
 
-    await fireEvent.press(await screen.findByTestId('open-settings'));
+    await fireEvent.press(await screen.findByTestId('tab-settings'));
     await fireEvent.press(await screen.findByTestId('open-help'));
     expect(await screen.findByLabelText('Text HOME to 7 4 1 7 4 1, Crisis Text Line')).toBeTruthy();
     expect(

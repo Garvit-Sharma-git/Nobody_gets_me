@@ -63,6 +63,7 @@ export type PreferencesState = Preferences & {
   setRevisitReminders: (on: boolean) => void;
   setCallVoice: (voice: Preferences['callVoice']) => void;
   setSounds: (on: boolean) => void;
+  setPauseAnimal: (animal: Preferences['pauseAnimal']) => void;
   reset: () => void;
 };
 
@@ -72,6 +73,8 @@ export type LockState = {
   enabled: boolean;
   biometrics: boolean;
   locked: boolean;
+  /** After several wrong PINs, the time the next one can be tried. 0 when it's now. */
+  waitUntil: number;
   load: () => Promise<void>;
   enable: (pin: string, biometrics: boolean) => Promise<void>;
   disable: () => Promise<void>;
@@ -103,6 +106,8 @@ export type OnboardingState = OnboardingData & {
 
 /** A conversation in progress. The chat and calls each have their own. */
 export type SessionState = SessionData & {
+  /** Changes whenever another conversation takes this one's place, so a late answer is dropped. */
+  conversation: number;
   /** The AI is working, so the chat shows it's thinking. */
   busy: boolean;
   /** What the person is typing and hasn't sent yet. It stays while they switch tabs. */
@@ -121,6 +126,8 @@ export type SessionState = SessionData & {
   setFollowUpIndex: (index: number) => void;
   answer: (id: string, text: string) => void;
   setClarity: (clarity: Clarity) => void;
+  /** Someone was hurt, threatened or controlled: named, and no other ways to see it. */
+  nameConcern: () => void;
   /** A small edit to the card's title or summary. */
   editCard: (changes: Partial<Pick<Clarity, 'title' | 'summary'>>) => void;
   setFeelings: (feelings: FeelingId[]) => void;

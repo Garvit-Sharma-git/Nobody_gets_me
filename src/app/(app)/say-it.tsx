@@ -7,6 +7,8 @@ import { reflectionEngine } from '@/composition/backend';
 import { useReflectionsStore, useSessionStore } from '@/composition/stores';
 import { MESSAGE_STYLES, NEXT_STEPS } from '@/domain/clarity/taxonomy';
 import type { MessageHelp, MessageStyle, NextStepKind } from '@/domain/clarity/types';
+import { detectSafetyConcern } from '@/domain/safety/detect';
+import { CrisisCard } from '@/presentation/features/reflect/components/crisis-card';
 import { AppScreen } from '@/presentation/components/app-screen';
 import { Button } from '@/presentation/components/button';
 import { Chip } from '@/presentation/components/chip';
@@ -47,6 +49,8 @@ export default function SayItScreen() {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [copied, setCopied] = useState<'mine' | 'suggested' | null>(null);
+  // Checked here first, so crisis words bring up help and never reach the AI.
+  const concern = detectSafetyConcern(draft);
   const close = <IconButton icon="close" label="Close" onPress={() => router.back()} />;
 
   const help = async () => {
@@ -65,7 +69,11 @@ export default function SayItScreen() {
     if (!result) {
       return;
     }
-    await Clipboard.setStringAsync(which === 'mine' ? draft.trim() : result.message);
+    try {
+      await Clipboard.setStringAsync(which === 'mine' ? draft.trim() : result.message);
+    } catch {
+      return;
+    }
     haptic('success');
     setCopied(which);
   };
@@ -165,7 +173,7 @@ export default function SayItScreen() {
           testID="say-it-help"
           label={busy ? 'Working on it…' : 'Help me say it'}
           haptic="confirm"
-          disabled={draft.trim().length === 0 || busy}
+          disabled={draft.trim().length === 0 || busy || concern === 'crisis'}
           onPress={() => void help()}
         />
       }>
@@ -191,6 +199,7 @@ export default function SayItScreen() {
           minHeight={140}
         />
       </FadeIn>
+      {concern ? <CrisisCard concern={concern} /> : null}
       <FadeIn order={2} style={styles.block}>
         <ThemedText variant="label">How should it sound?</ThemedText>
         <View

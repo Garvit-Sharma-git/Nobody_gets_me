@@ -9,6 +9,7 @@ import { IconButton } from '@/presentation/components/icon-button';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { PinPad } from '@/presentation/features/lock/components/pin-pad';
 import { PinSetup } from '@/presentation/features/lock/components/pin-setup';
+import { usePinWait } from '@/presentation/features/lock/use-pin-wait';
 import { spacing } from '@/presentation/theme/tokens';
 
 /** Turns the app lock on with a new PIN, or off after the current PIN is entered. */
@@ -19,6 +20,7 @@ export default function AppLockScreen() {
   const disable = useLockStore((state) => state.disable);
   const tryPin = useLockStore((state) => state.tryPin);
   const [attempt, setAttempt] = useState(0);
+  const wait = usePinWait();
   const turningOff = mode === 'off';
 
   return (
@@ -34,7 +36,8 @@ export default function AppLockScreen() {
           <ThemedText color="textMuted">Enter your PIN</ThemedText>
           <PinPad
             attempt={attempt}
-            error={attempt > 0 ? 'That PIN didn’t match. Try again.' : null}
+            disabled={wait !== null}
+            error={wait ?? (attempt > 0 ? 'That PIN didn’t match. Try again.' : null)}
             onComplete={async (pin) => {
               if (await tryPin(pin)) {
                 await disable();

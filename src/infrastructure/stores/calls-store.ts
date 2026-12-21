@@ -8,6 +8,22 @@ import { secureJSONStorage } from '@/infrastructure/storage/secure-json-storage'
 let nextLine = 0;
 
 /**
+ * A call the phone cut off, such as when the app was closed in the middle of it, never heard that
+ * it ended. It ended with its last line, and what the person said can still become a card.
+ */
+function closed(call: Call): Call {
+  if (call.endedAt) {
+    return call;
+  }
+  const said = call.lines.filter((line) => line.speaker === 'you').map((line) => line.text);
+  return {
+    ...call,
+    endedAt: call.lines.at(-1)?.at ?? call.startedAt,
+    pending: call.pending || said.join('\n') || null,
+  };
+}
+
+/**
  * Every call and its transcript, encrypted on this phone. Lines are saved as they happen, so a
  * call that's cut off still keeps what was said.
  */
@@ -49,6 +65,11 @@ export const useCallsStore = create<CallsState>()(
       version: 1,
       storage: secureJSONStorage,
       partialize: ({ calls }) => ({ calls }),
+      // No call can be going on as the app opens.
+      merge: (saved, current) => ({
+        ...current,
+        calls: ((saved as Partial<CallsState> | undefined)?.calls ?? current.calls).map(closed),
+      }),
     },
   ),
 );

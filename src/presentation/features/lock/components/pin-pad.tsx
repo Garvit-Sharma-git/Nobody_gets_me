@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -27,6 +27,7 @@ export function PinPad({
   attempt,
   error,
   extraKey,
+  disabled = false,
 }: {
   onComplete: (pin: string) => void;
   /** Changes each time a PIN is rejected, so the dots shake again. */
@@ -34,10 +35,14 @@ export function PinPad({
   error?: string | null;
   /** Bottom-left key, such as a fingerprint button. */
   extraKey?: ReactNode;
+  /** No digits can be typed, such as after too many wrong PINs. */
+  disabled?: boolean;
 }) {
   const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
   const [digits, setDigits] = useState('');
+  // What's been typed so far, kept up to date between redraws so quick taps all count.
+  const typed = useRef('');
   const shake = useSharedValue(0);
 
   useEffect(() => {
@@ -55,12 +60,12 @@ export function PinPad({
   const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.get() }] }));
 
   const press = (key: string) => {
-    const next = `${digits}${key}`.slice(0, PIN_LENGTH);
-    if (next.length === PIN_LENGTH) {
-      setDigits('');
+    const next = `${typed.current}${key}`;
+    const complete = next.length >= PIN_LENGTH;
+    typed.current = complete ? '' : next;
+    setDigits(typed.current);
+    if (complete) {
       onComplete(next);
-    } else {
-      setDigits(next);
     }
   };
 
@@ -70,9 +75,11 @@ export function PinPad({
       testID={`pin-key-${key}`}
       accessibilityRole="button"
       accessibilityLabel={key}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       pressedScale={0.9}
       onPress={() => press(key)}
-      style={[styles.key, { backgroundColor: colors.surface }]}>
+      style={[styles.key, { backgroundColor: colors.surface }, disabled && styles.dimmed]}>
       <ThemedText variant="title">{key}</ThemedText>
     </PressableScale>
   );
@@ -108,7 +115,10 @@ export function PinPad({
           accessibilityRole="button"
           accessibilityLabel="Delete"
           pressedScale={0.9}
-          onPress={() => setDigits((current) => current.slice(0, -1))}
+          onPress={() => {
+            typed.current = typed.current.slice(0, -1);
+            setDigits(typed.current);
+          }}
           style={styles.key}>
           <Icon name="backspace-outline" size={26} />
         </PressableScale>
@@ -118,6 +128,9 @@ export function PinPad({
 }
 
 const styles = StyleSheet.create({
+  dimmed: {
+    opacity: 0.4,
+  },
   wrap: {
     alignItems: 'center',
     gap: spacing.sm,

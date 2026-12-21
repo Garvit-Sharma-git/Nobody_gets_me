@@ -8,6 +8,7 @@ import {
   readLock,
   savePin,
   setBiometrics,
+  wasLockSet,
 } from '@/infrastructure/storage/pin-vault';
 
 /**
@@ -19,33 +20,45 @@ export const useLockStore = create<LockState>()((set, get) => ({
   enabled: false,
   biometrics: false,
   locked: false,
+  waitUntil: 0,
   load: async () => {
-    const stored = await readLock();
+    let stored;
+    try {
+      stored = await readLock();
+    } catch {
+      // The keystore can't be read. If a lock was set, the app stays locked rather than opening.
+      const locked = await wasLockSet();
+      set({ loaded: true, enabled: locked, biometrics: false, locked });
+      return;
+    }
     set({
       loaded: true,
       enabled: stored !== null,
       biometrics: stored?.biometrics ?? false,
       locked: stored !== null,
+      waitUntil: stored?.waitUntil ?? 0,
     });
   },
   enable: async (pin, biometrics) => {
     await savePin(pin, biometrics);
-    set({ enabled: true, biometrics, locked: false });
+    set({ enabled: true, biometrics, locked: false, waitUntil: 0 });
   },
   disable: async () => {
     await clearPin();
-    set({ enabled: false, biometrics: false, locked: false });
+    set({ enabled: false, biometrics: false, locked: false, waitUntil: 0 });
   },
   setBiometrics: async (biometrics) => {
     await setBiometrics(biometrics);
     set({ biometrics });
   },
   tryPin: async (pin) => {
-    const ok = await checkPin(pin);
-    if (ok) {
-      set({ locked: false });
+    try {
+      const { ok, waitUntil } = await checkPin(pin);
+      set(ok ? { locked: false, waitUntil } : { waitUntil });
+      return ok;
+    } catch {
+      return false;
     }
-    return ok;
   },
   tryBiometrics: async () => {
     if (!get().biometrics) {

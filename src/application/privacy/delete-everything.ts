@@ -26,7 +26,11 @@ export function createDeleteEverything(kept: {
     kept.feedback.getState().clear();
     kept.plans.getState().reset();
     kept.preferences.getState().reset();
-    void kept.lock.getState().disable();
+    // If the keystore can't be reached, the lock stays on; its screen can start this again.
+    kept.lock
+      .getState()
+      .disable()
+      .catch(() => {});
     kept.chat.getState().reset();
     kept.call.getState().reset();
     kept.onboarding.getState().reset();

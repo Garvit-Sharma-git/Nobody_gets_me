@@ -9,7 +9,7 @@ Nobody Gets Me is a personal clarity app for adults aged 18 to 27, in the US fir
 - Tone is warm, calm and tentative ("One possibility is…", "Based on what you've shared…"). Never "overreacting", no alarming labels, no red or green judgment colours. US English copy.
 - Crisis resources must always be reachable and never sit behind a paywall: in Settings ("Need help now?"), on the under-18 screen, and automatically whenever crisis or abuse words come up. The onboarding promise screen doesn't list them (the owner's decision). Helplines come from `src/domain/safety/helplines.ts` and follow the phone's region; re-verify every number before release.
 - Check what the person writes with `detectSafetyConcern` on the device before any AI call. A crisis opens the support screen and no analysis; abuse goes through `withSafety`.
-- Never build streaks, scores, feeds, personas or companion behaviour. The AI has no name, avatar or backstory, and every session ends at a Clarity Card readable in under a minute. Progress is plain counts only. The one-minute pause's cat is decoration: never named, never speaking, never a companion.
+- Never build streaks, scores, feeds, personas or companion behaviour. The AI has no name, avatar or backstory, and every session ends at a Clarity Card readable in under a minute. Progress is plain counts only. The one-minute pause's animals are decoration: the person picks one by how it looks, and they're never named, never speaking, never earned or unlocked, never a companion.
 - The only notifications are revisit reminders the person asks for: never between 10 pm and 8 am, nothing personal on the lock screen, never "We miss you" or anything that plays on insecurity.
 - Free is 3 sessions a month; Plus is $5.99 a month or $39.99 a year. Plans appear only when a new session can't start or from Settings: never in the middle of a session, never on safety help, and saved cards are never locked.
 - Never send what someone writes, their feelings or their cards to analytics, crash reports or logs.
@@ -33,13 +33,13 @@ People use this app while upset, so every screen should feel calm, modern, priva
 - Show, don't tell: one short headline, at most one short line under it, and let a visual or interaction do the explaining. No paragraphs.
 - Use springy `PopIn` only for moments of delight (the card landing, a finish); use `FadeIn` and critically damped motion everywhere else. Never animate full-screen backgrounds.
 - Build touchables from `Button` or `PressableScale`, so every press gets instant feedback.
-- Keep the primary action at the bottom; back or close top left on stacked screens. The tab screens have the Settings gear top left and the call button top right; there's no help link in the top bar.
-- The bottom bar holds Home, Chat and History. Settings is its own page, opened from the gear. The Clarity Session is the Chat tab; its edit sheets (`session/edit-line`, `session/edit-card`) open above the tabs. History has two tabs, Chats and Calls.
+- Keep the primary action at the bottom; back or close top left on stacked screens. The tab screens have the call button top right and nothing top left; there's no help link in the top bar.
+- The bottom bar holds Home, Chat, History and Settings. The Clarity Session is the Chat tab; its edit sheets (`session/edit-line`, `session/edit-card`) open above the tabs. History has two tabs, Chats and Calls.
 - A call screen has exactly three controls, as on any phone call: Speaker, Mute and End. Typing appears only where the phone can't listen.
 - On the Chat tab the bar shrinks to a small pill of icons (`COMPACT_ROUTES` in `src/presentation/components/tab-bar.tsx`); the labels stay for screen readers. The photo button sits outside the chat's message box on the left and the mic outside on the right, both small and tinted, with Send inside the box; keep its placeholders to one line on a 360-point-wide phone.
 - The tab bar floats over the content and steps aside while the keyboard is up. Every tab screen uses `<AppScreen tab>`, which leaves room for the bar and its safe area, and keeps a footer such as the chat's composer just above it; without it, the bar covers the last item.
 - Respect reduced motion (`useReducedMotion`), and stop decorative animations when their screen is out of view.
-- Play haptics only through `src/presentation/lib/haptics`, and only for choices, confirmations and completions.
+- Play haptics only through `src/presentation/lib/haptics`, and only for choices, confirmations, completions, replaying Home's thought for today, and the taps that follow the breath on the one-minute pause.
 - Play sounds only through `src/presentation/lib/sounds`, and only for a thought finding its place, the card landing, and something being kept. Never on an everyday tap, a call, the lock, or anything to do with safety. The silent switch keeps them quiet, and Settings can turn them off.
 - Give every control an accessibility role, label and state, and hide decorative art from screen readers.
 

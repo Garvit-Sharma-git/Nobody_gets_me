@@ -6,7 +6,7 @@ import { useStartCall } from '@/presentation/features/calls/use-start-call';
 import { useTheme } from '@/presentation/hooks/use-theme';
 import { radius } from '@/presentation/theme/tokens';
 
-/** The call button, top right on Home, History and Settings. A call starts with picking a voice. */
+/** The call button, top right on every tab. A call starts with picking a voice. */
 export function CallButton() {
   const { colors } = useTheme();
   const startCall = useStartCall();

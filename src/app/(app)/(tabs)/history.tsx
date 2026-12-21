@@ -10,7 +10,6 @@ import { Button } from '@/presentation/components/button';
 import { FadeIn } from '@/presentation/components/fade-in';
 import { Icon } from '@/presentation/components/icon';
 import { SegmentedTabs } from '@/presentation/components/segmented-tabs';
-import { SettingsButton } from '@/presentation/components/settings-button';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { CallButton } from '@/presentation/features/calls/components/call-button';
 import { CallRow } from '@/presentation/features/calls/components/call-row';
@@ -60,7 +59,7 @@ export default function HistoryScreen() {
   const shown = query.trim() ? reflections.filter((r) => matches(r, query)) : reflections;
 
   return (
-    <AppScreen tab left={<SettingsButton />} right={<CallButton />}>
+    <AppScreen tab right={<CallButton />}>
       <FadeIn order={0} style={styles.top}>
         <ThemedText variant="title" accessibilityRole="header">
           History
@@ -129,7 +128,8 @@ export default function HistoryScreen() {
           <FadeIn order={1}>
             <ProgressCounts progress={progressOf(reflections)} />
           </FadeIn>
-          {reflections.length >= SEARCH_FROM ? (
+          {/* A search still typed in stays on show, or its filter couldn't be cleared. */}
+          {reflections.length >= SEARCH_FROM || query ? (
             <FadeIn order={2}>
               <View
                 style={[

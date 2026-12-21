@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { usePreferencesStore } from '@/composition/stores';
 import { formatDuration } from '@/domain/calls/summary';
 import { AppScreen } from '@/presentation/components/app-screen';
 import { Button } from '@/presentation/components/button';
@@ -8,20 +9,22 @@ import { FadeIn } from '@/presentation/components/fade-in';
 import { IconButton } from '@/presentation/components/icon-button';
 import { PopIn } from '@/presentation/components/pop-in';
 import { ThemedText } from '@/presentation/components/themed-text';
-import { BreathingCat } from '@/presentation/features/pause/components/breathing-cat';
+import { AnimalPicker } from '@/presentation/features/pause/components/animal-picker';
+import { BreathingStage } from '@/presentation/features/pause/components/breathing-stage';
 import { usePause } from '@/presentation/features/pause/use-pause';
 import { spacing } from '@/presentation/theme/tokens';
 
-const CAT_SIZE = 220;
-
 /**
- * A one-minute pause: breathe in as the cat swells, out as it settles, six times. Nothing is
- * saved or counted, and it can be ended at any point.
+ * A one-minute pause: pick an animal, then breathe in as it swells and out as it settles, six
+ * times, with taps to feel along the way. Only the choice of animal is kept; the pause itself is
+ * never saved or counted, and it can be ended at any point.
  */
 export default function PauseScreen() {
   const router = useRouter();
   const pause = usePause();
-  const breathing = pause.state === 'in' || pause.state === 'out';
+  const { breathing } = pause;
+  const animal = usePreferencesStore((state) => state.pauseAnimal);
+  const setAnimal = usePreferencesStore((state) => state.setPauseAnimal);
 
   const footer =
     pause.state === 'ready' ? (
@@ -47,7 +50,7 @@ export default function PauseScreen() {
       left={<IconButton icon="close" label="Close" onPress={() => router.back()} />}
       footer={footer}>
       <View style={styles.stage}>
-        <BreathingCat size={CAT_SIZE} breath={breathing ? pause.breath : undefined} />
+        <BreathingStage animal={animal} breath={pause.breath} breathing={breathing} />
 
         {pause.state === 'ready' ? (
           <FadeIn order={0} style={styles.words}>
@@ -57,6 +60,9 @@ export default function PauseScreen() {
             <ThemedText color="textMuted" style={styles.centered}>
               One minute. In for five, out for five.
             </ThemedText>
+            <View style={styles.picker}>
+              <AnimalPicker value={animal} onChange={setAnimal} />
+            </View>
           </FadeIn>
         ) : breathing ? (
           <View style={styles.words}>
@@ -89,11 +95,16 @@ export default function PauseScreen() {
 const styles = StyleSheet.create({
   stage: {
     alignItems: 'center',
-    gap: spacing.xl,
+    gap: spacing.lg,
   },
   words: {
     alignItems: 'center',
     gap: spacing.xs,
+    // The same height at every step, so the animal stays put when the picker makes way.
+    minHeight: 136,
+  },
+  picker: {
+    marginTop: spacing.md,
   },
   centered: {
     textAlign: 'center',

@@ -28,6 +28,8 @@ import { sound } from '@/presentation/lib/sounds';
 import { radius, spacing } from '@/presentation/theme/tokens';
 
 function Feelings({ current }: { current: boolean }) {
+  // While the AI reads a typed reply, a tap would move on twice.
+  const busy = useSessionStore((state) => state.busy);
   const clarity = useSessionStore((state) => state.clarity);
   const feelings = useSessionStore((state) => state.feelings);
   const needs = useSessionStore((state) => state.needs);
@@ -60,13 +62,19 @@ function Feelings({ current }: { current: boolean }) {
         moreLabel="More"
       />
       {current ? (
-        <Button testID="looks-right" label="Looks right" onPress={() => void chatGuide.goOn()} />
+        <Button
+          testID="looks-right"
+          label="Looks right"
+          disabled={busy}
+          onPress={() => void chatGuide.goOn()}
+        />
       ) : null}
     </View>
   );
 }
 
 function Sort({ current }: { current: boolean }) {
+  const busy = useSessionStore((state) => state.busy);
   const router = useRouter();
   const { colors } = useTheme();
   const clarity = useSessionStore((state) => state.clarity);
@@ -117,13 +125,19 @@ function Sort({ current }: { current: boolean }) {
         <ThemedText variant="bodyStrong">{clarity.honestQuestion}</ThemedText>
       </View>
       {current ? (
-        <Button testID="sort-continue" label="Continue" onPress={() => void chatGuide.goOn()} />
+        <Button
+          testID="sort-continue"
+          label="Continue"
+          disabled={busy}
+          onPress={() => void chatGuide.goOn()}
+        />
       ) : null}
     </View>
   );
 }
 
 function Perspectives({ current }: { current: boolean }) {
+  const busy = useSessionStore((state) => state.busy);
   const { colors } = useTheme();
   const perspectives = useSessionStore((state) => state.clarity?.perspectives ?? []);
   const chosen = useSessionStore((state) => state.perspectiveIndex);
@@ -172,6 +186,7 @@ function Perspectives({ current }: { current: boolean }) {
       {current ? (
         <Button
           testID="perspectives-continue"
+          disabled={busy}
           label="Continue"
           onPress={() => void chatGuide.goOn()}
         />
@@ -181,6 +196,7 @@ function Perspectives({ current }: { current: boolean }) {
 }
 
 function NextStep({ current }: { current: boolean }) {
+  const busy = useSessionStore((state) => state.busy);
   const nextStep = useSessionStore((state) => state.nextStep);
   const setNextStep = useSessionStore((state) => state.setNextStep);
   return (
@@ -197,7 +213,7 @@ function NextStep({ current }: { current: boolean }) {
           label="Make my card"
           icon="arrow-forward"
           haptic="confirm"
-          disabled={!nextStep}
+          disabled={!nextStep || busy}
           onPress={() => void chatGuide.goOn()}
         />
       ) : null}
