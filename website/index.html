@@ -6,31 +6,161 @@
     <title>Nobody Gets Me · Clarity before you react</title>
     <meta
       name="description"
-      content="For the friendships and dates that leave you confused. Sort what you know from what you're guessing, then choose your next step."
-    />
+      content="One text. A hundred theories. Talk it through, sort what you know from what you're guessing, and choose your next step." />
     <meta name="theme-color" content="#FAF8F5" />
     <meta property="og:title" content="Nobody Gets Me" />
-    <meta property="og:description" content="One text. A hundred theories. Clarity before you react." />
+    <meta
+      property="og:description"
+      content="One text. A hundred theories. Clarity before you react." />
     <meta property="og:image" content="icon.png" />
     <meta property="og:type" content="website" />
-    <!-- The web app's address. Every sign-up and log-in link on this page goes into it.
-         Switch to https://app.nobodygetsmee.com once that domain is connected in Hosting. -->
+    <!-- The web app's address. Every sign-up and log-in link on this page goes into it. -->
     <meta name="app-url" content="https://nobody-gets-me-app.web.app" />
     <link rel="icon" href="favicon.png" />
     <link rel="apple-touch-icon" href="icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="styles.css" />
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap"
+      rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css?v=26c179c" />
+    <script>
+      document.documentElement.classList.add('js');
+    </script>
   </head>
   <body>
+    <!-- Shared artwork: a realistic brain, drawn once and used in the hero and in Fig. 02. -->
+    <svg class="sprite" aria-hidden="true" focusable="false">
+      <defs>
+        <radialGradient id="nb-tissue" cx="38%" cy="30%" r="80%">
+          <stop offset="0" stop-color="#f3d3cd" />
+          <stop offset="0.45" stop-color="#e2aba6" />
+          <stop offset="1" stop-color="#b9797a" />
+        </radialGradient>
+        <radialGradient id="nb-depth" cx="42%" cy="38%" r="62%">
+          <stop offset="0.55" stop-color="#5a2a33" stop-opacity="0" />
+          <stop offset="1" stop-color="#5a2a33" stop-opacity="0.38" />
+        </radialGradient>
+        <linearGradient id="nb-stem" x1="0" x2="1">
+          <stop offset="0" stop-color="#c78c89" />
+          <stop offset="0.5" stop-color="#e1b1ab" />
+          <stop offset="1" stop-color="#a86a6b" />
+        </linearGradient>
+        <radialGradient id="nb-cerebellum" cx="40%" cy="35%" r="75%">
+          <stop offset="0" stop-color="#e8b9b3" />
+          <stop offset="1" stop-color="#a96b6d" />
+        </radialGradient>
+        <!-- Folds: ridged noise, lit from the upper left, so the surface looks like real tissue. -->
+        <filter
+          id="nb-folds"
+          x="0"
+          y="0"
+          width="100%"
+          height="100%"
+          color-interpolation-filters="sRGB">
+          <feTurbulence
+            type="turbulence"
+            baseFrequency="0.05 0.065"
+            numOctaves="2"
+            seed="11"
+            result="noise" />
+          <feDiffuseLighting
+            in="noise"
+            surfaceScale="2.4"
+            diffuseConstant="1.25"
+            lighting-color="#ffffff"
+            result="lit">
+            <feDistantLight azimuth="225" elevation="52" />
+          </feDiffuseLighting>
+          <feComposite in="lit" in2="SourceAlpha" operator="in" result="relief" />
+          <feBlend in="SourceGraphic" in2="relief" mode="multiply" />
+        </filter>
+        <filter
+          id="nb-folia"
+          x="0"
+          y="0"
+          width="100%"
+          height="100%"
+          color-interpolation-filters="sRGB">
+          <feTurbulence
+            type="turbulence"
+            baseFrequency="0.03 0.2"
+            numOctaves="1"
+            seed="4"
+            result="noise" />
+          <feDiffuseLighting
+            in="noise"
+            surfaceScale="1.1"
+            diffuseConstant="1.2"
+            lighting-color="#ffffff"
+            result="lit">
+            <feDistantLight azimuth="240" elevation="50" />
+          </feDiffuseLighting>
+          <feComposite in="lit" in2="SourceAlpha" operator="in" result="relief" />
+          <feBlend in="SourceGraphic" in2="relief" mode="multiply" />
+        </filter>
+        <filter id="nb-soft" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="5" />
+        </filter>
+        <filter id="nb-glow" x="-100%" y="-100%" width="300%" height="300%">
+          <feGaussianBlur stdDeviation="2.2" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+
+        <symbol id="nb-brain" viewBox="0 0 200 160">
+          <ellipse
+            cx="104"
+            cy="140"
+            rx="70"
+            ry="6"
+            fill="#000"
+            opacity="0.18"
+            filter="url(#nb-soft)" />
+          <path
+            d="M115 104C118 114 116 126 111 138"
+            fill="none"
+            stroke="url(#nb-stem)"
+            stroke-width="15"
+            stroke-linecap="round" />
+          <g filter="url(#nb-folia)">
+            <path
+              d="M132 104C140 95 171 93 178 106C182 118 165 128 148 126C136 124 128 114 132 104Z"
+              fill="url(#nb-cerebellum)" />
+          </g>
+          <g filter="url(#nb-folds)">
+            <path
+              d="M22 78C10 58 18 30 48 18C72 8 110 6 140 14C166 21 186 40 188 64C190 80 182 92 170 96C160 99 150 98 140 101C128 105 118 108 104 110C88 112 70 110 60 102C52 96 50 88 44 86C36 86 28 86 22 78Z"
+              fill="url(#nb-tissue)" />
+          </g>
+          <path
+            d="M22 78C10 58 18 30 48 18C72 8 110 6 140 14C166 21 186 40 188 64C190 80 182 92 170 96C160 99 150 98 140 101C128 105 118 108 104 110C88 112 70 110 60 102C52 96 50 88 44 86C36 86 28 86 22 78Z"
+            fill="url(#nb-depth)" />
+          <g fill="none" stroke="#7d3f46" stroke-linecap="round" stroke-opacity="0.42">
+            <path d="M46 84C70 74 96 70 128 77" stroke-width="2.2" />
+            <path d="M106 10C99 30 109 46 97 70" stroke-width="1.8" />
+            <path d="M84 12C78 28 88 40 78 58" stroke-width="1.2" stroke-opacity="0.28" />
+            <path d="M128 16C122 34 134 48 124 70" stroke-width="1.2" stroke-opacity="0.28" />
+            <path d="M58 94C76 90 96 92 116 96" stroke-width="1.1" stroke-opacity="0.26" />
+            <path d="M150 30C146 46 160 58 154 80" stroke-width="1.1" stroke-opacity="0.24" />
+          </g>
+          <ellipse
+            cx="66"
+            cy="34"
+            rx="34"
+            ry="14"
+            fill="#fff"
+            opacity="0.22"
+            filter="url(#nb-soft)" />
+        </symbol>
+      </defs>
+    </svg>
     <a class="skip" href="#main">Skip to content</a>
 
-    <header class="nav">
-      <div class="wrap nav-inner">
+    <header class="nav" id="nav">
+      <div class="nav-inner">
         <a class="brand" href="#" aria-label="Nobody Gets Me, home">
           <span class="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 32 32" width="18" height="18" fill="none">
@@ -39,52 +169,90 @@
                 stroke="currentColor"
                 stroke-width="2.6"
                 stroke-linecap="round"
-                stroke-linejoin="round"
-              />
+                stroke-linejoin="round" />
             </svg>
           </span>
-          Nobody Gets Me
+          <span class="brand-name">Nobody Gets Me</span>
         </a>
-        <nav class="nav-links" aria-label="Sections">
-          <a href="#how">How it works</a>
-          <a href="#privacy">Privacy</a>
-          <a href="#pricing">Pricing</a>
-          <a href="#faq">FAQ</a>
-        </nav>
         <div class="nav-actions">
-          <a class="nav-login" data-app-link data-path="/auth/log-in"
-            href="https://nobody-gets-me-app.web.app/auth/log-in">Log in</a
+          <a
+            class="nav-login"
+            data-app-link
+            data-path="/auth/log-in"
+            href="https://nobody-gets-me-app.web.app/auth/log-in"
+            >Log in</a
           >
-          <a class="button button-small" data-app-link data-path="/auth/age"
-            href="https://nobody-gets-me-app.web.app/auth/age">Sign up</a
+          <a
+            class="button button-small"
+            data-app-link
+            data-path="/auth/age"
+            href="https://nobody-gets-me-app.web.app/auth/age"
+            >Sign up</a
           >
         </div>
       </div>
     </header>
 
     <main id="main">
-      <!-- Hero -->
-      <section class="hero">
+      <section class="hero" data-play>
+        <canvas class="threads" id="threads" aria-hidden="true"></canvas>
         <div class="wrap hero-inner">
           <div class="hero-copy">
-            <p class="eyebrow">Clarity before you react.</p>
+            <p class="eyebrow-pill"><span></span>For the text you can’t stop rereading</p>
             <h1>One text.<br />A hundred theories.</h1>
-            <p class="lede">
-              For the friendships and dates that leave you confused. Nobody Gets Me helps you sort
-              what you know from what you’re guessing, so you can choose what to do next.
-            </p>
-            <div class="actions">
-              <a class="button" data-app-link data-path="/auth/age"
-                href="https://nobody-gets-me-app.web.app/auth/age">Create a free account</a
-              >
-              <a class="button button-secondary" data-app-link data-path="/auth/log-in"
-                href="https://nobody-gets-me-app.web.app/auth/log-in">Log in</a
-              >
+            <p class="lede">Clarity before you react.</p>
+            <div class="stores">
+              <a
+                class="store store-web"
+                data-app-link
+                data-path="/auth/age"
+                href="https://nobody-gets-me-app.web.app/auth/age">
+                <svg class="store-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle
+                    cx="12"
+                    cy="12"
+                    r="9"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7" />
+                  <path
+                    d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3Z"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linejoin="round" />
+                </svg>
+                <span class="store-words"><small>Use it now in</small>Your browser</span>
+              </a>
+              <button class="store" type="button" data-soon="iPhone">
+                <svg class="store-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="currentColor"
+                    d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.3 1.2 9.7.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.5-1-2.5-3.8ZM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4Z" />
+                </svg>
+                <span class="store-words"><small>Coming soon to the</small>App Store</span>
+              </button>
+              <button class="store" type="button" data-soon="Android">
+                <svg class="store-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="currentColor"
+                    d="M4.6 2.6c-.3.3-.4.7-.4 1.2v16.4c0 .5.1.9.4 1.2l9.2-9.4-9.2-9.4Z"
+                    opacity=".85" />
+                  <path
+                    fill="currentColor"
+                    d="m17 8.8-3.2 3.2 3.2 3.2 3.6-2c1-.6 1-1.8 0-2.4l-3.6-2Z" />
+                  <path
+                    fill="currentColor"
+                    d="M13.8 12 4.6 21.4c.4.4 1 .4 1.7.1L17 15.2 13.8 12Z"
+                    opacity=".7" />
+                  <path
+                    fill="currentColor"
+                    d="M17 8.8 6.3 2.5c-.7-.4-1.3-.3-1.7.1l9.2 9.4L17 8.8Z"
+                    opacity=".55" />
+                </svg>
+                <span class="store-words"><small>Coming soon to</small>Google Play</span>
+              </button>
             </div>
-            <p class="small muted">
-              Free to start, with 3 sessions a month. Works in your browser; phone apps coming soon.
-              <a href="#how">See how it works</a>
-            </p>
           </div>
 
           <div class="stage-wrap">
@@ -92,334 +260,468 @@
               class="stage"
               id="stage"
               role="img"
-              aria-label="A cute brain with worried thoughts flying at it: Why just “k.”? They saw it hours ago. Was that a joke? What did that mean? Should I say sorry? Do they even like me? Is it me?"
-            >
+              aria-label="A brain with worried thoughts drifting around it: Why just “k.”? They saw it hours ago. Was that a joke? What did that mean? Should I say sorry? Do they even like me? Is it me?">
               <div class="room" id="room" aria-hidden="true">
                 <div class="brain-spot" id="brain-spot">
                   <div class="halo"></div>
                   <div class="brain" id="brain">
-                    <svg viewBox="0 0 120 112" width="138" height="138">
-                      <defs>
-                        <radialGradient id="lobe" cx="38%" cy="32%" r="70%">
-                          <stop offset="0" stop-color="#FCCAD0" />
-                          <stop offset="0.6" stop-color="#F7A8B1" />
-                          <stop offset="1" stop-color="#EE8D99" />
-                        </radialGradient>
-                      </defs>
-                      <path d="M76 88 Q78 101 86 106 Q92 102 90 90 Z" fill="#DD6A7B" />
-                      <ellipse cx="84" cy="86" rx="18" ry="11" fill="#EE8D99" />
-                      <g fill="#EE8D99">
-                        <circle cx="34" cy="50" r="20" />
-                        <circle cx="52" cy="38" r="20" />
-                        <circle cx="74" cy="36" r="20" />
-                        <circle cx="92" cy="48" r="18" />
-                        <circle cx="98" cy="66" r="16" />
-                        <circle cx="80" cy="76" r="20" />
-                        <circle cx="56" cy="78" r="22" />
-                        <circle cx="32" cy="70" r="20" />
-                        <circle cx="22" cy="60" r="14" />
-                      </g>
-                      <g fill="url(#lobe)">
-                        <circle cx="34" cy="46" r="20" />
-                        <circle cx="52" cy="34" r="20" />
-                        <circle cx="74" cy="32" r="20" />
-                        <circle cx="92" cy="44" r="18" />
-                        <circle cx="98" cy="62" r="16" />
-                        <circle cx="80" cy="72" r="20" />
-                        <circle cx="56" cy="74" r="22" />
-                        <circle cx="32" cy="66" r="20" />
-                        <circle cx="22" cy="56" r="14" />
-                      </g>
-                      <g
-                        fill="none"
-                        stroke="#DD6A7B"
-                        stroke-opacity="0.75"
-                        stroke-width="2.8"
-                        stroke-linecap="round"
-                      >
-                        <path d="M24 56 Q30 49 38 52" />
-                        <path d="M44 28 Q50 34 46 41" />
-                        <path d="M63 24 Q69 30 77 25" />
-                        <path d="M88 34 Q85 40 90 45" />
-                        <path d="M94 58 Q100 62 102 68" />
-                        <path d="M30 74 Q36 78 44 76" />
-                      </g>
-                      <path
-                        d="M44 22 Q50 18 56 20 M20 48 Q19 42 24 38 M76 19 Q81 17 86 20"
-                        fill="none"
-                        stroke="#fff"
-                        stroke-opacity="0.7"
-                        stroke-width="3.4"
-                        stroke-linecap="round"
-                      />
-                      <ellipse cx="42" cy="66" rx="6" ry="3.6" fill="#DD6A7B" fill-opacity="0.35" />
-                      <ellipse cx="80" cy="66" rx="6" ry="3.6" fill="#DD6A7B" fill-opacity="0.35" />
-                      <g class="face-calm">
-                        <ellipse class="eye" cx="50" cy="56" rx="4.6" ry="5.4" fill="#1F1D1A" />
-                        <ellipse class="eye" cx="72" cy="56" rx="4.6" ry="5.4" fill="#1F1D1A" />
-                        <circle cx="51.6" cy="54" r="1.5" fill="#fff" />
-                        <circle cx="73.6" cy="54" r="1.5" fill="#fff" />
-                        <path
-                          d="M56 64 Q61 69 66 64"
-                          fill="none"
-                          stroke="#1F1D1A"
-                          stroke-width="2.4"
-                          stroke-linecap="round"
-                        />
-                      </g>
-                      <g class="face-hit" fill="none" stroke="#1F1D1A" stroke-linecap="round">
-                        <path
-                          d="M46 52 L52 56 L46 60 M76 52 L70 56 L76 60"
-                          stroke-width="2.6"
-                          stroke-linejoin="round"
-                        />
-                        <path d="M56 66 Q58.5 63.5 61 66 Q63.5 68.5 66 66" stroke-width="2.4" />
-                      </g>
+                    <svg viewBox="0 0 200 160" width="168" height="134">
+                      <use href="#nb-brain" />
                     </svg>
                   </div>
                 </div>
-                <span class="thought reply" style="--tint: #ffffff">Why just “k.”?</span>
-                <span class="thought" style="--tint: #f8d9c4">They saw it hours ago</span>
-                <span class="thought" style="--tint: #cdebe4">Was that a joke?</span>
-                <span class="thought" style="--tint: #f8ebc0">What did that mean?</span>
-                <span class="thought" style="--tint: #f7d3dc">Should I say sorry?</span>
-                <span class="thought" style="--tint: #dcd5f5">Do they even like me?</span>
-                <span class="thought" style="--tint: #fdf0e7">Is it me?</span>
+                <span class="thought reply">Why just “k.”?</span>
+                <span class="thought">They saw it hours ago</span>
+                <span class="thought">Was that a joke?</span>
+                <span class="thought">What did that mean?</span>
+                <span class="thought">Should I say sorry?</span>
+                <span class="thought">Do they even like me?</span>
+                <span class="thought">Is it me?</span>
               </div>
               <p class="clarity" aria-hidden="true">Clarity.</p>
             </div>
-            <button class="button stage-button" id="untangle" type="button">Untangle it</button>
+            <button class="button button-quiet stage-button" id="untangle" type="button">
+              Untangle it
+            </button>
           </div>
         </div>
       </section>
 
-      <!-- How it works -->
-      <section class="section" id="how">
+      <!-- The demo: pick a situation and watch it become a Clarity Card. Scripted, never what a
+           visitor types. -->
+      <section class="demo" id="demo" aria-labelledby="demo-title">
         <div class="wrap">
-          <p class="eyebrow">How it works</p>
-          <h2>Three steps, and the choice is always yours.</h2>
+          <div class="demo-head" data-reveal>
+            <h2 id="demo-title">Pick one. Watch it get clear.</h2>
+            <div class="demo-tabs" role="tablist" aria-label="Example situations">
+              <button class="demo-tab" role="tab" type="button" data-case="0" aria-selected="true">
+                Left on read
+              </button>
+              <button class="demo-tab" role="tab" type="button" data-case="1" aria-selected="false">
+                Cancelled last minute
+              </button>
+              <button class="demo-tab" role="tab" type="button" data-case="2" aria-selected="false">
+                Mixed signals
+              </button>
+            </div>
+          </div>
+          <div class="demo-grid" role="tabpanel" aria-live="polite">
+            <div class="thread" aria-label="The messages">
+              <p class="thread-name" id="demo-name">Sam</p>
+              <div class="thread-body" id="demo-thread"></div>
+            </div>
+            <article class="clarity-card" aria-label="An example Clarity Card">
+              <p class="card-tag">Example · Clarity Card</p>
+              <h3 class="card-title" id="demo-title-line"></h3>
+              <div class="card-rows" id="demo-card"></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- The call: the same conversation, spoken. A live call plays on a phone beside the line. -->
+      <section class="call" id="call" aria-labelledby="call-title">
+        <div class="wrap call-grid">
+          <div class="call-words" data-reveal>
+            <p class="eyebrow-pill"><span></span>Calls</p>
+            <h2 id="call-title">Rather say it out loud? Call.</h2>
+            <p class="call-lede">
+              A calm voice, one question at a time. Hang up with a Clarity Card.
+            </p>
+            <ul class="call-points">
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 12h2m3-5v10m3-13v16m3-11v6m3-3h2" />
+                </svg>
+                Pick a voice by how it sounds: soft, gentle or light.
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12m6-12v12" /></svg>
+                Just pause when you’re done. No buttons to hold.
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M6 4h9l3 3v13H6zM9 11h6m-6 4h4" />
+                </svg>
+                It always ends on a Clarity Card, never an endless call.
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M7 11V8a5 5 0 0 1 10 0v3m-11 0h12v9H6z" />
+                </svg>
+                The words stay on your phone, encrypted. The audio is never kept.
+              </li>
+            </ul>
+            <a
+              class="button"
+              data-app-link
+              data-path="/auth/age"
+              href="https://nobody-gets-me-app.web.app/auth/age"
+              >Try a call</a
+            >
+          </div>
+
+          <div class="phone-wrap" aria-hidden="true">
+            <div class="phone" id="phone">
+              <div class="phone-island"></div>
+              <div class="phone-screen">
+                <div class="call-top">
+                  <p class="call-status" id="call-status">Speaking</p>
+                  <p class="call-time" id="call-time">00:00</p>
+                </div>
+                <div class="voice-wave" id="voice-wave"></div>
+                <div class="caption">
+                  <p class="caption-who" id="caption-who">Nobody Gets Me</p>
+                  <p class="caption-line" id="caption-line">What’s on your mind?</p>
+                </div>
+                <p class="call-ready" id="call-ready">Your Clarity Card is ready</p>
+                <div class="call-controls">
+                  <span class="control on">
+                    <svg viewBox="0 0 24 24">
+                      <path d="M4 10v4h4l5 4V6L8 10zm12-1a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12" />
+                    </svg>
+                    <small>Speaker</small>
+                  </span>
+                  <span class="control">
+                    <svg viewBox="0 0 24 24">
+                      <path
+                        d="M12 4a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3zm-6 8a6 6 0 0 0 12 0m-6 6v3" />
+                    </svg>
+                    <small>Mute</small>
+                  </span>
+                  <span class="control end">
+                    <svg viewBox="0 0 24 24">
+                      <path
+                        d="M3 13c5-5 13-5 18 0l-2.5 2.5-3-1.5v-2.5a10 10 0 0 0-7 0V14l-3 1.5z" />
+                    </svg>
+                    <small>End</small>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- The story: the lines scroll past, and the panel beside them shows each one. -->
+      <section class="story" aria-label="How it helps">
+        <div class="wrap story-grid">
+          <div class="story-stage" aria-hidden="true">
+            <div class="panel">
+              <figure class="scene" data-scene="0">
+                <div class="visual" aria-hidden="true">
+                  <div class="bubble">
+                    <span id="typed">they left me on read again</span><span class="caret"></span>
+                  </div>
+                </div>
+                <figcaption><span>Fig. 01</span>A message, as it comes out</figcaption>
+              </figure>
+              <figure class="scene" data-scene="1">
+                <div class="visual" aria-hidden="true">
+                  <svg class="anatomy" viewBox="0 0 320 240">
+                    <use href="#nb-brain" x="40" y="26" width="240" height="192" />
+                    <g class="leaders">
+                      <path d="M76 86V28" />
+                      <path d="M114 141L102 196" />
+                    </g>
+                    <path class="pathway" d="M114 141C104 124 92 106 76 86" />
+                    <path class="signal" pathLength="100" d="M114 141C104 124 92 106 76 86" />
+                    <circle class="alarm-ring" cx="114" cy="141" r="8" />
+                    <circle class="alarm" cx="114" cy="141" r="4.5" filter="url(#nb-glow)" />
+                    <circle class="think-glow" cx="76" cy="86" r="22" />
+                    <circle class="think" cx="76" cy="86" r="4.5" filter="url(#nb-glow)" />
+                    <text class="anatomy-label" x="48" y="20" text-anchor="start">
+                      Prefrontal cortex · thinking
+                    </text>
+                    <text class="anatomy-label" x="102" y="210" text-anchor="middle">
+                      Amygdala · alarm
+                    </text>
+                  </svg>
+                </div>
+                <figcaption><span>Fig. 02</span>Amygdala and prefrontal cortex</figcaption>
+              </figure>
+              <figure class="scene" data-scene="2">
+                <div class="visual sorter" aria-hidden="true">
+                  <div class="column">
+                    <p class="column-label">Know</p>
+                    <span class="chip from-right" style="--i: 0">I texted Tuesday</span>
+                    <span class="chip from-right" style="--i: 2">No reply yet</span>
+                  </div>
+                  <div class="column">
+                    <p class="column-label">Guessing</p>
+                    <span class="chip from-left" style="--i: 1">They’re upset</span>
+                    <span class="chip from-left" style="--i: 3">It’s me</span>
+                  </div>
+                </div>
+                <figcaption><span>Fig. 03</span>What’s known, and what’s guessed</figcaption>
+              </figure>
+              <figure class="scene" data-scene="3">
+                <div class="visual" aria-hidden="true">
+                  <svg class="synapse" viewBox="0 0 360 150">
+                    <defs>
+                      <radialGradient id="nb-soma" cx="38%" cy="34%" r="70%">
+                        <stop offset="0" stop-color="#cfe6e4" />
+                        <stop offset="0.6" stop-color="#7fb2b1" />
+                        <stop offset="1" stop-color="#3f7d7f" />
+                      </radialGradient>
+                      <linearGradient id="nb-myelin" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#fbf7f1" />
+                        <stop offset="0.55" stop-color="#e9e1d6" />
+                        <stop offset="1" stop-color="#c9beb0" />
+                      </linearGradient>
+                    </defs>
+                    <g class="dendrites">
+                      <path d="M40 72C28 62 20 50 8 42" stroke-width="3.2" />
+                      <path d="M24 56C18 48 16 38 10 30" stroke-width="1.6" />
+                      <path d="M38 80C26 86 16 96 6 100" stroke-width="3" />
+                      <path d="M20 92C14 102 12 112 6 118" stroke-width="1.4" />
+                      <path d="M44 62C42 48 46 34 40 22" stroke-width="2.4" />
+                      <path d="M44 86C46 100 42 112 46 126" stroke-width="2.2" />
+                    </g>
+                    <path class="axon" d="M60 74C100 72 140 76 186 74" />
+                    <g class="myelin">
+                      <rect x="72" y="67" width="24" height="13" rx="6.5" />
+                      <rect x="102" y="67" width="24" height="13" rx="6.5" />
+                      <rect x="132" y="67" width="24" height="13" rx="6.5" />
+                      <rect x="162" y="67" width="18" height="13" rx="6.5" />
+                    </g>
+                    <path
+                      class="soma-body"
+                      d="M46 58C56 54 66 62 66 74C66 86 56 94 46 90C36 86 32 78 34 70C36 64 40 60 46 58Z" />
+                    <circle class="nucleus" cx="50" cy="73" r="6" />
+                    <circle cx="48" cy="71" r="1.6" fill="#fff" opacity="0.7" />
+                    <path class="terminal" d="M184 66C192 64 200 68 200 75C200 82 192 86 184 84Z" />
+                    <g class="vesicles">
+                      <circle cx="191" cy="71" r="1.6" />
+                      <circle cx="194" cy="77" r="1.6" />
+                      <circle cx="189" cy="79" r="1.4" />
+                    </g>
+                    <path
+                      class="axon-signal"
+                      pathLength="100"
+                      d="M60 74C100 72 140 76 186 74"
+                      filter="url(#nb-glow)" />
+                    <g class="transmitters" filter="url(#nb-glow)">
+                      <circle cx="204" cy="70" r="2" style="--i: 0" />
+                      <circle cx="204" cy="76" r="2" style="--i: 1" />
+                      <circle cx="204" cy="81" r="1.7" style="--i: 2" />
+                    </g>
+                    <path class="receiver" d="M222 62C214 66 214 84 222 88" />
+                    <g class="dendrites">
+                      <path d="M222 75C250 74 280 76 304 75" stroke-width="3" />
+                      <path d="M326 70C336 60 344 50 354 44" stroke-width="2.6" />
+                      <path d="M326 80C336 90 342 102 352 108" stroke-width="2.4" />
+                      <path d="M340 56C344 48 346 40 352 34" stroke-width="1.4" />
+                    </g>
+                    <path
+                      class="soma-body soma-b"
+                      d="M314 60C324 58 334 66 334 76C334 88 324 94 314 90C304 86 300 78 302 70C304 64 308 61 314 60Z" />
+                    <circle class="nucleus" cx="318" cy="75" r="5.5" />
+                    <text class="anatomy-label" x="210" y="132" text-anchor="middle">
+                      Synapse · the gap
+                    </text>
+                  </svg>
+                </div>
+                <figcaption><span>Fig. 04</span>Two neurons, and the gap between them</figcaption>
+              </figure>
+              <figure class="scene" data-scene="4">
+                <div class="visual" aria-hidden="true">
+                  <svg class="tangle" viewBox="0 0 360 180" data-clear-at="3.6">
+                    <g class="thread-shadow">
+                      <path
+                        class="thread-under"
+                        d="M20 90 C90 10 130 170 70 120 C10 70 170 20 150 100 C130 180 230 30 205 95 C180 160 290 25 265 100 C240 175 340 70 310 85 C300 90 330 90 340 90">
+                        <animate
+                          attributeName="d"
+                          dur="9s"
+                          repeatCount="indefinite"
+                          values="M20 90 C90 10 130 170 70 120 C10 70 170 20 150 100 C130 180 230 30 205 95 C180 160 290 25 265 100 C240 175 340 70 310 85 C300 90 330 90 340 90;M20 90 C38 90 55 90 73 90 C91 90 109 90 127 90 C145 90 162 90 180 90 C198 90 215 90 233 90 C251 90 269 90 287 90 C305 90 322 90 340 90;M20 90 C38 90 55 90 73 90 C91 90 109 90 127 90 C145 90 162 90 180 90 C198 90 215 90 233 90 C251 90 269 90 287 90 C305 90 322 90 340 90;M20 90 C90 10 130 170 70 120 C10 70 170 20 150 100 C130 180 230 30 205 95 C180 160 290 25 265 100 C240 175 340 70 310 85 C300 90 330 90 340 90"
+                          keyTimes="0;0.4;0.75;1"
+                          calcMode="spline"
+                          keySplines="0.45 0 0.25 1;0 0 1 1;0.45 0 0.25 1" />
+                        <animate
+                          attributeName="stroke"
+                          dur="9s"
+                          repeatCount="indefinite"
+                          values="#8a6a5c;#24585b;#24585b;#8a6a5c"
+                          keyTimes="0;0.4;0.75;1" />
+                      </path>
+                    </g>
+                    <path
+                      class="thread"
+                      d="M20 90 C90 10 130 170 70 120 C10 70 170 20 150 100 C130 180 230 30 205 95 C180 160 290 25 265 100 C240 175 340 70 310 85 C300 90 330 90 340 90">
+                      <animate
+                        attributeName="d"
+                        dur="9s"
+                        repeatCount="indefinite"
+                        values="M20 90 C90 10 130 170 70 120 C10 70 170 20 150 100 C130 180 230 30 205 95 C180 160 290 25 265 100 C240 175 340 70 310 85 C300 90 330 90 340 90;M20 90 C38 90 55 90 73 90 C91 90 109 90 127 90 C145 90 162 90 180 90 C198 90 215 90 233 90 C251 90 269 90 287 90 C305 90 322 90 340 90;M20 90 C38 90 55 90 73 90 C91 90 109 90 127 90 C145 90 162 90 180 90 C198 90 215 90 233 90 C251 90 269 90 287 90 C305 90 322 90 340 90;M20 90 C90 10 130 170 70 120 C10 70 170 20 150 100 C130 180 230 30 205 95 C180 160 290 25 265 100 C240 175 340 70 310 85 C300 90 330 90 340 90"
+                        keyTimes="0;0.4;0.75;1"
+                        calcMode="spline"
+                        keySplines="0.45 0 0.25 1;0 0 1 1;0.45 0 0.25 1" />
+                      <animate
+                        attributeName="stroke"
+                        dur="9s"
+                        repeatCount="indefinite"
+                        values="#c99883;#3d7f82;#3d7f82;#c99883"
+                        keyTimes="0;0.4;0.75;1" />
+                    </path>
+                    <path
+                      class="thread-light"
+                      d="M20 90 C90 10 130 170 70 120 C10 70 170 20 150 100 C130 180 230 30 205 95 C180 160 290 25 265 100 C240 175 340 70 310 85 C300 90 330 90 340 90">
+                      <animate
+                        attributeName="d"
+                        dur="9s"
+                        repeatCount="indefinite"
+                        values="M20 90 C90 10 130 170 70 120 C10 70 170 20 150 100 C130 180 230 30 205 95 C180 160 290 25 265 100 C240 175 340 70 310 85 C300 90 330 90 340 90;M20 90 C38 90 55 90 73 90 C91 90 109 90 127 90 C145 90 162 90 180 90 C198 90 215 90 233 90 C251 90 269 90 287 90 C305 90 322 90 340 90;M20 90 C38 90 55 90 73 90 C91 90 109 90 127 90 C145 90 162 90 180 90 C198 90 215 90 233 90 C251 90 269 90 287 90 C305 90 322 90 340 90;M20 90 C90 10 130 170 70 120 C10 70 170 20 150 100 C130 180 230 30 205 95 C180 160 290 25 265 100 C240 175 340 70 310 85 C300 90 330 90 340 90"
+                        keyTimes="0;0.4;0.75;1"
+                        calcMode="spline"
+                        keySplines="0.45 0 0.25 1;0 0 1 1;0.45 0 0.25 1" />
+                      <animate
+                        attributeName="stroke"
+                        dur="9s"
+                        repeatCount="indefinite"
+                        values="#f3dccf;#bfe0dd;#bfe0dd;#f3dccf"
+                        keyTimes="0;0.4;0.75;1" />
+                    </path>
+                    <circle class="tangle-end" cx="340" cy="90" r="5" filter="url(#nb-glow)" />
+                  </svg>
+                </div>
+                <figcaption><span>Fig. 05</span>Many theories, one line</figcaption>
+              </figure>
+              <figure class="scene" data-scene="5">
+                <div class="visual choices" aria-hidden="true">
+                  <span class="choice" style="--i: 0">Ask</span>
+                  <span class="choice" style="--i: 1">Wait</span>
+                  <span class="choice" style="--i: 2">Let it go</span>
+                </div>
+                <figcaption><span>Fig. 06</span>The options, none chosen</figcaption>
+              </figure>
+              <figure class="scene" data-scene="6">
+                <div class="visual settle" aria-hidden="true">
+                  <div class="breath">
+                    <span class="breath-ring"></span>
+                    <span class="breath-core"></span>
+                    <span class="breath-word in">in</span>
+                    <span class="breath-word out">out</span>
+                  </div>
+                  <svg class="heartline" viewBox="0 0 240 80" preserveAspectRatio="none">
+                    <path
+                      d="M0 40 L36 40 C42 40 44 26 48 26 C52 26 54 54 58 54 C62 54 63 40 68 40 L120 40 L156 40 C162 40 164 26 168 26 C172 26 174 54 178 54 C182 54 183 40 188 40 L240 40 L276 40 C282 40 284 26 288 26 C292 26 294 54 298 54 C302 54 303 40 308 40 L360 40 L396 40 C402 40 404 26 408 26 C412 26 414 54 418 54 C422 54 423 40 428 40 L480 40 L516 40 C522 40 524 26 528 26 C532 26 534 54 538 54 C542 54 543 40 548 40 L600 40" />
+                  </svg>
+                </div>
+                <figcaption><span>Fig. 07</span>A breath, over a steady heart</figcaption>
+              </figure>
+            </div>
+          </div>
           <ol class="steps">
-            <li class="card">
-              <span class="step-number" aria-hidden="true">1</span>
-              <h3>Say what happened</h3>
-              <p>
-                Type it however it comes out, talk instead of typing, or add a screenshot. Your
-                phone reads the words; the photo is never uploaded.
-              </p>
+            <li class="step" data-step="0">
+              <span class="step-index">01</span>
+              <h2>Say it however it comes out.</h2>
             </li>
-            <li class="card">
-              <span class="step-number" aria-hidden="true">2</span>
-              <h3>Untangle it</h3>
-              <p>
-                A calm, guided chat reflects how you might be feeling and what you might need,
-                separates what you know from what you’re guessing, and offers other ways to see it.
-              </p>
+            <li class="step" data-step="1">
+              <span class="step-index">02</span>
+              <h2>Your brain’s alarm rings first. Clear thinking catches up.</h2>
             </li>
-            <li class="card">
-              <span class="step-number" aria-hidden="true">3</span>
-              <h3>Choose your next step</h3>
-              <p>
-                Ask, wait, say how it felt, or let it go. It ends on a Clarity Card you can read in
-                under a minute.
-              </p>
+            <li class="step" data-step="2">
+              <span class="step-index">03</span>
+              <h2>Know what you know. Notice what you’re guessing.</h2>
+            </li>
+            <li class="step" data-step="3">
+              <span class="step-index">04</span>
+              <h2>A little space between the feeling and the reply.</h2>
+            </li>
+            <li class="step" data-step="4">
+              <span class="step-index">05</span>
+              <h2>From a hundred theories to one clear step.</h2>
+            </li>
+            <li class="step" data-step="5">
+              <span class="step-index">06</span>
+              <h2>Your next step is always yours.</h2>
+            </li>
+            <li class="step" data-step="6">
+              <span class="step-index">07</span>
+              <h2>Breathe first, if you need to.</h2>
             </li>
           </ol>
         </div>
       </section>
 
-      <!-- Example card -->
-      <section class="section section-tint">
-        <div class="wrap split">
-          <div>
-            <p class="eyebrow">The Clarity Card</p>
-            <h2>What you know, what you might be assuming, and what you’ll do.</h2>
-            <p class="muted">
-              Every session ends on one short card. Save it to look back on, or ask for a gentle
-              reminder to check in on how it went.
-            </p>
-          </div>
-          <article class="clarity-card" aria-label="An example Clarity Card">
-            <p class="overline">Example card</p>
-            <h3 class="card-title">Waiting on a reply</h3>
-            <p class="overline">What I know</p>
-            <p>I texted on Tuesday. No reply yet.</p>
-            <p class="overline">What I may be assuming</p>
-            <p>They’ve lost interest.</p>
-            <div class="next-step">
-              <p class="overline">My next step</p>
-              <p><strong>Ask: “Still up for Friday?”</strong></p>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <!-- Features -->
-      <section class="section">
+      <!-- Why this, and not another AI to talk to. -->
+      <section class="compare" aria-labelledby="compare-title">
         <div class="wrap">
-          <p class="eyebrow">Ways to untangle it</p>
-          <h2>Write it, say it, or just breathe first.</h2>
-          <div class="grid">
-            <div class="card">
-              <span class="badge" style="--tint: #cdebe4" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5h2.6l1.3 3.6-1.8 1.2a11 11 0 0 0 7 7l1.2-1.8 3.6 1.3v2.6a2 2 0 0 1-2.2 2A17 17 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></svg></span>
-              <h3>Talk it through out loud</h3>
-              <p>
-                Prefer to talk? Start a call and the guide talks it through with you, one turn at a
-                time, in a voice you pick.
-              </p>
+          <h2 id="compare-title" data-reveal>Not another AI to talk to forever.</h2>
+          <div
+            class="compare-table"
+            role="table"
+            aria-label="Most AI chat apps compared with Nobody Gets Me"
+            data-reveal>
+            <div class="compare-row compare-heads" role="row">
+              <span role="columnheader"></span>
+              <span role="columnheader">Most AI chat apps</span>
+              <span role="columnheader">Nobody Gets Me</span>
             </div>
-            <div class="card">
-              <span class="badge" style="--tint: #f8d9c4" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12c3-4 5-4 8 0s5 4 8 0"/><path d="M4 17c3-4 5-4 8 0s5 4 8 0"/><path d="M4 7c3-4 5-4 8 0s5 4 8 0"/></svg></span>
-              <h3>A one-minute pause</h3>
-              <p>Six slow breaths with a sleepy cat, for the moment before you reply.</p>
+            <div class="compare-row" role="row">
+              <span role="rowheader">It ends with</span>
+              <span role="cell">More chatting</span>
+              <span role="cell">A card you can read in a minute</span>
             </div>
-            <div class="card">
-              <span class="badge" style="--tint: #dcd5f5" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></span>
-              <h3>Help me say it</h3>
-              <p>
-                When you’re ready to reply, get help putting it calmly or as a clear boundary.
-                Keeping your own words is always an option.
-              </p>
+            <div class="compare-row" role="row">
+              <span role="rowheader">Who you talk to</span>
+              <span role="cell">A named AI friend</span>
+              <span role="cell">No name, no persona. Your own thinking, clearer</span>
             </div>
-            <div class="card">
-              <span class="badge" style="--tint: #f8ebc0" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>
-              <h3>Come back to it</h3>
-              <p>
-                Ask for a reminder to see how it went. Never at night, and nothing personal on your
-                lock screen.
-              </p>
+            <div class="compare-row" role="row">
+              <span role="rowheader">Your story</span>
+              <span role="cell">Remembered on their servers</span>
+              <span role="cell">Kept on your phone, encrypted</span>
+            </div>
+            <div class="compare-row" role="row">
+              <span role="rowheader">What to do next</span>
+              <span role="cell">Advice</span>
+              <span role="cell">Your options. You choose.</span>
             </div>
           </div>
+          <p class="compare-note" data-reveal>
+            Built on a well-studied idea from cognitive behavioral therapy: telling what you know
+            from what you’re guessing. Not therapy, and never a stand-in for it.
+          </p>
         </div>
       </section>
 
-      <!-- What it's not -->
-      <section class="section section-tint">
+      <!-- Promises, a line each -->
+      <section class="ledger" aria-label="Privacy and price">
         <div class="wrap">
-          <p class="eyebrow">What it’s not</p>
-          <h2>A clear head, not a verdict.</h2>
-          <div class="grid grid-three">
-            <div class="card">
-              <h3>Not a therapist</h3>
-              <p>No diagnoses, no treatment, and no labels for you or anyone else.</p>
+          <dl class="ledger-rows" data-reveal>
+            <div>
+              <dt>Privacy</dt>
+              <dd>
+                Private by default. No ads, never sold.
+                <a
+                  data-app-link
+                  data-path="/privacy-notice"
+                  href="https://nobody-gets-me-app.web.app/privacy-notice"
+                  >Privacy notice</a
+                >
+              </dd>
             </div>
-            <div class="card">
-              <h3>Not a friend or companion</h3>
-              <p>It helps you think, then you get back to your people.</p>
+            <div>
+              <dt>Price</dt>
+              <dd>Free for 3 sessions a month. Plus is $5.99 a month, or $39.99 a year.</dd>
             </div>
-            <div class="card">
-              <h3>Not a judge</h3>
-              <p>No verdicts. It never picks your next step for you.</p>
-            </div>
-          </div>
+          </dl>
         </div>
       </section>
 
-      <!-- Privacy -->
-      <section class="section" id="privacy">
-        <div class="wrap split">
-          <div>
-            <p class="eyebrow">Privacy</p>
-            <h2>Private by default.</h2>
-            <p class="muted">
-              What you write is used only to help you think it through. You can delete a card, a
-              call, or everything, at any time.
-            </p>
-            <a class="text-link" data-app-link data-path="/privacy-notice"
-              href="https://nobody-gets-me-app.web.app/privacy-notice"
-              >Read the privacy notice</a
-            >
-          </div>
-          <ul class="checks">
-            <li>Saved cards stay on your phone, encrypted.</li>
-            <li>Photos are read on your phone, and never uploaded or kept.</li>
-            <li>
-              Emails and phone numbers are removed before anything reaches the AI, Claude by
-              Anthropic, which doesn’t train on your words.
-            </li>
-            <li>No ads, and we never sell your information.</li>
-          </ul>
-        </div>
-      </section>
-
-      <!-- Pricing -->
-      <section class="section section-tint" id="pricing">
+      <section class="closing">
         <div class="wrap">
-          <p class="eyebrow">Pricing</p>
-          <h2>Start free. Upgrade only if you want more.</h2>
-          <div class="grid grid-two pricing">
-            <div class="card plan">
-              <h3>Free</h3>
-              <p class="price">$0</p>
-              <ul class="checks">
-                <li>3 clarity sessions a month</li>
-                <li>Your saved cards, always</li>
-                <li>Help in a crisis, always free</li>
-              </ul>
-            </div>
-            <div class="card plan plan-plus">
-              <h3>Plus</h3>
-              <p class="price">$5.99 <span class="muted">a month</span></p>
-              <p class="muted small">or $39.99 a year, about $3.33 a month</p>
-              <ul class="checks">
-                <li>Unlimited clarity sessions</li>
-                <li>Everything in Free</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- FAQ -->
-      <section class="section" id="faq">
-        <div class="wrap narrow">
-          <p class="eyebrow">Questions</p>
-          <h2>Good to know</h2>
-          <details>
-            <summary>Is this therapy?</summary>
-            <p>
-              No. Nobody Gets Me isn’t a therapist and doesn’t diagnose anyone. It helps you think a
-              situation through. If you’re struggling, a professional can help in ways an app can’t.
-            </p>
-          </details>
-          <details>
-            <summary>Who is it for?</summary>
-            <p>
-              Adults 18 and over, in the US and the UK, who feel confused by a friendship, a date or
-              another relationship.
-            </p>
-          </details>
-          <details>
-            <summary>Does the AI decide for me?</summary>
-            <p>
-              No. It offers suggestions, and you can change them, skip them, or use your own words.
-              Every next step is yours.
-            </p>
-          </details>
-          <details>
-            <summary>Can I use it without downloading anything?</summary>
-            <p>
-              Yes. Create an account in your browser, and you’ll go through a short welcome before
-              your first session. Phone apps are coming soon.
-            </p>
-          </details>
-          <details>
-            <summary>What if I’m in crisis?</summary>
-            <p>
-              Nobody Gets Me isn’t emergency help. If you might be in danger, call your local
-              emergency number. In the US, call or text 988. In the UK, call Samaritans on 116 123.
-            </p>
-          </details>
-        </div>
-      </section>
-
-      <!-- Closing call to action -->
-      <section class="section">
-        <div class="wrap">
-          <div class="closing">
+          <div class="closing-panel" data-reveal>
             <h2>Clarity before you react.</h2>
-            <p>Your next confusing text doesn’t have to keep you up at night.</p>
-            <a class="button button-light" data-app-link data-path="/auth/age"
-              href="https://nobody-gets-me-app.web.app/auth/age">Create a free account</a
+            <a
+              class="button button-light"
+              data-app-link
+              data-path="/auth/age"
+              href="https://nobody-gets-me-app.web.app/auth/age"
+              >Start free</a
             >
           </div>
         </div>
@@ -428,20 +730,23 @@
 
     <footer class="footer">
       <div class="wrap footer-inner">
-        <p>
-          <strong>Need help now?</strong> Nobody Gets Me isn’t emergency help. In the US, call or
-          text <a href="tel:988">988</a>. In the UK, call Samaritans on
-          <a href="tel:116123">116 123</a>.
+        <p class="footer-brand">© 2026 Nobody Gets Me</p>
+        <p class="footer-help">
+          Not therapy or emergency help. In the US, call or text <a href="tel:988">988</a>. In the
+          UK, Samaritans: <a href="tel:116123">116 123</a>.
         </p>
-        <p class="muted small">
-          © 2026 Nobody Gets Me ·
-          <a data-app-link data-path="/privacy-notice"
-            href="https://nobody-gets-me-app.web.app/privacy-notice">Privacy notice</a
-          >
-        </p>
+        <a
+          class="footer-link"
+          data-app-link
+          data-path="/privacy-notice"
+          href="https://nobody-gets-me-app.web.app/privacy-notice"
+          >Privacy</a
+        >
       </div>
     </footer>
 
-    <script src="main.js" defer></script>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="main.js?v=26c179c" defer></script>
   </body>
 </html>

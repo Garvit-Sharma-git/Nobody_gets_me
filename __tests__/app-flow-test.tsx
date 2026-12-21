@@ -49,6 +49,7 @@ import {
   OPENER,
   STILL_HERE,
   SUPPORT,
+  WELCOME_BACK,
 } from '@/application/guide/guide-lines';
 import { auth } from '@/composition/auth';
 import { reflectionEngine } from '@/composition/backend';
@@ -257,6 +258,42 @@ describe('a clarity session in the chat', () => {
     expect(useSessionStore.getState().messages.map((message) => message.text)).toEqual([
       OPENER.text,
     ]);
+  });
+
+  test('coming back after two hours asks first, and the person picks it up or starts fresh', async () => {
+    await renderRouter(routes, { initialUrl: '/' });
+    await startChat(SEEN);
+    expect(await screen.findByText(DEMO_TURNS[0])).toBeTruthy();
+    expect(screen.getByText('Read')).toBeTruthy();
+    expect(screen.getByText(/^Today /)).toBeTruthy();
+
+    // Three hours pass, then the chat comes back into view.
+    const away = 3 * 60 * 60 * 1000;
+    const goBack = (ms: number) =>
+      useSessionStore.setState({
+        messages: useSessionStore
+          .getState()
+          .messages.map((message) => ({ ...message, at: (message.at ?? Date.now()) - ms })),
+      });
+    await act(async () => goBack(away));
+    await fireEvent.press(screen.getByTestId('tab-history'));
+    await fireEvent.press(await screen.findByTestId('tab-chat'));
+    expect(await screen.findByText(WELCOME_BACK.text)).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('welcome-keep-going'));
+    expect(await screen.findByText(/^Okay\. Carry on/)).toBeTruthy();
+    expect(screen.queryByTestId('welcome-start-fresh')).toBeNull();
+    expect(useSessionStore.getState().text).toBe(SEEN);
+
+    await act(async () => goBack(away));
+    await fireEvent.press(screen.getByTestId('tab-history'));
+    await fireEvent.press(await screen.findByTestId('tab-chat'));
+    await fireEvent.press(await screen.findByTestId('welcome-start-fresh'));
+    await waitFor(() =>
+      expect(useSessionStore.getState().messages.map((message) => message.from)).toEqual(['guide']),
+    );
+    expect(useSessionStore.getState().messages[0].text).toMatch(/What’s on your mind\?/);
+    expect(useSessionStore.getState().text).toBe('');
   });
 
   test('a card without a next step lets the person choose one on it, or leave it', async () => {

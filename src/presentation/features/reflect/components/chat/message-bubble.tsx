@@ -9,9 +9,18 @@ import { radius, spacing } from '@/presentation/theme/tokens';
 /**
  * One message. The guide speaks in plain text on the page, with no bubble and no avatar, so it
  * reads as a calm voice and not a character; what the person wrote sits in a soft bubble on the
- * right. `lead` sets the opening question large, while it's the only thing on the screen.
+ * right, marked "Read" once the guide has it. `lead` sets the opening question large, while it's
+ * the only thing on the screen.
  */
-export function MessageBubble({ message, lead = false }: { message: ChatMessage; lead?: boolean }) {
+export function MessageBubble({
+  message,
+  lead = false,
+  read = false,
+}: {
+  message: ChatMessage;
+  lead?: boolean;
+  read?: boolean;
+}) {
   const { colors } = useTheme();
   const you = message.from === 'you';
   return (
@@ -25,8 +34,13 @@ export function MessageBubble({ message, lead = false }: { message: ChatMessage;
             <ThemedText variant="callout">{message.text}</ThemedText>
           </View>
         ) : (
-          <ThemedText variant={lead ? 'title' : 'body'}>{message.text}</ThemedText>
+          <ThemedText variant={lead ? 'title' : 'reading'}>{message.text}</ThemedText>
         )}
+        {read ? (
+          <ThemedText variant="caption" color="textMuted">
+            Read
+          </ThemedText>
+        ) : null}
         {message.why ? (
           <ThemedText variant="caption" color="textMuted">
             {message.why}

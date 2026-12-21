@@ -21,7 +21,7 @@ export function createSessionStore(): SessionStore {
     start: (text) => set({ ...empty(), text }),
     restore: (snapshot) => set({ ...empty(), ...snapshot, savedId: snapshot.savedId ?? null }),
     addMessage: (message) => {
-      const added = { ...message, id: newId('m') };
+      const added = { ...message, id: newId('m'), at: message.at ?? Date.now() };
       set({ messages: [...get().messages, added] });
       return added;
     },
