@@ -43,6 +43,13 @@ npx expo start --web                              # the web app, at localhost:80
 6. In **Authentication → Settings → Authorized domains**, add `app.nobodygetsmee.com`, so Google
    sign-in works on it.
 
+## Caching
+
+The site's page, styles and script are sent with `Cache-Control: no-cache` (in `firebase.json`), so
+a deploy shows at once and a browser never mixes a new page with old styles. Images keep a day. The
+page also asks for `styles.css?v=…` and `main.js?v=…`; change that tag when a deploy must reach
+browsers that cached files before these headers existed.
+
 ## Keeping it quiet
 
 The page is minimal on purpose. Below the hero, seven short lines scroll past while a sticky panel

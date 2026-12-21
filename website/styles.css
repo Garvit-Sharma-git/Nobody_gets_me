@@ -394,6 +394,24 @@ a {
   gap: 18px;
 }
 
+/* The first thing on screen shows at once, with a short rise of its own. It never waits for the
+   script, so the page never opens washed out. */
+.hero-copy,
+.stage-wrap {
+  animation: rise 0.7s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+
+.stage-wrap {
+  animation-delay: 0.08s;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
 /* Where to get it: the browser now, the phone stores soon. */
 .stores {
   display: flex;
