@@ -78,7 +78,7 @@ no analysis. Abuse or control is named plainly with the right lines first.
 
 The first time, the call button (top right on the tabs) opens **Choose a voice** as a sheet from
 the bottom: Female and Male tabs, each with Calm, Warm and Clear, described by how they sound and
-backed by one of the phone's own voices, with a sample to hear. Phones don't say whether a voice
+backed by a Cartesia voice (or one of the phone's own without the Worker), with a sample to hear. Phones don't say whether a voice
 is female or male, so `src/infrastructure/device/speech-voice.ts` reads it from the voice's name,
 and moves a neutral voice's pitch where the phone has none of that kind. The choice is saved, so
 later calls start straight away; Settings → Call voice opens the same sheet to change it. Then
@@ -100,7 +100,22 @@ the call:
 - Every call is saved to **History → Calls** with its transcript, encrypted on the phone, and can
   be turned into a card later or deleted. The audio is never kept.
 
-Listening uses `expo-speech-recognition` (on the phone where it can be), which needs a
+With the AI Worker on, the voice is Cartesia's (`src/infrastructure/voice/`), which also works
+in Expo Go:
+
+- **Speaking:** each line goes to the Worker's `POST /speak`, which asks Cartesia (`sonic-3.6`)
+  for it in the Cartesia voice set for that choice (`CARTESIA_VOICES` in `worker/wrangler.jsonc`)
+  and streams back an MP3. It's kept in the app's cache only while it plays.
+- **Listening:** `expo-audio`'s live microphone stream sends 16-bit sound over a WebSocket to the
+  Worker's `GET /listen`, which hands it straight to Cartesia's streaming speech to text
+  (`ink-whisper`) with the key added. Words come back as the person talks, and the app still
+  decides when a pause ends their turn. Voice typing in the chat uses the same path.
+- Nothing is recorded: not on the phone, not in the Worker, and the Cartesia key never leaves the
+  Worker. If Cartesia can't be reached, the phone's own voice speaks the line, and a failed
+  listen moves the call to typing.
+
+Without the Worker (or with `EXPO_PUBLIC_USE_CLOUD_VOICE=0`), the phone's own voices speak and
+listening uses `expo-speech-recognition` (on the phone where it can be), which needs a
 development build. In Expo Go, and wherever the phone can't listen, the person types their
 replies and the guide still speaks.
 
@@ -139,7 +154,8 @@ replies and the guide still speaks.
 - **Photos stay on the phone.** A photo the person picks is read on the phone, its words go
   into the message box for them to check, and the picker's copy is deleted straight away. The
   photo is never uploaded, sent to the AI or kept; only the words they send are used, with email
-  addresses and phone numbers removed as usual. Voice typing records nothing either.
+  addresses and phone numbers removed as usual. Voice typing records nothing either: its sound
+  streams to Cartesia through the Worker and is never kept.
 - **Safety comes first.** What someone writes is checked on the phone before any AI call. Crisis
   words open a support screen with free lines and no analysis. Abuse or control is named plainly,
   the right lines are offered, and other perspectives are left out (`withSafety`).

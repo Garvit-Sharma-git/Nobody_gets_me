@@ -6,7 +6,7 @@
  * before launch. Bump PRIVACY_NOTICE_VERSION whenever the meaning changes: everyone is then
  * asked to agree again.
  */
-export const PRIVACY_NOTICE_VERSION = '2026-12-21.2-draft';
+export const PRIVACY_NOTICE_VERSION = '2026-12-21.3-draft';
 
 export type NoticeSection = { title: string; paragraphs: string[] };
 
@@ -57,8 +57,9 @@ export const PRIVACY_NOTICE: NoticeSection[] = [
   {
     title: 'Talking instead of typing',
     paragraphs: [
-      'If you choose to talk instead of type, with the mic in a chat or on a call, your phone turns what you say into text. Where your phone can, this happens on the phone itself. Otherwise your phone’s speech service, from Apple or Google, processes the audio to do it.',
-      'The audio itself is never saved. Words you say with the mic go into the message box, for you to check before you send them. Each call’s transcript is kept so you can look back, and you can delete any call, or all of them, in Settings.',
+      'If you choose to talk instead of type, with the mic in a chat or on a call, the sound from your microphone is sent through our server to Cartesia, a speech company, which turns it into text as you speak. On a call, Cartesia also speaks the guide’s lines aloud. Cartesia processes this under its own terms.',
+      'If Cartesia can’t be reached, your phone does this instead: on the phone itself where it can, or otherwise through your phone’s speech service, from Apple or Google.',
+      'Your voice is never recorded or saved, by the app or by our server. Words you say with the mic go into the message box, for you to check before you send them. Each call’s transcript is kept so you can look back, and you can delete any call, or all of them, in Settings.',
     ],
   },
   {
