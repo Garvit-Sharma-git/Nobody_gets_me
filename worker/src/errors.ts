@@ -31,6 +31,6 @@ export const slowDown = () =>
 export const aiUnavailable = () =>
   new ApiError(502, 'ai_unavailable', 'Couldn’t read this right now. Try again.');
 export const aiNotConfigured = () =>
-  new ApiError(503, 'ai_not_configured', 'Set the ANTHROPIC_API_KEY secret.');
+  new ApiError(503, 'ai_not_configured', 'Set the DEEPSEEK_API_KEY (or ANTHROPIC_API_KEY) secret.');
 export const invalidRequest = () =>
   new ApiError(400, 'invalid_request', 'That request is out of shape.');

@@ -67,7 +67,7 @@ website/         The landing page at nobodygetsmee.com
 
 1. Create a Firebase project, in a US region. Check UK data-transfer rules before the UK launch.
 2. Set up Auth, Firestore and the web config as in `docs/accounts.md`.
-3. Deploy the AI Worker as in `worker/README.md`. The Claude key goes in the Worker's secrets,
+3. Deploy the AI Worker as in `worker/README.md`. The DeepSeek and Cartesia keys go in the Worker's secrets,
    never in `EXPO_PUBLIC_*` variables, which anyone with the app can read.
 4. Set `EXPO_PUBLIC_AI_URL` to the Worker's address and `EXPO_PUBLIC_USE_REMOTE_AI=1` to switch
    from the demo AI to the real one.

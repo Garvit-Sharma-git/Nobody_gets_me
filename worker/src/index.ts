@@ -6,7 +6,7 @@
  * - `GET /listen`: a WebSocket to Cartesia's speech to text, for calls and voice typing.
  * All need the person's Firebase ID token as `Authorization: Bearer <token>`.
  */
-import { DEFAULT_MODEL } from './ai.js';
+import { DEFAULT_MODEL, isDeepSeek } from './ai.js';
 import { signedIn } from './auth.js';
 import { requestSchema } from './contract.js';
 import { ApiError, invalidRequest } from './errors.js';
@@ -17,6 +17,7 @@ import { listen, speak, speakSchema, type VoiceEnv } from './voice.js';
 type Env = VoiceEnv & {
   DB: D1Database;
   ANTHROPIC_API_KEY?: string;
+  DEEPSEEK_API_KEY?: string;
   FIREBASE_PROJECT_ID: string;
   ALLOWED_ORIGINS: string;
   AI_MODEL?: string;
@@ -87,11 +88,9 @@ export default {
           );
           throw invalidRequest();
         }
-        const reflect = new Reflect(
-          env.DB,
-          env.ANTHROPIC_API_KEY ?? '',
-          env.AI_MODEL || DEFAULT_MODEL,
-        );
+        const model = env.AI_MODEL || DEFAULT_MODEL;
+        const key = isDeepSeek(model) ? env.DEEPSEEK_API_KEY : env.ANTHROPIC_API_KEY;
+        const reflect = new Reflect(env.DB, key ?? '', model);
         return json(200, await reflect.handle(uid, parsed.data), cors);
       }
       if (path === '/speak') {

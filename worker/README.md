@@ -12,7 +12,7 @@ Spark plan. A port of the FastAPI server in `server/`.
 
 All need the person's Firebase ID token as `Authorization: Bearer <token>`. It's checked
 against Google's public keys for Firebase, so the Worker holds no Google secret, and `/reflect`
-also needs a confirmed email (or Google). The only secrets are the Claude and Cartesia API keys.
+also needs a confirmed email (or Google). The only secrets are the DeepSeek and Cartesia API keys.
 The voice endpoints have their own limit: 60 requests a minute and 1,500 a day for each person.
 
 ## What it keeps
@@ -45,7 +45,7 @@ npm install
 npx wrangler login                                   # a free Cloudflare account
 npx wrangler d1 create nobody-gets-me                # copy the database_id into wrangler.jsonc
 npx wrangler d1 migrations apply nobody-gets-me --remote
-npx wrangler secret put ANTHROPIC_API_KEY            # paste the Claude key
+npx wrangler secret put DEEPSEEK_API_KEY             # paste the DeepSeek key
 npx wrangler secret put CARTESIA_API_KEY             # paste the Cartesia key (sk_car_...)
 npx wrangler deploy                                  # prints the Worker's address
 ```
@@ -55,10 +55,15 @@ Put the printed address in the app's `.env.local` as `EXPO_PUBLIC_AI_URL`, set
 it to `ALLOWED_ORIGINS` in `wrangler.jsonc`.
 
 The free plan allows 100,000 requests a day and about 10 ms of computing per request; waiting
-for the AI doesn't count toward that. The model is Claude Haiku 4.5 for now, to keep costs low
-(`AI_MODEL` in `wrangler.jsonc`). Moving up to Claude Opus 5.5 or Sonnet 5 is a one-line change
-there; for those models the Worker also sends the `effort` setting and turns on Anthropic's
-server-side refusal fallback, which Haiku 4.5 doesn't take.
+for the AI doesn't count toward that. The model is DeepSeek's `deepseek-flash`, by the owner's
+choice (`AI_MODEL` in `wrangler.jsonc`; `deepseek-v4-pro` is the larger one). DeepSeek has JSON
+mode but no structured output, so the Worker puts each answer's JSON Schema in the prompt and
+checks the answer against it. Thinking is off for quick turns. The crisis check still runs before
+any model call, and the tone check after.
+
+Claude still works: set `AI_MODEL` to a `claude-*` model and the `ANTHROPIC_API_KEY` secret. For
+Claude Opus 5.5 or Sonnet 5 the Worker also sends the `effort` setting and turns on Anthropic's
+server-side refusal fallback. Change the privacy notice if the provider changes.
 
 ## Voice (Cartesia)
 

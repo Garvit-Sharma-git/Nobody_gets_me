@@ -1,6 +1,6 @@
 // The AI behind a Nobody Gets Me session, on Cloudflare Workers' free plan.
-// Secrets: ANTHROPIC_API_KEY and CARTESIA_API_KEY (`npx wrangler secret put <name>`). Nothing
-// else is secret.
+// Secrets: DEEPSEEK_API_KEY (or ANTHROPIC_API_KEY for a claude-* AI_MODEL) and
+// CARTESIA_API_KEY (`npx wrangler secret put <name>`). Nothing else is secret.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "nobody-gets-me-ai",
@@ -14,7 +14,7 @@
     "FIREBASE_PROJECT_ID": "nobody-gets-me",
     // Web pages allowed to call the Worker. The phone apps send no origin.
     "ALLOWED_ORIGINS": "https://app.nobodygetsmee.com,https://nobody-gets-me-app.web.app,http://localhost:8081",
-    "AI_MODEL": "claude-haiku-4-5",
+    "AI_MODEL": "deepseek-flash",
     // Cartesia, for the voice on calls and voice typing.
     "CARTESIA_TTS_MODEL": "sonic-3.6",
     "CARTESIA_STT_MODEL": "ink-whisper",
