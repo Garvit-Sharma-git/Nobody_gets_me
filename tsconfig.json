@@ -17,6 +17,7 @@
     "android",
     "ios",
     "dist",
-    "supabase/functions"
+    "worker",
+    "website"
   ]
 }

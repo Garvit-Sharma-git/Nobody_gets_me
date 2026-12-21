@@ -7,7 +7,6 @@ import AppLayout from '@/app/(app)/_layout';
 import RootLayout from '@/app/_layout';
 import AuthLayout from '@/app/auth/_layout';
 import AgeScreen from '@/app/auth/age';
-import AuthCallbackScreen from '@/app/auth/callback';
 import AuthWelcomeScreen from '@/app/auth/index';
 import LogInScreen from '@/app/auth/log-in';
 import ResetPasswordScreen from '@/app/auth/reset';
@@ -36,7 +35,6 @@ const routes = {
   'auth/verify': VerifyEmailScreen,
   'auth/log-in': LogInScreen,
   'auth/reset': ResetPasswordScreen,
-  'auth/callback': AuthCallbackScreen,
   'onboarding/_layout': OnboardingLayout,
   'onboarding/index': WelcomeScreen,
   'onboarding/try': TryScreen,
@@ -161,7 +159,7 @@ describe('accounts', () => {
     expect(screen.queryByTestId('promise-under-18')).toBeNull();
   });
 
-  test('logging in goes to onboarding; a forgotten password can be reset with a code', async () => {
+  test('a forgotten password is reset from a link, then the person logs in', async () => {
     await renderRouter(routes, { initialUrl: '/' });
     await leaveWelcome('auth-log-in');
     expect(await screen.findByText('Welcome back')).toBeTruthy();
@@ -171,11 +169,14 @@ describe('accounts', () => {
     expect(await screen.findByText('Reset your password')).toBeTruthy();
     expect(screen.getByTestId('reset-email').props.value).toBe('sam@example.com');
     await fireEvent.press(screen.getByTestId('reset-send'));
-    expect(await screen.findByText('Set a new password')).toBeTruthy();
-    await fireEvent.changeText(screen.getByTestId('reset-code'), '123456');
-    await fireEvent.changeText(screen.getByTestId('reset-password'), 'a-new-password');
-    await fireEvent.press(screen.getByTestId('reset-save'));
+    expect(await screen.findByText(/a link to set a new password is on its way/)).toBeTruthy();
+    expect(auth.user()).toBeNull();
 
+    await fireEvent.press(screen.getByTestId('reset-back'));
+    expect(await screen.findByText('Welcome back')).toBeTruthy();
+    expect(screen.getByTestId('log-in-email').props.value).toBe('sam@example.com');
+    await fireEvent.changeText(screen.getByTestId('log-in-password'), 'a-new-password');
+    await fireEvent.press(screen.getByTestId('log-in-submit'));
     expect(await screen.findByTestId('welcome-untangle')).toBeTruthy();
     expect(auth.user()).toMatchObject({ email: 'sam@example.com' });
   });

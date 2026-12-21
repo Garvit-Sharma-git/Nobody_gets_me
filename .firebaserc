@@ -1,0 +1,18 @@
+{
+  "projects": {
+    "default": "nobody-gets-me"
+  },
+  "targets": {
+    "nobody-gets-me": {
+      "hosting": {
+        "site": [
+          "nobody-gets-me"
+        ],
+        "app": [
+          "nobody-gets-me-app"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

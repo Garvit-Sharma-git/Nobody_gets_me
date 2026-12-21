@@ -1,0 +1,298 @@
+/**
+ * The `reflect` function's four actions. Each one checks the person's words for a crisis before
+ * anything else, then asks the AI, then holds the answer to the app's contract and tone rules.
+ * Ported from the FastAPI server's server/app/reflect.py; runs on Cloudflare Workers.
+ */
+import type { z } from 'zod';
+
+import { ask, type Effort } from './ai.js';
+import {
+  aiClarity,
+  aiDraft,
+  aiFollowUps,
+  aiUnderstanding,
+  type ClarityResponse,
+  type DraftResponse,
+  type FollowUpsResponse,
+  type ReflectRequest,
+  type RequestOf,
+  type UnderstandResponse,
+} from './contract.js';
+import { aiUnavailable, crisis } from './errors.js';
+import * as prompts from './prompts.js';
+import { maskSensitive } from './shared/mask.js';
+import { detectSafetyConcern } from './shared/safety.js';
+import { breaksTone } from './shared/tone.js';
+import * as usage from './usage.js';
+
+const TRY_AGAIN =
+  '\n\nAn earlier answer labeled someone, judged them or told them what to do. Follow the tone rules exactly this time.';
+
+/** Everything in a request that the person wrote. */
+function personsWords(request: ReflectRequest): string[] {
+  switch (request.action) {
+    case 'follow-ups':
+      return [request.text];
+    case 'clarify':
+      return [request.text, ...request.answers.map((pair) => pair.answer)].filter(Boolean);
+    case 'draft':
+      return [request.draft, ...(request.nextStep?.note ? [request.nextStep.note] : [])];
+    case 'understand':
+      return [request.reply];
+  }
+}
+
+/** Length as the app counts it, in UTF-16 code units, so an emoji is two or more. */
+function shorten(text: string, limit: number): string {
+  let trimmed = text.trim();
+  if (trimmed.length <= limit) {
+    return trimmed;
+  }
+  trimmed = trimmed.slice(0, limit - 1);
+  // Never cut an emoji in half.
+  if (/[\uD800-\uDBFF]$/.test(trimmed)) {
+    trimmed = trimmed.slice(0, -1);
+  }
+  return `${trimmed.trimEnd()}…`;
+}
+
+const lines = (texts: string[], count: number) =>
+  texts
+    .filter((text) => text.trim())
+    .map((text) => shorten(text, 200))
+    .slice(0, count);
+
+const unique = <T>(items: T[], count: number) => [...new Set(items)].slice(0, count);
+
+const escapeTag = (text: string) =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** The person's words in a tag they can't close themselves. */
+const tag = (name: string, text: string) =>
+  `<${name}>\n${escapeTag(maskSensitive(text))}\n</${name}>`;
+
+const plain = (text: string) =>
+  text
+    .replace(/[’‘]/g, "'")
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s.!?…"“”]+|[\s.!?…"“”]+$/g, '')
+    .toLowerCase();
+
+export class Reflect {
+  constructor(
+    private readonly db: D1Database,
+    private readonly apiKey: string,
+    private readonly model: string,
+  ) {}
+
+  async handle(uid: string, request: ReflectRequest): Promise<unknown> {
+    const words = personsWords(request);
+    // First, so help is never held back by a limit, a plan or an outage.
+    if ([...words, words.join('\n')].some((text) => detectSafetyConcern(text) === 'crisis')) {
+      throw crisis();
+    }
+    await usage.limitRequests(this.db, uid);
+    switch (request.action) {
+      case 'follow-ups':
+        await usage.checkCanStart(this.db, uid);
+        return this.followUps(request);
+      case 'clarify':
+        return this.countedClarify(uid, request);
+      case 'draft':
+        return this.draft(request);
+      case 'understand':
+        return this.understand(request);
+    }
+  }
+
+  /** Asks, and asks once more if the answer breaks the tone rules. */
+  private async ask<Shape extends z.ZodType<{ safety: string }>>(
+    task: string,
+    content: string,
+    shape: Shape,
+    breaks: (answer: z.infer<Shape>) => boolean,
+    effort: Effort = 'low',
+  ): Promise<z.infer<Shape>> {
+    for (const attempt of [content, content + TRY_AGAIN]) {
+      const result = await ask(this.apiKey, this.model, task, attempt, shape, effort);
+      if (result.safety === 'crisis') {
+        throw crisis();
+      }
+      if (!breaks(result)) {
+        return result;
+      }
+    }
+    throw aiUnavailable();
+  }
+
+  private async followUps(request: RequestOf<'follow-ups'>): Promise<FollowUpsResponse> {
+    const result = await this.ask(
+      prompts.FOLLOW_UPS,
+      tag('shared', request.text),
+      aiFollowUps,
+      (it) =>
+        breaksTone(
+          it.questions.flatMap((q) => [q.text, q.why]),
+          [],
+          '',
+        ),
+    );
+    return {
+      questions: result.questions
+        .filter((q) => q.text.trim())
+        .map((q) => ({ text: shorten(q.text, 200), why: shorten(q.why, 120) }))
+        .slice(0, 2),
+    };
+  }
+
+  private async countedClarify(uid: string, request: RequestOf<'clarify'>) {
+    let month: string | null = null;
+    if (!(await usage.alreadyCounted(this.db, uid, request.sessionId))) {
+      month = await usage.countSession(this.db, uid);
+    }
+    try {
+      const clarity = await this.clarify(request);
+      await usage.rememberCounted(this.db, uid, request.sessionId);
+      return clarity;
+    } catch (error) {
+      if (month) {
+        await usage.giveBack(this.db, uid, month);
+      }
+      throw error;
+    }
+  }
+
+  private async clarify(request: RequestOf<'clarify'>): Promise<ClarityResponse> {
+    const words = personsWords(request).join('\n');
+    const answers = request.answers
+      .filter((pair) => pair.answer.trim())
+      .map((pair) => `${tag('question', pair.question)}\n${tag('answer', pair.answer)}`);
+    const result = await this.ask(
+      prompts.CLARIFY,
+      [tag('shared', request.text), ...answers].join('\n'),
+      aiClarity,
+      (it) =>
+        breaksTone(
+          [it.title, ...it.unknowns, ...it.perspectives, it.honest_question, it.reflection],
+          [it.summary, ...it.facts, ...it.assumptions.map((a) => a.text)],
+          words,
+        ),
+      'medium',
+    );
+    // The patterns have the last word: the AI can add a concern but never remove one.
+    const abuse = result.safety === 'abuse' || detectSafetyConcern(words) === 'abuse';
+    const title = result.title.trim();
+    const summary = result.summary.trim();
+    const question = result.honest_question.trim();
+    if (!title || !summary || !question) {
+      throw aiUnavailable();
+    }
+    return {
+      title: shorten(title, 60),
+      summary: shorten(summary, 240),
+      topic: result.topic,
+      feelings: unique(result.feelings, 3),
+      needs: unique(result.needs, 3),
+      facts: lines(result.facts, 6),
+      assumptions: result.assumptions
+        .filter((a) => a.text.trim())
+        .map((a) => ({ text: shorten(a.text, 200), trap: this.trap(a.trap, words) }))
+        .slice(0, 6),
+      unknowns: lines(result.unknowns, 4),
+      perspectives: abuse ? [] : lines(result.perspectives, 3),
+      honestQuestion: shorten(question, 200),
+      concern: abuse ? 'abuse' : null,
+      reflection: shorten(result.reflection, 200),
+    };
+  }
+
+  /** A thinking habit must quote the person. If the quote isn't theirs, it's dropped. */
+  private trap(
+    trap: z.infer<typeof aiClarity>['assumptions'][number]['trap'],
+    words: string,
+  ): ClarityResponse['assumptions'][number]['trap'] {
+    if (!trap || !plain(trap.quote)) {
+      return null;
+    }
+    return plain(maskSensitive(words)).includes(plain(trap.quote))
+      ? { id: trap.id, quote: trap.quote.trim() }
+      : null;
+  }
+
+  private async draft(request: RequestOf<'draft'>): Promise<DraftResponse> {
+    let content = `Style: ${request.style}\n${tag('draft', request.draft)}`;
+    if (request.nextStep) {
+      content += `\nTheir chosen next step: ${request.nextStep.kind}`;
+      if (request.nextStep.note.trim()) {
+        content += `\n${tag('note', request.nextStep.note)}`;
+      }
+    }
+    // The message is the person speaking; only the tip is the app.
+    const result = await this.ask(prompts.DRAFT, content, aiDraft, (it) =>
+      breaksTone([], [it.message, it.tip], request.draft),
+    );
+    if (!result.message.trim()) {
+      throw aiUnavailable();
+    }
+    return { message: shorten(result.message, 1000), tip: shorten(result.tip, 160) };
+  }
+
+  private async understand(request: RequestOf<'understand'>): Promise<UnderstandResponse> {
+    const content = [`Step: ${request.step}`];
+    if (request.step === 'feelings') {
+      content.push(`Feelings shown: ${request.feelings.join(', ') || 'none'}`);
+      content.push(`Needs shown: ${request.needs.join(', ') || 'none'}`);
+    }
+    if (request.step === 'perspectives') {
+      content.push(
+        tag(
+          'perspectives',
+          request.perspectives.map((text, index) => `${index + 1}. ${text}`).join('\n'),
+        ),
+      );
+    }
+    content.push(tag('reply', request.reply));
+    const heard = await this.ask(prompts.UNDERSTAND, content.join('\n'), aiUnderstanding, (it) =>
+      breaksTone([], it.add ? [it.add.text] : [], request.reply),
+    );
+
+    // Only what this step asked about counts, so a stray field can't change something else.
+    const answer: UnderstandResponse = {
+      agrees: heard.agrees,
+      feelings: null,
+      needs: null,
+      add: null,
+      perspective: null,
+      nextStep: null,
+    };
+    switch (request.step) {
+      case 'feelings':
+        answer.feelings = heard.feelings ? unique(heard.feelings, 3) : null;
+        answer.needs = heard.needs ? unique(heard.needs, 3) : null;
+        break;
+      case 'sort':
+        if (heard.add?.text.trim()) {
+          answer.add = { side: heard.add.side, text: shorten(heard.add.text, 200) };
+        }
+        break;
+      case 'perspectives':
+        if (
+          heard.perspective &&
+          heard.perspective >= 1 &&
+          heard.perspective <= request.perspectives.length
+        ) {
+          answer.perspective = heard.perspective - 1;
+        }
+        break;
+      case 'next-step':
+        if (heard.next_step) {
+          answer.nextStep = {
+            kind: heard.next_step.kind,
+            note: shorten(heard.next_step.note, 140),
+          };
+        }
+        break;
+    }
+    return answer;
+  }
+}

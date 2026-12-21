@@ -1,0 +1,36 @@
+/**
+ * Answers the app can act on, sent as `{ "error": { "code", "message", ... } }`. The message
+ * never repeats what someone wrote.
+ */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    readonly extra: Record<string, unknown> = {},
+  ) {
+    super(code);
+    this.name = 'ApiError';
+    this.publicMessage = message;
+  }
+  readonly publicMessage: string;
+}
+
+export const notSignedIn = () => new ApiError(401, 'not_signed_in', 'Sign in first.');
+export const emailNotConfirmed = () =>
+  new ApiError(403, 'email_not_confirmed', 'Confirm your email first.');
+export const crisis = () =>
+  new ApiError(409, 'crisis', 'Show the support screen and its help lines.');
+export const freeLimit = (limit: number, resetsOn: string) =>
+  new ApiError(402, 'free_limit_reached', 'This month’s free sessions are used up.', {
+    limit,
+    resetsOn,
+  });
+export const slowDown = () =>
+  new ApiError(429, 'slow_down', 'Too many requests. Try again in a little while.');
+export const aiUnavailable = () =>
+  new ApiError(502, 'ai_unavailable', 'Couldn’t read this right now. Try again.');
+export const aiNotConfigured = () =>
+  new ApiError(503, 'ai_not_configured', 'Set the ANTHROPIC_API_KEY secret.');
+export const invalidRequest = () =>
+  new ApiError(400, 'invalid_request', 'That request is out of shape.');

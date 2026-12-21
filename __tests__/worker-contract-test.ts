@@ -1,0 +1,44 @@
+import { ABUSE_PATTERNS, CRISIS_PATTERNS, detectSafetyConcern } from '@/domain/safety/detect';
+import { maskSensitive } from '@/domain/privacy/mask';
+
+import * as server from '../worker/src/shared/safety';
+import { maskSensitive as serverMask } from '../worker/src/shared/mask';
+import { breaksTone } from '../worker/src/shared/tone';
+
+/** The AI Worker repeats the phone's checks; these fail if the copies drift apart. */
+
+const same = (a: RegExp[], b: RegExp[]) => a.map(String).join('\n') === b.map(String).join('\n');
+
+describe('the server and the phone agree', () => {
+  test('on every crisis and abuse pattern', () => {
+    expect(same(server.CRISIS_PATTERNS, CRISIS_PATTERNS)).toBe(true);
+    expect(same(server.ABUSE_PATTERNS, ABUSE_PATTERNS)).toBe(true);
+    for (const text of [
+      'I want to die',
+      'He checks my phone every night',
+      'They haven’t replied since Tuesday',
+    ]) {
+      expect(server.detectSafetyConcern(text)).toBe(detectSafetyConcern(text));
+    }
+  });
+
+  test('on what to hide before anything reaches the AI', () => {
+    const chat =
+      '[10/12/26, 9:41 PM] Riya: call me on +1 555 010 9999\nme: or email sam@example.com';
+    expect(serverMask(chat)).toBe(maskSensitive(chat));
+    expect(serverMask(chat)).not.toMatch(/Riya|555|sam@/);
+  });
+});
+
+describe('the server’s tone check', () => {
+  test('stops labels and verdicts in what the app says', () => {
+    expect(breaksTone(['They might be a narcissist.'], [], '')).toBe(true);
+    expect(breaksTone(['You should text them again.'], [], '')).toBe(true);
+    expect(breaksTone(['One possibility is they were busy.'], [], '')).toBe(false);
+  });
+
+  test('lets the person’s own words stand, but no one else’s', () => {
+    expect(breaksTone([], ['She called me toxic.'], 'she called me toxic')).toBe(false);
+    expect(breaksTone([], ['She is toxic.'], 'she ignored me')).toBe(true);
+  });
+});

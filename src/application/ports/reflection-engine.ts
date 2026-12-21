@@ -10,6 +10,19 @@ import type {
   Understanding,
 } from '@/domain/clarity/types';
 
+/**
+ * What the real AI can answer instead of a result: help is needed now (its own check found crisis
+ * words the phone's missed), this month's free sessions are used up, or it couldn't answer.
+ */
+export type EngineProblem = 'crisis' | 'free-limit' | 'unavailable';
+
+export class EngineError extends Error {
+  constructor(readonly problem: EngineProblem) {
+    super(problem);
+    this.name = 'EngineError';
+  }
+}
+
 /** Follow-up questions are asked only when essential context is missing, and never more. */
 export const MAX_FOLLOW_UPS = 2;
 

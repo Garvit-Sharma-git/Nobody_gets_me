@@ -1,11 +1,11 @@
 import type { AuthResult, AuthService } from '@/application/ports/auth';
 import { deleteEverything } from '@/composition/use-cases';
 import { demoAuth } from '@/infrastructure/auth/demo-auth';
-import { supabaseAuth } from '@/infrastructure/auth/supabase-auth';
-import { isSupabaseConfigured } from '@/infrastructure/backend/env';
+import { firebaseAuth } from '@/infrastructure/auth/firebase-auth';
+import { isFirebaseConfigured } from '@/infrastructure/backend/env';
 
-/** Real accounts once Supabase is configured; until then, a clearly labelled demo. */
-export const auth: AuthService = isSupabaseConfigured ? supabaseAuth : demoAuth;
+/** Real accounts once Firebase is configured; until then, a clearly labelled demo. */
+export const auth: AuthService = isFirebaseConfigured ? firebaseAuth : demoAuth;
 
 export type { AuthResult, AuthUser } from '@/application/ports/auth';
 

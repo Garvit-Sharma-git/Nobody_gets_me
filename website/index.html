@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nobody Gets Me · Clarity before you react</title>
+    <meta
+      name="description"
+      content="For the friendships and dates that leave you confused. Sort what you know from what you're guessing, then choose your next step."
+    />
+    <meta name="theme-color" content="#FAF8F5" />
+    <meta property="og:title" content="Nobody Gets Me" />
+    <meta property="og:description" content="One text. A hundred theories. Clarity before you react." />
+    <meta property="og:image" content="icon.png" />
+    <meta property="og:type" content="website" />
+    <!-- The web app's address. Every sign-up and log-in link on this page goes into it.
+         Switch to https://app.nobodygetsmee.com once that domain is connected in Hosting. -->
+    <meta name="app-url" content="https://nobody-gets-me-app.web.app" />
+    <link rel="icon" href="favicon.png" />
+    <link rel="apple-touch-icon" href="icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="nav">
+      <div class="wrap nav-inner">
+        <a class="brand" href="#" aria-label="Nobody Gets Me, home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="18" height="18" fill="none">
+              <path
+                d="M21.93 12.93C21.13 11.82 19.94 11.04 18.64 10.64C16.76 10.07 14.77 10.27 12.95 10.94C10.45 11.85 7.55 13.94 6.1 16.18C5.22 17.53 4.71 19.11 4.83 20.72C5.01 23.04 6.5 24.96 8.82 25.43C11.59 25.99 14.17 24.29 15.4 21.87C16.36 19.99 16.52 17.84 16.16 15.79C15.72 13.22 14.44 10.25 12.52 8.45C10.55 6.61 7.55 5.73 5.11 7.22C3.1 8.45 2.4 10.87 3.02 13.07C3.44 14.57 4.4 15.84 5.62 16.77C6.46 17.41 7.41 17.89 8.41 18.23C10.52 18.94 12.53 18.98 14.73 18.98L29.2 18.98"
+                stroke="currentColor"
+                stroke-width="2.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </span>
+          Nobody Gets Me
+        </a>
+        <nav class="nav-links" aria-label="Sections">
+          <a href="#how">How it works</a>
+          <a href="#privacy">Privacy</a>
+          <a href="#pricing">Pricing</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+        <div class="nav-actions">
+          <a class="nav-login" data-app-link data-path="/auth/log-in"
+            href="https://nobody-gets-me-app.web.app/auth/log-in">Log in</a
+          >
+          <a class="button button-small" data-app-link data-path="/auth/age"
+            href="https://nobody-gets-me-app.web.app/auth/age">Sign up</a
+          >
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- Hero -->
+      <section class="hero">
+        <div class="wrap hero-inner">
+          <div class="hero-copy">
+            <p class="eyebrow">Clarity before you react.</p>
+            <h1>One text.<br />A hundred theories.</h1>
+            <p class="lede">
+              For the friendships and dates that leave you confused. Nobody Gets Me helps you sort
+              what you know from what you’re guessing, so you can choose what to do next.
+            </p>
+            <div class="actions">
+              <a class="button" data-app-link data-path="/auth/age"
+                href="https://nobody-gets-me-app.web.app/auth/age">Create a free account</a
+              >
+              <a class="button button-secondary" data-app-link data-path="/auth/log-in"
+                href="https://nobody-gets-me-app.web.app/auth/log-in">Log in</a
+              >
+            </div>
+            <p class="small muted">
+              Free to start, with 3 sessions a month. Works in your browser; phone apps coming soon.
+              <a href="#how">See how it works</a>
+            </p>
+          </div>
+
+          <div class="stage-wrap">
+            <div
+              class="stage"
+              id="stage"
+              role="img"
+              aria-label="A cute brain with worried thoughts flying at it: Why just “k.”? They saw it hours ago. Was that a joke? What did that mean? Should I say sorry? Do they even like me? Is it me?"
+            >
+              <div class="room" id="room" aria-hidden="true">
+                <div class="brain-spot" id="brain-spot">
+                  <div class="halo"></div>
+                  <div class="brain" id="brain">
+                    <svg viewBox="0 0 120 112" width="138" height="138">
+                      <defs>
+                        <radialGradient id="lobe" cx="38%" cy="32%" r="70%">
+                          <stop offset="0" stop-color="#FCCAD0" />
+                          <stop offset="0.6" stop-color="#F7A8B1" />
+                          <stop offset="1" stop-color="#EE8D99" />
+                        </radialGradient>
+                      </defs>
+                      <path d="M76 88 Q78 101 86 106 Q92 102 90 90 Z" fill="#DD6A7B" />
+                      <ellipse cx="84" cy="86" rx="18" ry="11" fill="#EE8D99" />
+                      <g fill="#EE8D99">
+                        <circle cx="34" cy="50" r="20" />
+                        <circle cx="52" cy="38" r="20" />
+                        <circle cx="74" cy="36" r="20" />
+                        <circle cx="92" cy="48" r="18" />
+                        <circle cx="98" cy="66" r="16" />
+                        <circle cx="80" cy="76" r="20" />
+                        <circle cx="56" cy="78" r="22" />
+                        <circle cx="32" cy="70" r="20" />
+                        <circle cx="22" cy="60" r="14" />
+                      </g>
+                      <g fill="url(#lobe)">
+                        <circle cx="34" cy="46" r="20" />
+                        <circle cx="52" cy="34" r="20" />
+                        <circle cx="74" cy="32" r="20" />
+                        <circle cx="92" cy="44" r="18" />
+                        <circle cx="98" cy="62" r="16" />
+                        <circle cx="80" cy="72" r="20" />
+                        <circle cx="56" cy="74" r="22" />
+                        <circle cx="32" cy="66" r="20" />
+                        <circle cx="22" cy="56" r="14" />
+                      </g>
+                      <g
+                        fill="none"
+                        stroke="#DD6A7B"
+                        stroke-opacity="0.75"
+                        stroke-width="2.8"
+                        stroke-linecap="round"
+                      >
+                        <path d="M24 56 Q30 49 38 52" />
+                        <path d="M44 28 Q50 34 46 41" />
+                        <path d="M63 24 Q69 30 77 25" />
+                        <path d="M88 34 Q85 40 90 45" />
+                        <path d="M94 58 Q100 62 102 68" />
+                        <path d="M30 74 Q36 78 44 76" />
+                      </g>
+                      <path
+                        d="M44 22 Q50 18 56 20 M20 48 Q19 42 24 38 M76 19 Q81 17 86 20"
+                        fill="none"
+                        stroke="#fff"
+                        stroke-opacity="0.7"
+                        stroke-width="3.4"
+                        stroke-linecap="round"
+                      />
+                      <ellipse cx="42" cy="66" rx="6" ry="3.6" fill="#DD6A7B" fill-opacity="0.35" />
+                      <ellipse cx="80" cy="66" rx="6" ry="3.6" fill="#DD6A7B" fill-opacity="0.35" />
+                      <g class="face-calm">
+                        <ellipse class="eye" cx="50" cy="56" rx="4.6" ry="5.4" fill="#1F1D1A" />
+                        <ellipse class="eye" cx="72" cy="56" rx="4.6" ry="5.4" fill="#1F1D1A" />
+                        <circle cx="51.6" cy="54" r="1.5" fill="#fff" />
+                        <circle cx="73.6" cy="54" r="1.5" fill="#fff" />
+                        <path
+                          d="M56 64 Q61 69 66 64"
+                          fill="none"
+                          stroke="#1F1D1A"
+                          stroke-width="2.4"
+                          stroke-linecap="round"
+                        />
+                      </g>
+                      <g class="face-hit" fill="none" stroke="#1F1D1A" stroke-linecap="round">
+                        <path
+                          d="M46 52 L52 56 L46 60 M76 52 L70 56 L76 60"
+                          stroke-width="2.6"
+                          stroke-linejoin="round"
+                        />
+                        <path d="M56 66 Q58.5 63.5 61 66 Q63.5 68.5 66 66" stroke-width="2.4" />
+                      </g>
+                    </svg>
+                  </div>
+                </div>
+                <span class="thought reply" style="--tint: #ffffff">Why just “k.”?</span>
+                <span class="thought" style="--tint: #f8d9c4">They saw it hours ago</span>
+                <span class="thought" style="--tint: #cdebe4">Was that a joke?</span>
+                <span class="thought" style="--tint: #f8ebc0">What did that mean?</span>
+                <span class="thought" style="--tint: #f7d3dc">Should I say sorry?</span>
+                <span class="thought" style="--tint: #dcd5f5">Do they even like me?</span>
+                <span class="thought" style="--tint: #fdf0e7">Is it me?</span>
+              </div>
+              <p class="clarity" aria-hidden="true">Clarity.</p>
+            </div>
+            <button class="button stage-button" id="untangle" type="button">Untangle it</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- How it works -->
+      <section class="section" id="how">
+        <div class="wrap">
+          <p class="eyebrow">How it works</p>
+          <h2>Three steps, and the choice is always yours.</h2>
+          <ol class="steps">
+            <li class="card">
+              <span class="step-number" aria-hidden="true">1</span>
+              <h3>Say what happened</h3>
+              <p>
+                Type it however it comes out, talk instead of typing, or add a screenshot. Your
+                phone reads the words; the photo is never uploaded.
+              </p>
+            </li>
+            <li class="card">
+              <span class="step-number" aria-hidden="true">2</span>
+              <h3>Untangle it</h3>
+              <p>
+                A calm, guided chat reflects how you might be feeling and what you might need,
+                separates what you know from what you’re guessing, and offers other ways to see it.
+              </p>
+            </li>
+            <li class="card">
+              <span class="step-number" aria-hidden="true">3</span>
+              <h3>Choose your next step</h3>
+              <p>
+                Ask, wait, say how it felt, or let it go. It ends on a Clarity Card you can read in
+                under a minute.
+              </p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- Example card -->
+      <section class="section section-tint">
+        <div class="wrap split">
+          <div>
+            <p class="eyebrow">The Clarity Card</p>
+            <h2>What you know, what you might be assuming, and what you’ll do.</h2>
+            <p class="muted">
+              Every session ends on one short card. Save it to look back on, or ask for a gentle
+              reminder to check in on how it went.
+            </p>
+          </div>
+          <article class="clarity-card" aria-label="An example Clarity Card">
+            <p class="overline">Example card</p>
+            <h3 class="card-title">Waiting on a reply</h3>
+            <p class="overline">What I know</p>
+            <p>I texted on Tuesday. No reply yet.</p>
+            <p class="overline">What I may be assuming</p>
+            <p>They’ve lost interest.</p>
+            <div class="next-step">
+              <p class="overline">My next step</p>
+              <p><strong>Ask: “Still up for Friday?”</strong></p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Features -->
+      <section class="section">
+        <div class="wrap">
+          <p class="eyebrow">Ways to untangle it</p>
+          <h2>Write it, say it, or just breathe first.</h2>
+          <div class="grid">
+            <div class="card">
+              <span class="badge" style="--tint: #cdebe4" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5h2.6l1.3 3.6-1.8 1.2a11 11 0 0 0 7 7l1.2-1.8 3.6 1.3v2.6a2 2 0 0 1-2.2 2A17 17 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></svg></span>
+              <h3>Talk it through out loud</h3>
+              <p>
+                Prefer to talk? Start a call and the guide talks it through with you, one turn at a
+                time, in a voice you pick.
+              </p>
+            </div>
+            <div class="card">
+              <span class="badge" style="--tint: #f8d9c4" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12c3-4 5-4 8 0s5 4 8 0"/><path d="M4 17c3-4 5-4 8 0s5 4 8 0"/><path d="M4 7c3-4 5-4 8 0s5 4 8 0"/></svg></span>
+              <h3>A one-minute pause</h3>
+              <p>Six slow breaths with a sleepy cat, for the moment before you reply.</p>
+            </div>
+            <div class="card">
+              <span class="badge" style="--tint: #dcd5f5" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></span>
+              <h3>Help me say it</h3>
+              <p>
+                When you’re ready to reply, get help putting it calmly or as a clear boundary.
+                Keeping your own words is always an option.
+              </p>
+            </div>
+            <div class="card">
+              <span class="badge" style="--tint: #f8ebc0" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>
+              <h3>Come back to it</h3>
+              <p>
+                Ask for a reminder to see how it went. Never at night, and nothing personal on your
+                lock screen.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- What it's not -->
+      <section class="section section-tint">
+        <div class="wrap">
+          <p class="eyebrow">What it’s not</p>
+          <h2>A clear head, not a verdict.</h2>
+          <div class="grid grid-three">
+            <div class="card">
+              <h3>Not a therapist</h3>
+              <p>No diagnoses, no treatment, and no labels for you or anyone else.</p>
+            </div>
+            <div class="card">
+              <h3>Not a friend or companion</h3>
+              <p>It helps you think, then you get back to your people.</p>
+            </div>
+            <div class="card">
+              <h3>Not a judge</h3>
+              <p>No verdicts. It never picks your next step for you.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Privacy -->
+      <section class="section" id="privacy">
+        <div class="wrap split">
+          <div>
+            <p class="eyebrow">Privacy</p>
+            <h2>Private by default.</h2>
+            <p class="muted">
+              What you write is used only to help you think it through. You can delete a card, a
+              call, or everything, at any time.
+            </p>
+            <a class="text-link" data-app-link data-path="/privacy-notice"
+              href="https://nobody-gets-me-app.web.app/privacy-notice"
+              >Read the privacy notice</a
+            >
+          </div>
+          <ul class="checks">
+            <li>Saved cards stay on your phone, encrypted.</li>
+            <li>Photos are read on your phone, and never uploaded or kept.</li>
+            <li>
+              Emails and phone numbers are removed before anything reaches the AI, Claude by
+              Anthropic, which doesn’t train on your words.
+            </li>
+            <li>No ads, and we never sell your information.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Pricing -->
+      <section class="section section-tint" id="pricing">
+        <div class="wrap">
+          <p class="eyebrow">Pricing</p>
+          <h2>Start free. Upgrade only if you want more.</h2>
+          <div class="grid grid-two pricing">
+            <div class="card plan">
+              <h3>Free</h3>
+              <p class="price">$0</p>
+              <ul class="checks">
+                <li>3 clarity sessions a month</li>
+                <li>Your saved cards, always</li>
+                <li>Help in a crisis, always free</li>
+              </ul>
+            </div>
+            <div class="card plan plan-plus">
+              <h3>Plus</h3>
+              <p class="price">$5.99 <span class="muted">a month</span></p>
+              <p class="muted small">or $39.99 a year, about $3.33 a month</p>
+              <ul class="checks">
+                <li>Unlimited clarity sessions</li>
+                <li>Everything in Free</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section class="section" id="faq">
+        <div class="wrap narrow">
+          <p class="eyebrow">Questions</p>
+          <h2>Good to know</h2>
+          <details>
+            <summary>Is this therapy?</summary>
+            <p>
+              No. Nobody Gets Me isn’t a therapist and doesn’t diagnose anyone. It helps you think a
+              situation through. If you’re struggling, a professional can help in ways an app can’t.
+            </p>
+          </details>
+          <details>
+            <summary>Who is it for?</summary>
+            <p>
+              Adults 18 and over, in the US and the UK, who feel confused by a friendship, a date or
+              another relationship.
+            </p>
+          </details>
+          <details>
+            <summary>Does the AI decide for me?</summary>
+            <p>
+              No. It offers suggestions, and you can change them, skip them, or use your own words.
+              Every next step is yours.
+            </p>
+          </details>
+          <details>
+            <summary>Can I use it without downloading anything?</summary>
+            <p>
+              Yes. Create an account in your browser, and you’ll go through a short welcome before
+              your first session. Phone apps are coming soon.
+            </p>
+          </details>
+          <details>
+            <summary>What if I’m in crisis?</summary>
+            <p>
+              Nobody Gets Me isn’t emergency help. If you might be in danger, call your local
+              emergency number. In the US, call or text 988. In the UK, call Samaritans on 116 123.
+            </p>
+          </details>
+        </div>
+      </section>
+
+      <!-- Closing call to action -->
+      <section class="section">
+        <div class="wrap">
+          <div class="closing">
+            <h2>Clarity before you react.</h2>
+            <p>Your next confusing text doesn’t have to keep you up at night.</p>
+            <a class="button button-light" data-app-link data-path="/auth/age"
+              href="https://nobody-gets-me-app.web.app/auth/age">Create a free account</a
+            >
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="wrap footer-inner">
+        <p>
+          <strong>Need help now?</strong> Nobody Gets Me isn’t emergency help. In the US, call or
+          text <a href="tel:988">988</a>. In the UK, call Samaritans on
+          <a href="tel:116123">116 123</a>.
+        </p>
+        <p class="muted small">
+          © 2026 Nobody Gets Me ·
+          <a data-app-link data-path="/privacy-notice"
+            href="https://nobody-gets-me-app.web.app/privacy-notice">Privacy notice</a
+          >
+        </p>
+      </div>
+    </footer>
+
+    <script src="main.js" defer></script>
+  </body>
+</html>

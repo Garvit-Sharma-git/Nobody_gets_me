@@ -2,7 +2,7 @@ import { createSavedCards } from '@/application/cards/saved-cards';
 import { CALL_TIMING, createCall } from '@/application/calls/call-controller';
 import { createDictation } from '@/application/dictation/dictation';
 import { createGuide } from '@/application/guide/guide';
-import type { ReflectionEngine } from '@/application/ports/reflection-engine';
+import { EngineError, type ReflectionEngine } from '@/application/ports/reflection-engine';
 import type { ListenHandlers, SpeechListener, SpeechVoice } from '@/application/ports/speech';
 import { sampleReflections } from '@/domain/cards/samples';
 import type { Clarity } from '@/domain/clarity/types';
@@ -82,6 +82,27 @@ describe('the guide', () => {
     expect(said.text).toMatch(/couldn’t reach the AI/);
     expect(recordSession).not.toHaveBeenCalled();
     expect(session.getState()).toMatchObject({ stage: 'share', busy: false });
+  });
+
+  test('brings up help when the server’s own check finds crisis words the phone missed', async () => {
+    const engine = fakeEngine();
+    engine.followUps.mockRejectedValueOnce(new EngineError('crisis'));
+    const { guide, session } = guideWith(engine);
+    guide.openConversation();
+    await guide.reply('I can’t do this anymore');
+    expect(session.getState().stage).toBe('support');
+    expect(engine.clarify).not.toHaveBeenCalled();
+  });
+
+  test('says calmly when the month’s free sessions are used up, with no plans mid-session', async () => {
+    const engine = fakeEngine();
+    engine.clarify.mockRejectedValueOnce(new EngineError('free-limit'));
+    const { guide, session, recordSession } = guideWith(engine);
+    guide.openConversation();
+    const [said] = await guide.reply('They haven’t replied since Tuesday');
+    expect(said.text).toMatch(/free sessions are used up/);
+    expect(recordSession).not.toHaveBeenCalled();
+    expect(session.getState().stage).toBe('share');
   });
 });
 

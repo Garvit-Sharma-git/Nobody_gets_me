@@ -11,7 +11,7 @@ import { AuthScreen } from '@/presentation/features/account/components/auth-scre
 import { GoogleButton } from '@/presentation/features/account/components/google-button';
 
 /**
- * Google, or email and password. A forgotten password can be reset with a code. Someone new who
+ * Google, or email and password. A forgotten password can be reset from a link. Someone new who
  * picks Google here skipped the age step, so onboarding asks them to confirm they're 18.
  */
 export default function LogInScreen() {
@@ -36,8 +36,8 @@ export default function LogInScreen() {
       return;
     }
     if (result.error === 'email-not-confirmed') {
-      // Never confirmed: send a fresh code and ask for it.
-      void auth.resendSignUpCode(address);
+      // Never confirmed: send a fresh link and wait for it.
+      void auth.resendConfirmation();
       router.push({ pathname: '/auth/verify', params: { email: address } });
       return;
     }

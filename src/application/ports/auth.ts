@@ -11,38 +11,44 @@ export type AuthUser = {
 export type AuthResult = { ok: true } | { ok: false; error: AuthError };
 
 /**
- * Accounts: sign up with an email and password, confirm the email with a code, log in, reset a
- * forgotten password with a code, log out, and delete the account. The session is kept only in
- * the phone's encrypted storage.
+ * Accounts: sign up with an email and password and confirm the email from a link, or use
+ * Google; log in; reset a forgotten password from a link; log out; and delete the account. On
+ * phones the session is kept only in the encrypted storage.
+ *
+ * Someone who has signed up but not yet confirmed their email isn't signed in: `user()` stays
+ * null, and `pendingEmail()` says who's waiting.
  */
 export interface AuthService {
   /** "demo" when no backend is configured: nothing leaves the phone and any details work. */
-  readonly kind: 'supabase' | 'demo';
+  readonly kind: 'firebase' | 'demo';
   /** Reads the saved session. Until it's done, `loaded()` is false. */
   load(): Promise<void>;
   loaded(): boolean;
   user(): AuthUser | null;
+  /** The email of an account that's waiting for its confirmation link, if any. */
+  pendingEmail(): string | null;
   /** Calls `listener` whenever the signed-in person changes. Returns a way to stop. */
   watch(listener: () => void): () => void;
 
-  /** `needsCode` is true when the email must be confirmed with a code before logging in. */
+  /** `needsConfirmation` is true when the email must be confirmed from a link first. */
   signUp(
     email: string,
     password: string,
     adultConfirmedAt: string,
-  ): Promise<{ ok: true; needsCode: boolean } | { ok: false; error: AuthError }>;
-  confirmSignUp(email: string, code: string): Promise<AuthResult>;
-  resendSignUpCode(email: string): Promise<AuthResult>;
+  ): Promise<{ ok: true; needsConfirmation: boolean } | { ok: false; error: AuthError }>;
+  /** Sends the confirmation link again, to the account that's waiting. */
+  resendConfirmation(): Promise<AuthResult>;
+  /** Checks whether the waiting account has been confirmed; if so, it's now signed in. */
+  checkConfirmation(): Promise<AuthResult>;
+  /** A password log-in. An email that was never confirmed fails with "email-not-confirmed". */
   logIn(email: string, password: string): Promise<AuthResult>;
   /**
-   * Signs up or logs in with Google, in a secure browser window. `adultConfirmedAt` is saved to
-   * a new account, from the age step; logging in from elsewhere passes null.
+   * Signs up or logs in with Google. `adultConfirmedAt` is saved to a new account, from the age
+   * step; logging in from elsewhere passes null.
    */
   continueWithGoogle(adultConfirmedAt: string | null): Promise<AuthResult>;
-  /** Finishes a Google sign-in from the link it returns to. Safe to call twice with one link. */
-  completeRedirect(url: string): Promise<AuthResult>;
-  sendResetCode(email: string): Promise<AuthResult>;
-  resetPassword(email: string, code: string, password: string): Promise<AuthResult>;
+  /** Emails a link to set a new password. Says nothing about whether the account exists. */
+  sendPasswordReset(email: string): Promise<AuthResult>;
   logOut(): Promise<void>;
   /** Deletes the account on the server, then logs out. */
   deleteAccount(): Promise<AuthResult>;

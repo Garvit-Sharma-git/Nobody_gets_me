@@ -1,30 +1,35 @@
 import { parsePublicEnv } from '@/infrastructure/backend/env';
 
 describe('parsePublicEnv', () => {
-  test('accepts a valid URL and key, trimming spaces and trailing slashes', () => {
-    expect(
-      parsePublicEnv({
-        supabaseUrl: ' https://abc.supabase.co/ ',
-        supabasePublishableKey: ' sb_publishable_123 ',
-      }),
-    ).toEqual({
-      supabaseUrl: 'https://abc.supabase.co',
-      supabasePublishableKey: 'sb_publishable_123',
+  const full = {
+    apiKey: ' AIza-key ',
+    authDomain: 'nobody-gets-me.firebaseapp.com',
+    projectId: 'nobody-gets-me',
+    appId: '1:123:web:abc',
+  };
+
+  test('accepts the Firebase web config, trimming spaces', () => {
+    expect(parsePublicEnv(full).firebase).toEqual({
+      apiKey: 'AIza-key',
+      authDomain: 'nobody-gets-me.firebaseapp.com',
+      projectId: 'nobody-gets-me',
+      appId: '1:123:web:abc',
+      messagingSenderId: undefined,
     });
   });
 
-  test('accepts the local Supabase URL', () => {
-    expect(
-      parsePublicEnv({ supabaseUrl: 'http://127.0.0.1:54321', supabasePublishableKey: 'key' })
-        .supabaseUrl,
-    ).toBe('http://127.0.0.1:54321');
+  test('treats a missing or blank value as not configured', () => {
+    expect(parsePublicEnv({}).firebase).toBeNull();
+    expect(parsePublicEnv({ ...full, appId: '   ' }).firebase).toBeNull();
   });
 
-  test('treats missing or malformed values as not configured', () => {
-    const notConfigured = { supabaseUrl: null, supabasePublishableKey: null };
-    expect(parsePublicEnv({})).toEqual(notConfigured);
-    expect(
-      parsePublicEnv({ supabaseUrl: 'abc.supabase.co', supabasePublishableKey: '   ' }),
-    ).toEqual(notConfigured);
+  test('takes the AI Worker’s address only when it’s a web address, without a trailing slash', () => {
+    expect(parsePublicEnv({ ...full, aiUrl: 'https://ai.example.workers.dev/ ' }).aiUrl).toBe(
+      'https://ai.example.workers.dev',
+    );
+    expect(parsePublicEnv({ ...full, aiUrl: 'ai.example.workers.dev' }).aiUrl).toBeNull();
+    expect(parsePublicEnv({ ...full, googleWebClientId: ' 123.apps ' }).googleWebClientId).toBe(
+      '123.apps',
+    );
   });
 });

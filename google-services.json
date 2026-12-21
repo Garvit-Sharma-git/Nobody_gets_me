@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "524393862777",
+    "project_id": "nobody-gets-me",
+    "storage_bucket": "nobody-gets-me.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:524393862777:android:52e765094bb7bd55e666a8",
+        "android_client_info": {
+          "package_name": "com.nobodygetsme.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "524393862777-dppp7o8mqnqij4j9crmpu5g2tv2mm3im.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA7SgqeoZ_zDnjMQGKu6nfHRvNTiwqQjjc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "524393862777-dppp7o8mqnqij4j9crmpu5g2tv2mm3im.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "524393862777-u2v86kmlmr2b2o1ghd7pllu9u2iomqae.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.nobodygetsme.app"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

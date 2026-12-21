@@ -1,0 +1,27 @@
+// The AI behind a Nobody Gets Me session, on Cloudflare Workers' free plan.
+// Secrets: ANTHROPIC_API_KEY (`npx wrangler secret put ANTHROPIC_API_KEY`). Nothing else is secret.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nobody-gets-me-ai",
+  // The "Nobody-gets-me" Cloudflare account.
+  "account_id": "5fe47b64fcbdc7658dd93db45c565811",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "vars": {
+    "FIREBASE_PROJECT_ID": "nobody-gets-me",
+    // Web pages allowed to call the Worker. The phone apps send no origin.
+    "ALLOWED_ORIGINS": "https://app.nobodygetsmee.com,https://nobody-gets-me-app.web.app,http://localhost:8081",
+    "AI_MODEL": "claude-haiku-4-5"
+  },
+  // Free-session counts and request limits. Fill in database_id from `npx wrangler d1 create`.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "nobody-gets-me",
+      "database_id": "7c71cfbc-b09f-4ee5-a309-986964eb0940",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

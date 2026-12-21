@@ -20,7 +20,7 @@ import { AuthNote } from '@/presentation/features/account/components/auth-note';
 import { AuthScreen } from '@/presentation/features/account/components/auth-screen';
 import { GoogleButton } from '@/presentation/features/account/components/google-button';
 
-/** Google, or an email and a password. If the email needs confirming, a code comes next. */
+/** Google, or an email and a password. If the email needs confirming, a link is sent next. */
 export default function SignUpScreen() {
   const router = useRouter();
   const adultConfirmedAt = useOnboardingStore((state) => state.adultConfirmedAt);
@@ -49,7 +49,7 @@ export default function SignUpScreen() {
     setBusy(false);
     if (!result.ok) {
       setError(result.error);
-    } else if (result.needsCode) {
+    } else if (result.needsConfirmation) {
       router.push({ pathname: '/auth/verify', params: { email: address } });
     }
     // Otherwise the person is signed in, and the guards move on to onboarding.

@@ -7,10 +7,13 @@ export const AUTH_ERROR_TEXT: Record<AuthError, string> = {
   'weak-password': `Use at least ${PASSWORD_MIN_LENGTH} characters for your password.`,
   'email-taken': 'There’s already an account with this email. Try logging in instead.',
   'wrong-details': 'That email and password don’t match. Try again, or reset your password.',
-  'email-not-confirmed': 'Confirm your email first. We’ve sent you a new code.',
-  'invalid-code': 'That code didn’t work. It may have expired, so ask for a new one.',
+  'email-not-confirmed': 'Your email isn’t confirmed yet. Tap the link we sent, then try again.',
   'too-many-tries': 'That’s a lot of tries. Wait a minute, then try again.',
   offline: 'We couldn’t connect. Check your internet, then try again.',
   cancelled: 'Google sign-in was closed before it finished.',
+  'needs-recent-login':
+    'For your safety, log out and log back in, then delete your account straight away.',
+  'google-unavailable':
+    'Google sign-in can’t open here. Use your email instead, or try again later.',
   unknown: 'Something went wrong on our side. Please try again.',
 };

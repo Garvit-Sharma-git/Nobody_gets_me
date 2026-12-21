@@ -22,12 +22,13 @@ const demoUser = (email: string, adultConfirmedAt: string | null = null): AuthUs
 
 /**
  * Accounts for when no backend is configured, clearly labelled as a demo: nothing leaves the
- * phone, any email and password work, and no code is needed.
+ * phone, any email and password work, and no email needs confirming.
  */
 export const demoAuth: AuthService = {
   kind: 'demo',
   loaded: cell.loaded,
   user: cell.user,
+  pendingEmail: cell.pending,
   watch: cell.watch,
 
   load() {
@@ -46,10 +47,10 @@ export const demoAuth: AuthService = {
 
   async signUp(email, _password, adultConfirmedAt) {
     await signIn(demoUser(email, adultConfirmedAt));
-    return { ok: true, needsCode: false };
+    return { ok: true, needsConfirmation: false };
   },
-  confirmSignUp: async () => OK,
-  resendSignUpCode: async () => OK,
+  resendConfirmation: async () => OK,
+  checkConfirmation: async () => OK,
   async logIn(email) {
     await signIn(demoUser(email));
     return OK;
@@ -58,15 +59,7 @@ export const demoAuth: AuthService = {
     await signIn(demoUser('google@demo.example', adultConfirmedAt));
     return OK;
   },
-  completeRedirect: async () => OK,
-  sendResetCode: async () => OK,
-  async resetPassword(email, code) {
-    if (!/^\d{6}$/.test(code)) {
-      return { ok: false, error: 'invalid-code' };
-    }
-    await signIn(demoUser(email));
-    return OK;
-  },
+  sendPasswordReset: async () => OK,
   async logOut() {
     cell.set(null);
     await AsyncStorage.removeItem(KEY).catch(() => {});

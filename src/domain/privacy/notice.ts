@@ -6,7 +6,7 @@
  * before launch. Bump PRIVACY_NOTICE_VERSION whenever the meaning changes: everyone is then
  * asked to agree again.
  */
-export const PRIVACY_NOTICE_VERSION = '2026-12-20.1-draft';
+export const PRIVACY_NOTICE_VERSION = '2026-12-21.2-draft';
 
 export type NoticeSection = { title: string; paragraphs: string[] };
 
@@ -20,7 +20,7 @@ export const PRIVACY_NOTICE: NoticeSection[] = [
   {
     title: 'Your account',
     paragraphs: [
-      'To use the app you create an account with your email and a password, or with Google. Accounts are run by Supabase, our backend provider, which stores your email, a scrambled form of your password that can’t be read back, and when you confirmed you’re 18 or older.',
+      'To use the app you create an account with your email and a password, or with Google. Accounts are run by Google Firebase, our backend provider, which stores your email, a scrambled form of your password that can’t be read back, and when you confirmed you’re 18 or older.',
       'If you sign in with Google, Google shares your email address with us, along with your name and profile picture, which we don’t use.',
       'We ask for your birth month and year once, at sign-up, to check that the app fits your age. Only the outcome is kept, never the date itself.',
       'Your account isn’t linked to what you write: your saved chats and calls stay only on this phone, so logging out deletes them from it. You can delete your account at any time in Settings.',
@@ -40,6 +40,7 @@ export const PRIVACY_NOTICE: NoticeSection[] = [
     title: 'Which AI reads your words',
     paragraphs: [
       'To create your session, what you write is sent through our server to Anthropic, the company that makes the Claude AI models. Anthropic processes it under its commercial terms, which don’t allow it to train its models on your words.',
+      'Our server runs on Cloudflare. It passes your words to Anthropic without keeping them, and keeps only how many free sessions your account has used this month.',
       'Before anything is sent, the app removes email addresses and phone numbers it can find.',
       'In this preview, the AI isn’t connected yet. A demo runs on your phone instead, and nothing you write leaves it.',
     ],

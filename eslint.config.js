@@ -35,7 +35,7 @@ const layers = [
   ),
   only(
     ['src/app/**', 'src/presentation/**'],
-    '^(\\.|@/infrastructure/|zustand|zod|@supabase/|@react-native-async-storage/|expo-(crypto|secure-store|notifications|local-authentication|localization|speech|image-picker|file-system|text-extractor))',
+    '^(\\.|@/infrastructure/|zustand|zod|firebase|@react-native-google-signin/|@react-native-async-storage/|expo-(crypto|secure-store|notifications|local-authentication|localization|speech|image-picker|file-system|text-extractor))',
     'Screens reach stores, use cases and the phone through @/composition.',
   ),
 ];
@@ -45,7 +45,7 @@ module.exports = defineConfig([
   eslintPluginPrettierRecommended,
   ...layers,
   {
-    // Edge functions run on Deno and are linted with `deno lint`.
-    ignores: ['dist/*', 'supabase/**'],
+    // The AI Worker is its own package, checked with its own `tsc` (npm --prefix worker run typecheck).
+    ignores: ['dist/*', 'worker/**'],
   },
 ]);

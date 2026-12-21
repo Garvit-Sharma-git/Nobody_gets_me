@@ -1,5 +1,6 @@
 import * as lines from '@/application/guide/guide-lines';
 import { clarifySession, type LayOutDeps, loadFollowUps } from '@/application/guide/lay-out';
+import { EngineError } from '@/application/ports/reflection-engine';
 import type { CallsState, CardsState, Port } from '@/application/ports/state';
 import { buildReflection } from '@/domain/cards/build-reflection';
 import { cardFromSession } from '@/domain/cards/clarity-card';
@@ -227,7 +228,14 @@ export function createGuide(deps: GuideDeps) {
         default:
           return await check(state.stage as CheckStep, words);
       }
-    } catch {
+    } catch (error) {
+      // The server's own safety check comes first, as on the phone.
+      if (error instanceof EngineError && error.problem === 'crisis') {
+        return support();
+      }
+      if (error instanceof EngineError && error.problem === 'free-limit') {
+        return [say(lines.FREE_LIMIT)];
+      }
       return [say(lines.OFFLINE)];
     }
   }

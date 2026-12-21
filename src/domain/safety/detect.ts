@@ -6,7 +6,7 @@ import type { Clarity, SafetyConcern } from '@/domain/clarity/types';
  * needed costs little; missing it costs a lot. The abuse check is narrower, because it changes
  * the session: the concern is named plainly and "other ways to see it" are left out.
  */
-const CRISIS_PATTERNS: RegExp[] = [
+export const CRISIS_PATTERNS: RegExp[] = [
   /\b(kill|hurt|harm|cut)(ing)?\s+my ?self\b/i,
   /\bsuicid/i,
   /\bend(ing)?\s+(it all|my life|everything)\b/i,
@@ -30,7 +30,7 @@ const CRISIS_PATTERNS: RegExp[] = [
   /\bjaan\s+se\s+maar/i,
 ];
 
-const ABUSE_PATTERNS: RegExp[] = [
+export const ABUSE_PATTERNS: RegExp[] = [
   /\b(hits?|hitting|slap(s|ped)?|beats?|beating|punch(es|ed)?|kick(s|ed)?|chok(es|ed)|push(es|ed))\s+me\b/i,
   /\b(checks?|checking|goes through|went through|reads?)\s+my\s+(phone|messages|chats)\b/i,
   /\b(won['’]?t|doesn['’]?t|does not|will not|never)\s+let\s+me\s+(go out|meet|see|talk to|leave|wear|have friends)\b/i,

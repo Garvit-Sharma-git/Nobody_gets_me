@@ -15,7 +15,7 @@ app, presentation  →  composition  →  infrastructure
 | --- | --- | --- |
 | `src/domain` | Types and rules as plain functions: the taxonomy, safety check, masking, cards, plans, reminder times, helplines, privacy notice | `domain` only, and no packages |
 | `src/application` | Use cases (the guide, calls, dictation, saved cards, delete everything) and the **ports** they need | `domain`, `application` |
-| `src/infrastructure` | Adapters that implement the ports: AI engines, Supabase, encrypted storage, the persisted stores, speech, photos, notifications, biometrics | `domain`, `application/ports`, packages |
+| `src/infrastructure` | Adapters that implement the ports: AI engines, Firebase, encrypted storage, the persisted stores, speech, photos, notifications, biometrics | `domain`, `application/ports`, packages |
 | `src/composition` | The one place that picks real adapters and hands them to the use cases | everything but screens |
 | `src/presentation` | Components, hooks, theme, haptics, and each feature's UI | `composition`, `application`, `domain` |
 | `src/app` | Expo Router screens | the same as `presentation` |

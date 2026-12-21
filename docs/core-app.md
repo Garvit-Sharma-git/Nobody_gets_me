@@ -138,8 +138,8 @@ replies and the guide still speaks.
 The app only talks to `reflectionEngine`, chosen in `src/composition/backend.ts`:
 
 - **Demo AI:** rules on the phone, labelled "Demo AI". It works only from the person's words.
-- **Real AI:** the Supabase Edge Function `reflect`, on with `EXPO_PUBLIC_USE_REMOTE_AI=1` once
-  Supabase is configured. Emails, phone numbers and chat names are removed on the phone first.
+- **Real AI:** the AI Worker's `/reflect` (`worker/`), on with `EXPO_PUBLIC_USE_REMOTE_AI=1` and
+  `EXPO_PUBLIC_AI_URL` once Firebase is configured. Emails, phone numbers and chat names are removed on the phone first.
 
 The function receives `{ action, ...payload }`. Answers are validated against `src/infrastructure/ai/schemas.ts`.
 

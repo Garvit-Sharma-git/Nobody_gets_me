@@ -5,11 +5,14 @@ export type AuthError =
   | 'email-taken'
   | 'wrong-details'
   | 'email-not-confirmed'
-  | 'invalid-code'
   | 'too-many-tries'
   | 'offline'
   /** The person closed the Google window. Nothing to say; they just stay where they were. */
   | 'cancelled'
+  /** Google sign-in can't open here, such as in Expo Go or with pop-ups blocked. */
+  | 'google-unavailable'
+  /** Deleting an account needs a fresh log-in, so a stolen session can't do it. */
+  | 'needs-recent-login'
   | 'unknown';
 
 export const PASSWORD_MIN_LENGTH = 8;

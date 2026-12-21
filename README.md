@@ -7,7 +7,7 @@ not therapy, not an AI companion and not a judge.
 ## Tech stack
 
 - **App:** Expo SDK 58, React Native 0.88, TypeScript, Expo Router (routes in `src/app`)
-- **Backend:** Supabase (Postgres, Auth, Edge Functions), with local config in `supabase/`
+- **Backend:** Firebase on its free plan (Auth, Firestore, Hosting), and the AI on a Cloudflare Worker in `worker/`
 - **Data fetching:** TanStack Query
 - **Session security:** the login session is encrypted at rest with AES-256-GCM (expo-crypto); the key lives in the device keystore (expo-secure-store)
 - **Quality:** Jest with React Native Testing Library, ESLint, Prettier
@@ -17,11 +17,11 @@ not therapy, not an AI companion and not a judge.
 
 ```bash
 npm install
-cp .env.example .env.local   # fill in once the Supabase project exists
+cp .env.example .env.local   # fill in once the Firebase project exists
 npm start                    # scan the QR code with the Expo Go app on your phone
 ```
 
-The app runs without Supabase configured. First launch opens onboarding. Until the AI backend is
+The app runs without Firebase configured. First launch opens onboarding. Until the AI backend is
 connected, a rules-based demo AI stands in, labelled "Demo AI" on screen. In development builds,
 Settings has a Developer section to add sample cards, reset the free sessions and restart
 onboarding, and the "Come back at 18" screen has its own restart button, so trying the under-18
@@ -55,27 +55,28 @@ src/
   presentation/    Components, hooks, theme, haptics, and each feature's UI
   composition/     Wires the real stores, AI and device adapters into the use cases
   application/     Use cases (the guide, calls, saved cards) and the ports they need
-  infrastructure/  AI engines, Supabase, encrypted storage, stores, and the phone's own features
+  infrastructure/  AI engines, Firebase, encrypted storage, stores, and the phone's own features
   domain/          Types and rules as plain TypeScript, with no framework
 __tests__/       Tests, named *-test.ts or *-test.tsx
 docs/            Architecture, and product and design notes: onboarding and the core app
-supabase/        Local Supabase config; migrations and edge functions go here
+worker/          The AI Worker on Cloudflare: the AI behind a session, and free-session counts
+website/         The landing page at nobodygetsmee.com
 ```
 
 ## Backend setup
 
-1. Create a Supabase project in a US region. Check UK data-transfer rules before the UK launch.
-2. Put the project URL and publishable key in `.env.local`.
-3. Link the local folder: `supabase link --project-ref <project-ref>`.
-4. Put secrets, such as AI provider keys, in Edge Function secrets with `supabase secrets set`.
-   Never put them in `EXPO_PUBLIC_*` variables, which anyone with the app can read.
-5. Build the `reflect` Edge Function to the contract in `docs/core-app.md`, then set
-   `EXPO_PUBLIC_USE_REMOTE_AI=1` to switch from the demo AI to the real one.
+1. Create a Firebase project, in a US region. Check UK data-transfer rules before the UK launch.
+2. Set up Auth, Firestore and the web config as in `docs/accounts.md`.
+3. Deploy the AI Worker as in `worker/README.md`. The Claude key goes in the Worker's secrets,
+   never in `EXPO_PUBLIC_*` variables, which anyone with the app can read.
+4. Set `EXPO_PUBLIC_AI_URL` to the Worker's address and `EXPO_PUBLIC_USE_REMOTE_AI=1` to switch
+   from the demo AI to the real one.
+5. Publish the landing page and the web app with Firebase Hosting, as in `docs/website.md`.
 
 ## Builds and the Play Store
 
 1. Link the project to an Expo account: `npx eas-cli@latest login`, then `npx eas-cli@latest init`.
-2. Add the Supabase values as Expo environment variables. `.env.local` is not uploaded to cloud builds.
+2. Add the Firebase values as Expo environment variables. `.env.local` is not uploaded to cloud builds.
 3. Tester build (installable APK): `npx eas-cli@latest build --profile preview --platform android`.
 4. Store build (AAB): `npx eas-cli@latest build --profile production --platform android`.
 5. Upload the first AAB by hand in Play Console. After that, `npx eas-cli@latest submit` sends

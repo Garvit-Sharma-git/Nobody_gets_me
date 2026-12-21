@@ -5,7 +5,7 @@ import * as SecureStore from 'expo-secure-store';
 /**
  * Key-value storage that encrypts every value at rest.
  *
- * Supabase keeps the signed-in session, including the refresh token, in this storage.
+ * Firebase Auth keeps the signed-in session, including the refresh token, in this storage.
  * AsyncStorage is plain text on disk and can be included in Android backups, so values are
  * sealed with AES-256-GCM before they are written. The key lives in the platform keystore
  * through expo-secure-store, whose config plugin excludes it from backups, so a restored
