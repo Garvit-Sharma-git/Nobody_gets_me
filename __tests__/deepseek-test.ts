@@ -43,7 +43,7 @@ describe('DeepSeek in the Worker', () => {
     expect(url).toBe('https://api.deepseek.com/chat/completions');
     const body = JSON.parse(String(init.body));
     expect(body.response_format).toEqual({ type: 'json_object' });
-    expect(body.reasoning_effort).toBe('none');
+    expect(body.thinking).toEqual({ type: 'disabled' });
     expect(body.messages[0].content).toMatch(/JSON Schema/);
   });
 
