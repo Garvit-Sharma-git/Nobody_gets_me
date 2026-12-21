@@ -13,6 +13,10 @@ const EVENING_ID = 'evening-call';
 
 /** Asks for permission, once. Returns whether reminders can be sent. */
 export async function allowReminders(): Promise<boolean> {
+  // A browser can't schedule notifications, and its permission prompt can wait forever.
+  if (Platform.OS === 'web') {
+    return false;
+  }
   try {
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync(CHANNEL, {
@@ -64,6 +68,9 @@ export async function cancelRevisit(notificationId: string | null | undefined): 
 
 /** Rings the evening call every day at this time. Returns whether it could be set. */
 export async function scheduleEveningCall({ hour, minute }: EveningTime): Promise<boolean> {
+  if (Platform.OS === 'web') {
+    return false;
+  }
   try {
     await Notifications.scheduleNotificationAsync({
       identifier: EVENING_ID,

@@ -355,6 +355,22 @@ describe('onboarding', () => {
     expect(screen.getByTestId('preferences-done')).toHaveTextContent('Continue');
   });
 
+  test('where the evening call can’t ring, the step says so and lets them carry on', async () => {
+    const Notifications = jest.requireMock('expo-notifications');
+    Notifications.getPermissionsAsync.mockResolvedValueOnce({ granted: false });
+    Notifications.requestPermissionsAsync.mockResolvedValueOnce({ granted: false });
+    useOnboardingStore.setState(promised);
+    await renderRouter(routes, { initialUrl: '/onboarding/evening' });
+
+    await fireEvent.press(await screen.findByTestId('evening-yes'));
+    expect(await screen.findByTestId('evening-blocked')).toHaveTextContent(
+      'Notifications are off for this app.',
+    );
+    expect(usePreferencesStore.getState().eveningCall).toBeNull();
+    await fireEvent.press(screen.getByTestId('evening-continue'));
+    expect(await screen.findByTestId('ready-start')).toBeTruthy();
+  });
+
   test('a link straight to a later step goes to the start until the promise is made', async () => {
     await renderRouter(routes, { initialUrl: '/onboarding/ready' });
 

@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { auth, deleteAccount, logOut } from '@/composition/auth';
 import { reflectionEngine } from '@/composition/backend';
@@ -266,7 +266,9 @@ export default function SettingsScreen() {
         ) : null}
         {eveningBlocked ? (
           <ThemedText variant="caption" color="textMuted">
-            Notifications are off for this app. Turn them on in your phone’s settings first.
+            {Platform.OS === 'web'
+              ? 'The evening call needs the app on your phone.'
+              : 'Notifications are off for this app. Turn them on in your phone’s settings first.'}
           </ThemedText>
         ) : null}
       </Section>
