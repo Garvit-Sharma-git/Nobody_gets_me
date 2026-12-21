@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { PreferencesState } from '@/application/ports/state';
 import { DEFAULT_PREFERENCES, type Preferences } from '@/domain/preferences/preferences';
+import { parseEveningTime } from '@/domain/reminders/evening';
 
 /** Small settings that aren't sensitive, saved on the device. */
 export const usePreferencesStore = create<PreferencesState>()(
@@ -14,17 +15,19 @@ export const usePreferencesStore = create<PreferencesState>()(
       setCallVoice: (callVoice) => set({ callVoice }),
       setSounds: (sounds) => set({ sounds }),
       setPauseAnimal: (pauseAnimal) => set({ pauseAnimal }),
+      setEveningCall: (eveningCall) => set({ eveningCall }),
       reset: () => set(DEFAULT_PREFERENCES),
     }),
     {
       name: 'ngm.preferences',
-      version: 5,
+      version: 6,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ revisitReminders, callVoice, sounds, pauseAnimal }) => ({
+      partialize: ({ revisitReminders, callVoice, sounds, pauseAnimal, eveningCall }) => ({
         revisitReminders,
         callVoice,
         sounds,
         pauseAnimal,
+        eveningCall,
       }),
       migrate: (persisted, version) => {
         const state = (persisted ?? {}) as Partial<Preferences> & { checkIns?: boolean };
@@ -35,6 +38,8 @@ export const usePreferencesStore = create<PreferencesState>()(
           callVoice: version < 5 ? null : (state.callVoice ?? null),
           sounds: state.sounds ?? DEFAULT_PREFERENCES.sounds,
           pauseAnimal: state.pauseAnimal ?? DEFAULT_PREFERENCES.pauseAnimal,
+          // Before version 6 there was no evening call, so it stays off.
+          eveningCall: parseEveningTime(state.eveningCall),
         };
       },
     },

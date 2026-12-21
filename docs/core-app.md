@@ -100,6 +100,21 @@ the call:
 - Every call is saved to **History → Calls** with its transcript, encrypted on the phone, and can
   be turned into a card later or deleted. The audio is never kept.
 
+### The evening call
+
+An opt-in check-in that rings once a day. It's off unless the person says yes on onboarding's
+"A call in the evening?" step or turns on Settings → Evening call, and they pick the time: every
+half hour from 6 pm to 9:30 pm, well before the quiet hours. The phone shows a notification that
+says only "Your evening call is here, if you'd like it." Tapping it opens an incoming-call screen,
+"How did today go?", with **Answer** and **Not tonight**. Not tonight closes it and nothing
+follows: no second ring, no "you missed" note. Answer starts an ordinary call (the voice sheet
+first, if no voice is picked yet) that opens with `EVENING_OPENER` instead of "What's on your
+mind?", then runs the same guide, safety checks and card. It counts as a session like any call,
+so with no free sessions left Answer explains the plans instead. The schedule is one repeating
+notification (`evening-call`), cancelled by turning it off, logging out or deleting everything.
+It's a notification, not a real phone call: the phone doesn't ring through CallKit or Android's
+call screen.
+
 Listening uses `expo-speech-recognition` (on the phone where it can be), which needs a
 development build. In Expo Go, and wherever the phone can't listen, the person types their
 replies and the guide still speaks.
@@ -114,13 +129,14 @@ replies and the guide still speaks.
 | Help me say it | The person's draft and a suggested version side by side. "Keep mine" and "Use this one" are equal choices; both copy. Nothing is ever sent. |
 | Feedback | Not helpful, Got it wrong, Felt judgmental, Unsafe or harmful, and an optional note. "Unsafe" shows help lines. Kept encrypted on the phone until the backend exists. |
 | Plans | Free: 3 sessions a month. Plus: unlimited, $5.99 a month or $39.99 a year. Payments aren't connected yet. |
-| Settings | The last tab. App lock, Face ID or fingerprint, privacy notice, revisit reminders, plan, help lines, delete all saved chats, delete all calls, delete everything, withdraw consent. |
+| Settings | The last tab. App lock, Face ID or fingerprint, privacy notice, call voice, the evening call and its time, revisit reminders, plan, help lines, delete all saved chats, delete all calls, delete everything, withdraw consent. |
 
 ## Rules that shape the experience
 
 - **Nothing that hooks.** No streaks, scores, feeds, personas or guilt. Progress is counts only,
   and nothing goes down when someone takes a break.
-- **Reminders only when asked.** A revisit reminder is scheduled only when the person picks a
+- **Reminders only when asked.** The evening call rings only once the person turns it on and
+  picks a time, never after 9:30 pm. A revisit reminder is scheduled only when the person picks a
   day. It says "You asked to revisit this today. Would you like to check in?", never arrives
   between 10 pm and 8 am, and shows nothing personal on the lock screen. If notifications are
   off, it waits on Home.

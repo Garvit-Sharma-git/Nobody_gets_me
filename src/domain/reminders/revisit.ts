@@ -2,8 +2,7 @@ import { REVISIT_OPTIONS } from '@/domain/clarity/taxonomy';
 import type { RevisitWhen } from '@/domain/clarity/types';
 
 /**
- * Revisit reminders are the only notifications the app sends, and only when someone asks for
- * one. They never arrive at night, and say nothing personal on the lock screen.
+ * Revisit reminders, like the evening call, are sent only when someone asks for one. They never arrive at night, and say nothing personal on the lock screen.
  */
 export const REVISIT_TEXT = 'You asked to revisit this today. Would you like to check in?';
 const QUIET_FROM = 22;

@@ -28,6 +28,7 @@ export default function OnboardingLayout() {
       <Stack.Protected guard={promiseKept} redirectTo={{ name: 'index' }}>
         <Stack.Screen name="preferences" />
         <Stack.Screen name="habit" />
+        <Stack.Screen name="evening" />
         <Stack.Screen name="ready" />
       </Stack.Protected>
     </Stack>

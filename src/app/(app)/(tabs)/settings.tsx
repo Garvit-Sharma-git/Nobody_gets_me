@@ -14,10 +14,11 @@ import {
   usePreferencesStore,
   useReflectionsStore,
 } from '@/composition/stores';
-import { deleteEverything, savedCards } from '@/composition/use-cases';
+import { deleteEverything, eveningCall, savedCards } from '@/composition/use-cases';
 import { voiceLabel } from '@/domain/calls/voices';
 import { sampleReflections } from '@/domain/cards/samples';
 import { FREE_SESSIONS_PER_MONTH, freeSessionsLeft } from '@/domain/plans/plans';
+import { DEFAULT_EVENING_TIME, eveningLabel } from '@/domain/reminders/evening';
 import { AppScreen } from '@/presentation/components/app-screen';
 import { Button } from '@/presentation/components/button';
 import { ConfirmButton } from '@/presentation/components/confirm-button';
@@ -29,6 +30,7 @@ import { Toggle } from '@/presentation/components/toggle';
 import { AUTH_ERROR_TEXT } from '@/presentation/features/account/auth-errors';
 import { AuthNote } from '@/presentation/features/account/components/auth-note';
 import { CallButton } from '@/presentation/features/calls/components/call-button';
+import { EveningTimes } from '@/presentation/features/calls/components/evening-times';
 import { useAuthUser } from '@/presentation/hooks/use-auth';
 import { useTheme } from '@/presentation/hooks/use-theme';
 import { sound } from '@/presentation/lib/sounds';
@@ -129,6 +131,8 @@ export default function SettingsScreen() {
   const sounds = usePreferencesStore((state) => state.sounds);
   const setSounds = usePreferencesStore((state) => state.setSounds);
   const callVoice = usePreferencesStore((state) => state.callVoice);
+  const evening = usePreferencesStore((state) => state.eveningCall);
+  const [eveningBlocked, setEveningBlocked] = useState(false);
   const reflections = useReflectionsStore((state) => state.reflections);
   const callCount = useCallsStore((state) => state.calls.length);
   const left = usePlansStore((state) => freeSessionsLeft(state));
@@ -148,6 +152,7 @@ export default function SettingsScreen() {
       setCleared(false);
       setCallsCleared(false);
       setAccountProblem(null);
+      setEveningBlocked(false);
       canUseBiometrics().then(setHasBiometrics);
     }, []),
   );
@@ -237,6 +242,33 @@ export default function SettingsScreen() {
           }
           onPress={() => router.push('/call/voice')}
         />
+        <ToggleRow
+          testID="evening-switch"
+          icon="moon-outline"
+          label="Evening call"
+          detail={
+            evening
+              ? `Rings at ${eveningLabel(evening)} to ask how your day went. Answer only if you like.`
+              : 'A call at a time you pick, to talk over your day. Off unless you turn it on.'
+          }
+          value={evening !== null}
+          onChange={(on) => {
+            setEveningBlocked(false);
+            if (on) {
+              void eveningCall.turnOn(DEFAULT_EVENING_TIME).then((ok) => setEveningBlocked(!ok));
+            } else {
+              eveningCall.turnOff();
+            }
+          }}
+        />
+        {evening ? (
+          <EveningTimes value={evening} onChange={(at) => void eveningCall.turnOn(at)} />
+        ) : null}
+        {eveningBlocked ? (
+          <ThemedText variant="caption" color="textMuted">
+            Notifications are off for this app. Turn them on in your phone’s settings first.
+          </ThemedText>
+        ) : null}
       </Section>
 
       <Section title="SOUNDS AND REMINDERS" order={4}>

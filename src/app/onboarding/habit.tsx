@@ -31,7 +31,7 @@ export default function HabitScreen() {
             haptic="confirm"
             onPress={() => {
               keepHabit(habit);
-              goTo('ready');
+              goTo('evening');
             }}
           />
           <ThemedText variant="caption" color="textMuted" style={styles.centered}>

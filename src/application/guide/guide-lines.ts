@@ -61,6 +61,16 @@ export const OPENER: GuideLine = {
   spoken: 'Hi. What’s on your mind? Take your time.',
 };
 
+/**
+ * How the evening call opens. It asks about the day, points gently at the people in it, and
+ * leaves room to say nothing much.
+ */
+export const EVENING_OPENER: GuideLine = {
+  text: 'How did today go? If someone’s on your mind, we can talk it through.',
+  spoken:
+    'Hi. How did today go? If someone’s on your mind, we can talk it through. Take your time.',
+};
+
 /** Said before each follow-up question on a call, in turn. */
 export const ACKNOWLEDGEMENTS = ['Thank you for telling me.', 'Okay. That helps.'];
 

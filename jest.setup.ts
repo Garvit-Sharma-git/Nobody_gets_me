@@ -83,7 +83,7 @@ jest.mock('expo-clipboard', () => ({
 // Revisit reminders: permission is granted and scheduled ids are handed back.
 jest.mock('expo-notifications', () => ({
   AndroidImportance: { DEFAULT: 3 },
-  SchedulableTriggerInputTypes: { DATE: 'date' },
+  SchedulableTriggerInputTypes: { DATE: 'date', DAILY: 'daily' },
   setNotificationHandler: jest.fn(),
   setNotificationChannelAsync: jest.fn(async () => null),
   getPermissionsAsync: jest.fn(async () => ({ granted: true })),

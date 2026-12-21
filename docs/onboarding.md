@@ -1,6 +1,6 @@
 # Onboarding
 
-People should get what the app does by doing it, not by reading about it. Six quick, hands-on
+People should get what the app does by doing it, not by reading about it. Seven quick, hands-on
 screens, with no sign-up before the first session. Only the promise step is required.
 
 | Screen | What people see | What it records |
@@ -10,6 +10,7 @@ screens, with no sign-up before the first session. Only the promise step is requ
 | Here's the deal | "An AI guide helps you see a situation more clearly. You make every choice." Then the privacy notice, one tap away; a note that this isn't emergency help, with the local crisis and abuse lines; and not a therapist, not a friend or companion, not a judge. "I'm 18 or older", and a quiet "I'm under 18" that asks twice. | Adult confirmed, privacy notice version and time, safety note seen |
 | What would you like help with? | Optional: dating and relationships, friendships, saying things clearly, replaying things. "Skip" until one is picked. | What they picked |
 | What do you usually do? | Optional: retype it, ask the group chat, replay it at 2 a.m., go quiet. | Nothing. It words the next screen and is never saved, and the screen says so. |
+| A call in the evening? | Optional: "A few minutes to talk over your day." Times from 6 pm to 9:30 pm, 8 pm picked to start. "Call me at 8:00 pm" asks for notification permission and sets it; "Not now" leaves it off. | The time, only on a yes |
 | Your card | A headline that fits what they do, "Say what happened. Get a card like this.", and an example Clarity Card that fits what they picked. "Start my first session" opens the chat; "Look around first" opens Home. | Onboarding complete |
 
 The scene's worries, the game, the habits with their closing headlines, and the example cards are

@@ -9,6 +9,7 @@ export const STEP_HREF = {
   promise: '/onboarding/promise',
   preferences: '/onboarding/preferences',
   habit: '/onboarding/habit',
+  evening: '/onboarding/evening',
   ready: '/onboarding/ready',
 } as const satisfies Record<OnboardingStep, string>;
 

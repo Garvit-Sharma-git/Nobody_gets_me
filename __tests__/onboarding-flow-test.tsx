@@ -16,6 +16,7 @@ import RootLayout from '@/app/_layout';
 import HelpScreen from '@/app/help';
 import NotForYouScreen from '@/app/not-for-you';
 import OnboardingLayout from '@/app/onboarding/_layout';
+import EveningScreen from '@/app/onboarding/evening';
 import HabitScreen from '@/app/onboarding/habit';
 import WelcomeScreen from '@/app/onboarding/index';
 import PreferencesScreen from '@/app/onboarding/preferences';
@@ -53,6 +54,7 @@ const routes = {
   'onboarding/promise': PromiseScreen,
   'onboarding/preferences': PreferencesScreen,
   'onboarding/habit': HabitScreen,
+  'onboarding/evening': EveningScreen,
   'onboarding/ready': ReadyScreen,
   '(app)/_layout': AppLayout,
   '(app)/(tabs)/_layout': TabsLayout,
@@ -79,6 +81,7 @@ beforeEach(async () => {
   useOnboardingStore.getState().reset();
   usePlansStore.getState().reset();
   useSessionStore.getState().reset();
+  usePreferencesStore.getState().reset();
   jest.clearAllMocks();
 });
 
@@ -139,6 +142,13 @@ describe('onboarding', () => {
     await fireEvent.press(await screen.findByTestId('habit-replay'));
     await fireEvent.press(screen.getByTestId('habit-done'));
 
+    // The evening call is offered, at a time they pick, and set only on a yes.
+    expect(await screen.findByText('A call in the evening?')).toBeTruthy();
+    expect(usePreferencesStore.getState().eveningCall).toBeNull();
+    await fireEvent.press(screen.getByTestId('evening-21-0'));
+    expect(screen.getByTestId('evening-yes')).toHaveTextContent(/Call me at 9:00 pm/);
+    await fireEvent.press(screen.getByTestId('evening-yes'));
+
     // The last screen fits what they picked.
     expect(await screen.findByText('Put the 2 a.m. loop on one card.')).toBeTruthy();
     expect(screen.getByLabelText(/^Example card: Left out of plans/)).toBeTruthy();
@@ -152,6 +162,7 @@ describe('onboarding', () => {
     expect(state.privacyConsent?.version).toBe(PRIVACY_NOTICE_VERSION);
     expect(state.interests).toEqual(['friendship']);
     expect(state.openFirstSession).toBe(false);
+    expect(usePreferencesStore.getState().eveningCall).toEqual({ hour: 21, minute: 0 });
     // What they usually do is never saved.
     expect(await AsyncStorage.getItem('ngm.onboarding')).not.toContain('replay');
   });
@@ -165,7 +176,9 @@ describe('onboarding', () => {
     await fireEvent.press(screen.getByTestId('preferences-done'));
     expect(await screen.findByTestId('habit-done')).toHaveTextContent('Skip');
     await fireEvent.press(screen.getByTestId('habit-done'));
+    await fireEvent.press(await screen.findByTestId('evening-skip'));
     expect(await screen.findByText('Your turn.')).toBeTruthy();
+    expect(usePreferencesStore.getState().eveningCall).toBeNull();
     await fireEvent.press(screen.getByTestId('ready-home'));
 
     expect(await screen.findByTestId('start-session')).toBeTruthy();
@@ -354,20 +367,28 @@ describe('onboarding', () => {
     useOnboardingStore.setState(promised);
     await renderRouter(routes, { initialUrl: '/onboarding/habit' });
 
+    const next = async () => {
+      await fireEvent.press(screen.getByTestId('habit-done'));
+      await fireEvent.press(await screen.findByTestId('evening-skip'));
+    };
+    const back = async () => {
+      await act(async () => router.back());
+      await act(async () => router.back());
+    };
     await fireEvent.press(await screen.findByTestId('habit-replay'));
-    await fireEvent.press(screen.getByTestId('habit-done'));
+    await next();
     expect(await screen.findByText('Put the 2 a.m. loop on one card.')).toBeTruthy();
 
-    await act(async () => router.back());
+    await back();
     expect(await screen.findByTestId('habit-replay')).toBeChecked();
     await fireEvent.press(screen.getByTestId('habit-go-quiet'));
-    await fireEvent.press(screen.getByTestId('habit-done'));
+    await next();
     expect(await screen.findByText('Find the words. Then decide.')).toBeTruthy();
 
     // Clearing it counts as well: nothing lingers from before.
-    await act(async () => router.back());
+    await back();
     await fireEvent.press(await screen.findByTestId('habit-go-quiet'));
-    await fireEvent.press(screen.getByTestId('habit-done'));
+    await next();
     expect(await screen.findByText('Your turn.')).toBeTruthy();
   });
 
