@@ -16,6 +16,6 @@ export function useCall(voice: CallVoice) {
     return call.leave;
   }, [call]);
 
-  const { callId, submit, toggleMute, toggleSpeaker, end } = call;
-  return { ...view, callId, submit, toggleMute, toggleSpeaker, end };
+  const { callId, submit, toggleMute, toggleSpeaker, end, retry } = call;
+  return { ...view, callId, submit, toggleMute, toggleSpeaker, end, retry };
 }

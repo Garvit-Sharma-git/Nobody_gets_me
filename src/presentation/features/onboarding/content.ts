@@ -81,6 +81,8 @@ export const INTEREST_LOOK: Record<Interest, { icon: IconName; tint: ColorName }
   friendship: { icon: 'people-outline', tint: 'mint' },
   communication: { icon: 'chatbubble-ellipses-outline', tint: 'butter' },
   overthinking: { icon: 'repeat-outline', tint: 'lavender' },
+  work: { icon: 'briefcase-outline', tint: 'peach' },
+  decisions: { icon: 'git-branch-outline', tint: 'roseSoft' },
 };
 
 /** What people often do with a confusing moment, and what the app offers instead. */
@@ -143,6 +145,18 @@ export const EXAMPLE_CARDS: Record<Interest, ExampleCard> = {
     known: 'It went quiet after my joke.',
     assumed: 'Everyone thinks I’m weird now.',
     next: 'Wait a day, then see how it feels.',
+  },
+  work: {
+    title: 'A short note from my manager',
+    known: 'They wrote “Can we talk tomorrow?”',
+    assumed: 'I’m in trouble.',
+    next: 'Ask what it’s about, so I can prepare.',
+  },
+  decisions: {
+    title: 'Stay or move',
+    known: 'The new job pays more but is further away.',
+    assumed: 'If I pick wrong, I can’t undo it.',
+    next: 'Reflect more: write down what matters most.',
   },
 };
 

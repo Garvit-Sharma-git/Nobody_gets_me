@@ -1,13 +1,12 @@
 import type { SpeechVoice } from '@/application/ports/speech';
 import type { CallVoice } from '@/domain/calls/types';
 import { callWorker } from '@/infrastructure/ai/remote-engine';
-import { speechVoice as browserVoice } from '@/infrastructure/device/speech-voice';
 import { callLanguage } from '@/infrastructure/device/locale';
 
 /**
  * The call's voice in a browser, by Cartesia through the AI Worker. Each line comes back as MP3
  * and plays from memory: nothing is saved. If Cartesia can't be reached, or the browser won't
- * play sound yet, the browser's own voice says the line instead, so a call never goes quiet.
+ * play sound yet, `onFail` runs: the call says so, and no other voice stands in.
  */
 
 /**
@@ -111,13 +110,14 @@ export async function speakAs(
   text: string,
   onDone?: () => void,
   volume = 1,
+  onFail?: () => void,
 ): Promise<void> {
   stopPlaying();
   const mine = (latest += 1);
   const player = audio();
-  const fallBack = () => browserVoice.speakAs(voice, text, onDone, volume);
+  const failed = () => (onFail ?? onDone)?.();
   if (!player) {
-    await fallBack();
+    failed();
     return;
   }
   let sound: Blob;
@@ -125,7 +125,7 @@ export async function speakAs(
     sound = await fetchLine(voice, text);
   } catch {
     if (mine === latest) {
-      await fallBack();
+      failed();
     }
     return;
   }
@@ -149,18 +149,26 @@ export async function speakAs(
   playing = { url, finish };
   player.volume = Math.max(0, Math.min(1, volume));
   player.onended = finish;
-  player.onerror = finish;
+  player.onerror = () => {
+    if (!finished) {
+      finished = true;
+      if (playing?.url === url) {
+        stopPlaying();
+      }
+      failed();
+    }
+  };
   player.src = url;
   try {
     await player.play();
   } catch {
-    // The browser won't play sound yet: say it in the browser's own voice instead.
+    // The browser won't play sound yet.
     if (playing?.url === url) {
       playing = null;
       URL.revokeObjectURL(url);
       finished = true;
       if (mine === latest) {
-        await fallBack();
+        failed();
       }
     }
   }
@@ -169,7 +177,6 @@ export async function speakAs(
 export function stopSpeaking(): void {
   latest += 1;
   stopPlaying();
-  browserVoice.stopSpeaking();
 }
 
 export const cartesiaVoice: SpeechVoice = { speakAs, stopSpeaking };

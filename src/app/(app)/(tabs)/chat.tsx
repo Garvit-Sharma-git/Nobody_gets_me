@@ -1,5 +1,5 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
 
 import { usePlansStore, useSessionStore } from '@/composition/stores';
@@ -35,6 +35,18 @@ const PLACEHOLDERS: Partial<Record<Stage, string>> = {
 };
 
 /**
+ * Something the chat does on its own, such as opening or greeting someone back. If it fails, the
+ * chat simply stays as it is: there's nothing for the person to retry.
+ */
+function quietly(action: () => void) {
+  try {
+    action();
+  } catch {
+    // The chat carries on as it was.
+  }
+}
+
+/**
  * The Chat tab: the Clarity Session as one guided chat. The guide talks the situation through a
  * step at a time: it reflects feelings and needs, separates what's known from what's assumed,
  * offers a few other ways to see it, and lets the person choose their next step. Every step can
@@ -58,15 +70,34 @@ export default function ChatTab() {
   const shownAt = useRef('');
   const newestY = useRef(0);
 
+  // Something unexpected went wrong. The AI being out of reach isn't this: the guide says that
+  // itself. This is for anything else, said plainly, with the person's words kept.
+  const [problem, setProblem] = useState(false);
+
+  /**
+   * Runs something the person asked for, catching anything that goes wrong so the chat never
+   * stops working, and says so.
+   */
+  const safely = useCallback(async (action: () => unknown) => {
+    try {
+      setProblem(false);
+      await action();
+    } catch {
+      setProblem(true);
+    }
+  }, []);
+
   // Home's "Start a clarity session" begins again once the last chat is finished, and its prompts
   // start the words off.
   useEffect(() => {
-    const state = useSessionStore.getState();
-    const finished = state.stage === 'done' || state.stage === 'support';
-    if (state.messages.length === 0 || (fresh && finished)) {
-      state.reset();
-      chatGuide.openConversation();
-    }
+    quietly(() => {
+      const state = useSessionStore.getState();
+      const finished = state.stage === 'done' || state.stage === 'support';
+      if (state.messages.length === 0 || (fresh && finished)) {
+        state.reset();
+        chatGuide.openConversation();
+      }
+    });
     const starter = STARTERS[Number(prompt)]?.starter;
     const current = useSessionStore.getState();
     if (starter && !current.messages.some((message) => message.from === 'you')) {
@@ -77,10 +108,10 @@ export default function ChatTab() {
   // Each time the chat comes into view, or the app comes back to the front on it.
   useFocusEffect(
     useCallback(() => {
-      chatGuide.welcome(new Date());
+      quietly(() => chatGuide.welcome(new Date()));
       const watch = AppState.addEventListener('change', (now) => {
         if (now === 'active') {
-          chatGuide.welcome(new Date());
+          quietly(() => chatGuide.welcome(new Date()));
         }
       });
       return () => watch.remove();
@@ -93,7 +124,16 @@ export default function ChatTab() {
       return;
     }
     setDraft('');
-    await chatGuide.reply(text);
+    setProblem(false);
+    try {
+      await chatGuide.reply(text);
+    } catch {
+      // Their words go back in the box, so nothing is lost.
+      if (!useSessionStore.getState().draft) {
+        setDraft(text);
+      }
+      setProblem(true);
+    }
   };
 
   const hasReplied = messages.some((message) => message.from === 'you');
@@ -130,13 +170,19 @@ export default function ChatTab() {
         placeholder={placeholder}
         disabled={busy}
         extra={
-          stage === 'talk' && !busy ? (
+          problem ? (
+            <View accessibilityRole="alert" testID="chat-problem" style={styles.problem}>
+              <ThemedText variant="caption" color="textMuted">
+                Something went wrong. Your words are in the box, so try sending again.
+              </ThemedText>
+            </View>
+          ) : stage === 'talk' && !busy ? (
             <View style={styles.chips}>
               <Chip
                 testID="make-my-card"
                 label="Make my card"
                 selected={false}
-                onSelect={() => void chatGuide.makeCard()}
+                onSelect={() => void safely(() => chatGuide.makeCard())}
               />
             </View>
           ) : stage === 'follow-up' ? (
@@ -145,7 +191,7 @@ export default function ChatTab() {
                 testID="chat-skip"
                 label="Skip this question"
                 selected={false}
-                onSelect={() => void chatGuide.skipQuestion()}
+                onSelect={() => void safely(() => chatGuide.skipQuestion())}
               />
             </View>
           ) : null
@@ -217,13 +263,13 @@ export default function ChatTab() {
                       testID="welcome-keep-going"
                       label="Keep going"
                       selected={false}
-                      onSelect={() => chatGuide.carryOn()}
+                      onSelect={() => void safely(() => chatGuide.carryOn())}
                     />
                     <Chip
                       testID="welcome-start-fresh"
                       label="Start fresh"
                       selected={false}
-                      onSelect={() => chatGuide.startFresh(new Date())}
+                      onSelect={() => void safely(() => chatGuide.startFresh(new Date()))}
                     />
                   </View>
                 ) : null}
@@ -252,6 +298,9 @@ const styles = StyleSheet.create({
   },
   item: {
     gap: spacing.sm + spacing.xs,
+  },
+  problem: {
+    paddingHorizontal: spacing.xs,
   },
   chips: {
     flexDirection: 'row',

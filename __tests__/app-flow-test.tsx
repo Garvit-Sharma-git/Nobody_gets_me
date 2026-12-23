@@ -44,7 +44,6 @@ import {
   CONCERN,
   OFFER_CARD,
   OPENER,
-  STILL_HERE,
   SUPPORT,
   WELCOME_BACK,
 } from '@/application/guide/guide-lines';
@@ -946,17 +945,21 @@ describe('calls', () => {
     expect(useCallsStore.getState().calls[0].snapshot?.stage).toBe('card');
   });
 
-  test('staying quiet gets one gentle nudge, and the guide never moves on by itself', async () => {
+  test('staying quiet just keeps listening: no nudge, and the guide never moves on by itself', async () => {
     await renderRouter(routes, { initialUrl: '/' });
     await startCall();
     CALL_TIMING.quietMs = 200;
     await say('they did it again');
+    expect(await screen.findByText(DEMO_TURNS[0], {}, { timeout: 4000 })).toBeTruthy();
+    const said = useCallsStore.getState().calls[0].lines.length;
 
-    expect(await screen.findByText(STILL_HERE, {}, { timeout: 4000 })).toBeTruthy();
-    // Well past another quiet spell: still the person's turn, with no card made for them.
+    // Well past several quiet spells: still the person's turn, nothing more said to them, and no
+    // card made for them.
     await act(async () => {
-      await jest.advanceTimersByTimeAsync(1000);
+      await jest.advanceTimersByTimeAsync(2000);
     });
+    expect(useCallsStore.getState().calls[0].lines).toHaveLength(said);
+    expect(screen.getByTestId('call-status')).toHaveTextContent('LISTENING');
     expect(callSessionStore.getState().stage).toBe('talk');
     expect(callSessionStore.getState().clarity).toBeNull();
   });

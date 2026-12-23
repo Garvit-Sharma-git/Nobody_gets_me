@@ -4,7 +4,6 @@ import { File, Paths } from 'expo-file-system';
 import type { SpeechVoice } from '@/application/ports/speech';
 import type { CallVoice } from '@/domain/calls/types';
 import { callWorker } from '@/infrastructure/ai/remote-engine';
-import { speechVoice as phoneVoice } from '@/infrastructure/device/speech-voice';
 import { callLanguage } from '@/infrastructure/device/locale';
 
 /** Changes with every line and every stop, so a line still on its way stays unsaid. */
@@ -52,23 +51,25 @@ async function fetchLine({ gender, style }: CallVoice, text: string): Promise<Ar
 
 /**
  * Says a line in the chosen Cartesia voice. Its sound is kept in the app's cache only while it
- * plays. If Cartesia can't be reached, the phone's own voice says it instead, so a call never
- * goes quiet or gets stuck.
+ * plays. If Cartesia can't be reached, `onFail` runs: the call says so, and no other voice
+ * stands in.
  */
 export async function speakAs(
   voice: CallVoice,
   text: string,
   onDone?: () => void,
   volume = 1,
+  onFail?: () => void,
 ): Promise<void> {
   stopPlaying();
   const mine = (latest += 1);
+  const failed = () => (onFail ?? onDone)?.();
   let sound: ArrayBuffer;
   try {
     sound = await fetchLine(voice, text);
   } catch {
     if (mine === latest) {
-      await phoneVoice.speakAs(voice, text, onDone, volume);
+      failed();
     }
     return;
   }
@@ -80,7 +81,9 @@ export async function speakAs(
     await file.write(sound);
   } catch {
     removeQuietly(file);
-    await phoneVoice.speakAs(voice, text, onDone, volume);
+    if (mine === latest) {
+      failed();
+    }
     return;
   }
   if (mine !== latest) {
@@ -111,14 +114,19 @@ export async function speakAs(
     });
     player.play();
   } catch {
-    finish();
+    if (playing?.file === file) {
+      stopPlaying();
+    } else {
+      removeQuietly(file);
+    }
+    finished = true;
+    failed();
   }
 }
 
 export function stopSpeaking(): void {
   latest += 1;
   stopPlaying();
-  phoneVoice.stopSpeaking();
 }
 
 export const cartesiaVoice: SpeechVoice = { speakAs, stopSpeaking };

@@ -26,6 +26,7 @@ const STATUS: Record<CallPhase, string> = {
   speaking: 'SPEAKING',
   listening: 'LISTENING',
   thinking: 'THINKING',
+  trouble: 'PAUSED',
   support: 'HELP IS HERE',
   ended: 'CALL ENDED',
 };
@@ -35,6 +36,7 @@ const ORB: Record<CallPhase, OrbMode> = {
   speaking: 'speaking',
   listening: 'listening',
   thinking: 'thinking',
+  trouble: 'still',
   support: 'still',
   ended: 'still',
 };
@@ -100,15 +102,27 @@ export default function LiveCallScreen() {
     }
   };
 
+  const trouble = !over && call.phase === 'trouble';
   const footer = !over ? (
-    <CallControls
-      speaker={call.speaker}
-      muted={call.muted}
-      canMute={call.voiceInput}
-      onSpeaker={call.toggleSpeaker}
-      onMute={call.toggleMute}
-      onEnd={call.end}
-    />
+    <>
+      {trouble ? (
+        <Button
+          testID="call-retry"
+          variant="secondary"
+          label="Try again"
+          icon="refresh"
+          onPress={call.retry}
+        />
+      ) : null}
+      <CallControls
+        speaker={call.speaker}
+        muted={call.muted}
+        canMute={call.voiceInput}
+        onSpeaker={call.toggleSpeaker}
+        onMute={call.toggleMute}
+        onEnd={call.end}
+      />
+    </>
   ) : canContinue ? (
     <>
       <Button
@@ -181,6 +195,22 @@ export default function LiveCallScreen() {
           </ThemedText>
         )}
       </View>
+
+      {trouble ? (
+        <View
+          testID="call-trouble"
+          accessibilityRole="alert"
+          style={[styles.heard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <ThemedText variant="label">
+            {call.trouble === 'voice' ? 'Couldn’t reach the voice' : 'Something went wrong'}
+          </ThemedText>
+          <ThemedText variant="callout" color="textMuted">
+            {call.trouble === 'voice'
+              ? 'Check your connection, then try again. Nothing you said is lost.'
+              : 'Try again, and say it once more. Nothing you said is lost.'}
+          </ThemedText>
+        </View>
+      ) : null}
 
       {crisis ? <CrisisCard concern="crisis" /> : null}
 

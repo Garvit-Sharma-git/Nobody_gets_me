@@ -54,6 +54,83 @@ class Down extends AudioWorkletProcessor {
 registerProcessor('down-to-speech', Down);
 `;
 
+/**
+ * One audio processor for the page. Safari only lets a page start audio right after a tap, so a
+ * processor made fresh for a call's second turn would stay paused and hear nothing. This one is
+ * woken by every tap and kept between turns; the microphone itself is on only during the
+ * person's turn, and releasing the audio pauses the processor.
+ */
+let sharedContext: AudioContext | null = null;
+let processor: Promise<AudioWorkletNode | null> | null = null;
+/** Where the processor's sound goes: the turn that's listening, or nowhere. */
+let onChunk: ((data: ArrayBuffer) => void) | null = null;
+
+function audioContext(): AudioContext | null {
+  if (typeof window === 'undefined' || typeof window.AudioContext !== 'function') {
+    return null;
+  }
+  if (!sharedContext || sharedContext.state === 'closed') {
+    sharedContext = new AudioContext();
+    processor = null;
+  }
+  return sharedContext;
+}
+
+function speechProcessor(): Promise<AudioWorkletNode | null> {
+  const context = audioContext();
+  if (!context) {
+    return Promise.resolve(null);
+  }
+  if (!processor) {
+    processor = (async () => {
+      const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
+      try {
+        await context.audioWorklet.addModule(url);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+      const node = new AudioWorkletNode(context, 'down-to-speech', {
+        numberOfInputs: 1,
+        numberOfOutputs: 0,
+        processorOptions: { rate: SAMPLE_RATE },
+      });
+      node.port.onmessage = (event: MessageEvent<ArrayBuffer>) => onChunk?.(event.data);
+      return node;
+    })().catch(() => {
+      processor = null;
+      return null;
+    });
+  }
+  return processor;
+}
+
+/** Wakes the processor, waiting a moment at most: without a tap, Safari may not let it. */
+async function wake(context: AudioContext): Promise<void> {
+  if (context.state === 'running') {
+    return;
+  }
+  await Promise.race([
+    context.resume().catch(() => {}),
+    new Promise((resolve) => setTimeout(resolve, 800)),
+  ]);
+}
+
+/** Every tap or key wakes the processor, so the next turn can be heard. */
+function wakeOnTouch() {
+  if (typeof document === 'undefined') {
+    return;
+  }
+  const touched = () => {
+    const context = audioContext();
+    if (context && context.state !== 'running') {
+      context.resume().catch(() => {});
+    }
+  };
+  document.addEventListener('pointerdown', touched, { capture: true, passive: true });
+  document.addEventListener('keydown', touched, { capture: true, passive: true });
+}
+wakeOnTouch();
+
 const hasBrowserAudio = () =>
   typeof window !== 'undefined' &&
   typeof navigator !== 'undefined' &&
@@ -98,7 +175,13 @@ export function routeAudio(): boolean {
   return false;
 }
 
-export function releaseAudio(): void {}
+/** The call or voice typing is over: nothing listens, and the processor rests until a tap. */
+export function releaseAudio(): void {
+  onChunk = null;
+  if (sharedContext && sharedContext.state === 'running') {
+    sharedContext.suspend().catch(() => {});
+  }
+}
 
 export async function listen(handlers: ListenHandlers): Promise<Hearing | null> {
   const user = currentUser();
@@ -133,24 +216,27 @@ export async function listen(handlers: ListenHandlers): Promise<Hearing | null> 
   let lastWords: ReturnType<typeof setTimeout> | null = null;
   // Sound captured before the WebSocket opens is sent as soon as it does.
   const waiting: ArrayBuffer[] = [];
-  let context: AudioContext | null = null;
-  let node: AudioWorkletNode | null = null;
-  let moduleUrl: string | null = null;
+  let source: MediaStreamAudioSourceNode | null = null;
+  // This turn's own route for the sound, so a later turn's is never cut off by this one.
+  const mine = (data: ArrayBuffer) => {
+    if (ended) {
+      return;
+    }
+    if (socket?.readyState === WebSocket.OPEN) {
+      socket.send(data);
+    } else {
+      waiting.push(data);
+    }
+  };
 
   const stopMic = () => {
     microphone.getTracks().forEach((track) => track.stop());
-    if (node) {
-      node.port.onmessage = null;
-      node.disconnect();
-      node = null;
+    if (onChunk === mine) {
+      onChunk = null;
     }
-    if (context) {
-      context.close().catch(() => {});
-      context = null;
-    }
-    if (moduleUrl) {
-      URL.revokeObjectURL(moduleUrl);
-      moduleUrl = null;
+    if (source) {
+      source.disconnect();
+      source = null;
     }
   };
   const closeSocket = () => {
@@ -189,33 +275,20 @@ export async function listen(handlers: ListenHandlers): Promise<Hearing | null> 
   };
 
   try {
-    context = new AudioContext();
-    moduleUrl = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
-    await context.audioWorklet.addModule(moduleUrl);
-    node = new AudioWorkletNode(context, 'down-to-speech', {
-      numberOfInputs: 1,
-      numberOfOutputs: 0,
-      processorOptions: { rate: SAMPLE_RATE },
-    });
-    context.createMediaStreamSource(microphone).connect(node);
-    if (context.state === 'suspended') {
-      await context.resume();
+    const node = await speechProcessor();
+    const context = audioContext();
+    if (!node || !context) {
+      throw new Error('no audio');
     }
+    await wake(context);
+    source = context.createMediaStreamSource(microphone);
+    source.connect(node);
+    onChunk = mine;
   } catch {
     ended = true;
     stopMic();
     return null;
   }
-  node.port.onmessage = (event: MessageEvent<ArrayBuffer>) => {
-    if (ended) {
-      return;
-    }
-    if (socket?.readyState === WebSocket.OPEN) {
-      socket.send(event.data);
-    } else {
-      waiting.push(event.data);
-    }
-  };
 
   const address = new URL(`${env.aiUrl.replace(/^http/, 'ws')}/listen`);
   address.searchParams.set('sample_rate', String(SAMPLE_RATE));

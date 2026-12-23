@@ -147,13 +147,16 @@ export const NEXT_STEPS: Record<
 export const SAYS_SOMETHING: NextStepKind[] = ['ask', 'express', 'boundary'];
 
 /** What people can say they'd like help with, asked once during onboarding. */
-export type Interest = 'dating' | 'friendship' | 'communication' | 'overthinking';
+export type Interest =
+  'dating' | 'friendship' | 'communication' | 'overthinking' | 'work' | 'decisions';
 
 export const INTERESTS: Record<Interest, { label: string }> = {
-  dating: { label: 'Dating and relationships' },
-  friendship: { label: 'Friendships' },
-  communication: { label: 'Saying things clearly' },
   overthinking: { label: 'Replaying things in my head' },
+  decisions: { label: 'A decision I’m stuck on' },
+  work: { label: 'Work or school' },
+  dating: { label: 'Dating and relationships' },
+  friendship: { label: 'Friendships and family' },
+  communication: { label: 'Saying things clearly' },
 };
 
 /** Gentle prompts for when someone doesn't know where to begin. Tapping one starts the text. */
@@ -172,6 +175,16 @@ export const STARTERS: { prompt: string; starter: string; interests: Interest[] 
     prompt: 'Something feel different in a friendship?',
     starter: 'A friend has been ',
     interests: ['friendship'],
+  },
+  {
+    prompt: 'Stuck on a decision?',
+    starter: 'I can’t decide whether to ',
+    interests: ['decisions', 'overthinking'],
+  },
+  {
+    prompt: 'Something at work or school on your mind?',
+    starter: 'At work, ',
+    interests: ['work'],
   },
   {
     prompt: 'Not sure whether to speak up or wait?',

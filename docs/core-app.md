@@ -98,8 +98,11 @@ the call:
   person talks; the phone turns it into text live, and a pause ends their turn, as on a phone
   call.
 - The card comes the same way as in the chat: "yes" when the guide offers it, or asking for it
-  ("make my card"). Staying quiet brings one gentle nudge, and the guide never moves on by
-  itself.
+  ("make my card"). Staying quiet is fine: the call keeps listening, with no nudge, and the
+  guide never moves on by itself.
+- When something goes wrong (the voice can't say a line, or an answer fails unexpectedly), the
+  call pauses on **PAUSED** with a plain note and **Try again**, which says the line again or
+  lets the person say theirs again. Nothing said is lost, and no stand-in voice or reply is used.
 - Three controls only: **Speaker** (loudspeaker or earpiece on iPhone; elsewhere a quieter
   voice), **Mute** (the phone stops listening) and **End**.
 - Crisis words stop the questions; the guide points to the help lines shown on screen.
@@ -127,8 +130,9 @@ in Expo Go:
   beside `nobody-gets-me`, never in the address, and the Worker only listens to pages in
   `ALLOWED_ORIGINS`. Browsers can't use an earpiece, so Speaker off makes the voice quieter.
 - Nothing is recorded: not on the phone, not in the browser, not in the Worker, and the Cartesia
-  key never leaves the Worker. If Cartesia can't be reached, the phone's own voice speaks the line, and a failed
-  listen moves the call to typing.
+  key never leaves the Worker. The guide only ever speaks in the Cartesia voice: if it
+  can't be reached, the call pauses with Try again. Listening still falls back to the phone's or
+  browser's own recognizer, and a failed listen moves the call to typing.
 
 Without the Worker (or with `EXPO_PUBLIC_USE_CLOUD_VOICE=0`), the phone's own voices speak and
 listening uses `expo-speech-recognition` (on the phone where it can be), which needs a
@@ -184,8 +188,9 @@ replies and the guide still speaks.
 
 The app only talks to `reflectionEngine`, chosen in `src/composition/backend.ts`:
 
-- **Demo AI:** rules on the phone, with a short scripted conversation. It works only from the
-  person's words, and is only there until the real AI is switched on.
+- **Demo AI:** rules on the phone, with a short scripted conversation, for the tests and for
+  developers who set `EXPO_PUBLIC_DEMO_AI=1`. It never reaches people: a build without the AI set
+  up says it couldn't reach the AI instead of answering with a script.
 - **Real AI:** the AI Worker's `/reflect` (`worker/`), on with `EXPO_PUBLIC_USE_REMOTE_AI=1` and
   `EXPO_PUBLIC_AI_URL` once Firebase is configured. Emails, phone numbers and chat names are removed on the phone first.
 

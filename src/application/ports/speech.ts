@@ -29,9 +29,19 @@ export interface SpeechListener {
   releaseAudio(): void;
 }
 
-/** Says the guide's lines aloud, in one of the phone's own voices. */
+/** Says the guide's lines aloud. */
 export interface SpeechVoice {
-  /** `onDone` also runs if the phone can't speak, so a call never gets stuck. */
-  speakAs(voice: CallVoice, text: string, onDone?: () => void, volume?: number): Promise<void>;
+  /**
+   * Says one line. `onFail` runs instead of `onDone` when the voice couldn't say it, such as when
+   * Cartesia can't be reached, so a call can say so and offer to try again; never a stand-in
+   * voice. Without `onFail`, `onDone` runs either way, so nothing waits forever.
+   */
+  speakAs(
+    voice: CallVoice,
+    text: string,
+    onDone?: () => void,
+    volume?: number,
+    onFail?: () => void,
+  ): Promise<void>;
   stopSpeaking(): void;
 }

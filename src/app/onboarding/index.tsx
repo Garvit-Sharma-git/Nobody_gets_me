@@ -96,9 +96,7 @@ function WelcomeScreen() {
         <ThemedText variant="display" accessibilityRole="header">
           {'One text.\nA hundred theories.'}
         </ThemedText>
-        <ThemedText color="textMuted">
-          For the friendships and dates that leave you confused.
-        </ThemedText>
+        <ThemedText color="textMuted">For whatever’s on your mind, before you react.</ThemedText>
       </FadeIn>
     </OnboardingScreen>
   );

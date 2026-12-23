@@ -522,6 +522,47 @@ describe('a call', () => {
     return { ...made, call, listener, speak, voiceOut };
   };
 
+  test('when the voice can’t say a line, the call pauses and Try again says it, never another voice', async () => {
+    let fail = true;
+    const speakAs = jest.fn(async (_voice, _text, onDone, _volume, onFail) => {
+      if (fail) {
+        onFail?.();
+      } else {
+        onDone?.();
+      }
+    });
+    const { call } = callWith(fakeEngine(), { speakAs });
+    call.start();
+    await jest.advanceTimersByTimeAsync(0);
+    expect(call.view()).toMatchObject({ phase: 'trouble', trouble: 'voice' });
+    const [first] = useCallsStore.getState().calls;
+    // The line is in the transcript once, however many tries it takes.
+    expect(first.lines.filter((line) => line.speaker === 'guide')).toHaveLength(1);
+
+    fail = false;
+    call.retry();
+    await jest.advanceTimersByTimeAsync(0);
+    expect(call.view().phase).toBe('listening');
+    expect(speakAs).toHaveBeenCalledTimes(2);
+    expect(speakAs.mock.calls[1][1]).toBe(speakAs.mock.calls[0][1]);
+    expect(useCallsStore.getState().calls[0].lines).toHaveLength(1);
+  });
+
+  test('an answer that fails unexpectedly pauses the call, and Try again lets them say it again', async () => {
+    const engine = fakeEngine();
+    const { call, speak, guide } = callWith(engine);
+    jest.spyOn(guide, 'reply').mockRejectedValueOnce(new Error('something odd'));
+    call.start();
+    await jest.advanceTimersByTimeAsync(0);
+    speak()?.onText('She left early');
+    await jest.advanceTimersByTimeAsync(200);
+    expect(call.view()).toMatchObject({ phase: 'trouble', trouble: 'answer' });
+
+    call.retry();
+    await jest.advanceTimersByTimeAsync(0);
+    expect(call.view().phase).toBe('listening');
+  });
+
   test('ended while the AI is answering, keeps those words for the chat and counts nothing', async () => {
     const engine = fakeEngine();
     let answer!: () => void;
@@ -610,5 +651,24 @@ describe('domain rules', () => {
       trimmed: false,
     });
     expect(addScreenshotWords('', 'a'.repeat(50), 30)).toMatchObject({ trimmed: true });
+  });
+});
+
+describe('no stand-in replies', () => {
+  test('a real build without the AI set up says it couldn’t reach it, never the scripted demo', async () => {
+    const before = process.env.NODE_ENV;
+    try {
+      process.env.NODE_ENV = 'production';
+      let engine!: ReflectionEngine;
+      jest.isolateModules(() => {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        engine = require('@/composition/backend').reflectionEngine;
+      });
+      await expect(engine.converse({ turns: [{ from: 'you', text: 'hi' }] })).rejects.toEqual(
+        new EngineError('unavailable'),
+      );
+    } finally {
+      process.env.NODE_ENV = before;
+    }
   });
 });

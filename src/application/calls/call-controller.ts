@@ -1,9 +1,8 @@
 import type { Guide } from '@/application/guide/guide';
-import { CHECK_QUIET, NEXT_STEP_UNCLEAR, STILL_HERE } from '@/application/guide/guide-lines';
 import type { Hearing, SpeechListener, SpeechVoice } from '@/application/ports/speech';
 import type { CallsState, Port, SessionState } from '@/application/ports/state';
 import type { CallSession, CallVoice } from '@/domain/calls/types';
-import type { ChatMessage, Stage } from '@/domain/clarity/types';
+import type { ChatMessage } from '@/domain/clarity/types';
 import { detectSafetyConcern } from '@/domain/safety/detect';
 import { type SessionSnapshot, snapshotOf } from '@/domain/session/session';
 
@@ -16,6 +15,11 @@ export type CallPhase =
   | 'listening'
   /** Waiting for the AI. */
   | 'thinking'
+  /**
+   * Something went wrong: the voice couldn't say a line, or the answer didn't come. The call
+   * waits, says so plainly, and offers to try again. No stand-in voice or reply.
+   */
+  | 'trouble'
   /** Crisis words came up: help is on screen and no more questions are asked. */
   | 'support'
   | 'ended';
@@ -24,7 +28,10 @@ export type CallPhase =
 export const CALL_TIMING = {
   /** A pause this long after speaking ends the person's turn. */
   pauseMs: 1800,
-  /** This long with nothing said: a follow-up is skipped, or the person gently nudged once. */
+  /**
+   * This long with nothing said, in a step from the earlier guide: a follow-up is skipped, or a
+   * check carries on. In a talk, the call simply keeps listening, with no nudge.
+   */
   quietMs: 9000,
   /** How long to wait for the recognizer's last words after stopping it. */
   graceMs: 1500,
@@ -71,6 +78,8 @@ export type CallView = {
   heard: string;
   /** False once the phone can't listen, and the person types instead. */
   voiceInput: boolean;
+  /** What went wrong, while the phase is 'trouble'. */
+  trouble: 'voice' | 'answer' | null;
   muted: boolean;
   speaker: boolean;
 };
@@ -95,6 +104,7 @@ export function createCall(deps: CallDeps, voice: CallVoice) {
     voiceInput: true,
     muted: false,
     speaker: true,
+    trouble: null,
   };
   const watchers = new Set<() => void>();
   const show = (changes: Partial<CallView>) => {
@@ -111,8 +121,8 @@ export function createCall(deps: CallDeps, voice: CallVoice) {
   let heardNow = '';
   let settled = true;
   let quickEnds = 0;
-  // The step the guide last gently prompted on, so a quiet person is prompted once per step.
-  let prompted: Stage | null = null;
+  // What "Try again" does while the call is in trouble.
+  let retry: (() => void) | null = null;
   let pause: ReturnType<typeof setTimeout> | null = null;
   let quiet: ReturnType<typeof setTimeout> | null = null;
   let grace: ReturnType<typeof setTimeout> | null = null;
@@ -139,13 +149,26 @@ export function createCall(deps: CallDeps, voice: CallVoice) {
     hearing = null;
   };
 
-  const say = (text: string, then: () => void) => {
+  /** The call pauses on a problem, says what it is, and waits for "Try again" or End. */
+  const inTrouble = (trouble: 'voice' | 'answer', again: () => void) => {
     if (ended) {
       return;
     }
     clearTimers();
-    show({ phase: 'speaking', guideLine: text });
-    calls().addLine(callId, { speaker: 'guide', text });
+    stopHearing();
+    retry = again;
+    show({ phase: 'trouble', trouble });
+  };
+
+  const say = (text: string, then: () => void, record = true) => {
+    if (ended) {
+      return;
+    }
+    clearTimers();
+    show({ phase: 'speaking', guideLine: text, trouble: null });
+    if (record) {
+      calls().addLine(callId, { speaker: 'guide', text });
+    }
     const volume = routed || view.speaker ? 1 : QUIET_VOLUME;
     let said = false;
     const done = () => {
@@ -155,13 +178,21 @@ export function createCall(deps: CallDeps, voice: CallVoice) {
         then();
       }
     };
+    // The voice couldn't say it: the line stays on screen, and the person can hear it again.
+    const failed = () => {
+      clearTimeout(tooLong);
+      if (!said && !ended) {
+        said = true;
+        inTrouble('voice', () => say(text, then, false));
+      }
+    };
     const tooLong = setTimeout(() => {
       if (!said && !ended) {
         voiceOut.stopSpeaking();
         done();
       }
     }, CALL_TIMING.longestLineMs(text));
-    void voiceOut.speakAs(voice, text, done, volume);
+    voiceOut.speakAs(voice, text, done, volume, failed).catch(failed);
   };
 
   /** Says the guide's new messages in order, then carries on. */
@@ -219,37 +250,30 @@ export function createCall(deps: CallDeps, voice: CallVoice) {
     if (quiet) {
       clearTimeout(quiet);
     }
+    const stage = conversation().stage;
+    // In a talk, quiet is fine: the call keeps listening, with no nudge.
+    if (
+      stage !== 'follow-up' &&
+      stage !== 'feelings' &&
+      stage !== 'sort' &&
+      stage !== 'perspectives'
+    ) {
+      quiet = null;
+      return;
+    }
     quiet = setTimeout(() => {
       quiet = null;
       if (settled || ended || view.muted || heardNow) {
         return;
       }
-      const stage = conversation().stage;
-      if (stage === 'follow-up') {
-        // A follow-up nobody answered is simply skipped.
-        settled = true;
-        stopHearing();
-        void guide.skipQuestion().then((said) => speakAll(said, carryOn));
-        return;
-      }
-      if (prompted !== stage) {
-        prompted = stage;
-        stopHearing();
-        const nudge =
-          stage === 'share' || stage === 'talk'
-            ? STILL_HERE
-            : stage === 'next-step'
-              ? NEXT_STEP_UNCLEAR.text
-              : CHECK_QUIET;
-        say(nudge, () => void listenAgain());
-        return;
-      }
-      if (stage === 'feelings' || stage === 'sort' || stage === 'perspectives') {
-        // Still quiet after a nudge: carry on. Every step can be changed later in the chat.
-        settled = true;
-        stopHearing();
-        void guide.goOn().then((said) => speakAll(said, carryOn));
-      }
+      settled = true;
+      stopHearing();
+      // A step from the earlier guide: a follow-up nobody answered is skipped, and a quiet check
+      // carries on. Every step can be changed later in the chat.
+      const next = stage === 'follow-up' ? guide.skipQuestion() : guide.goOn();
+      next
+        .then((said) => speakAll(said, carryOn))
+        .catch(() => inTrouble('answer', () => void startTurn()));
     }, CALL_TIMING.quietMs);
   };
 
@@ -360,7 +384,16 @@ export function createCall(deps: CallDeps, voice: CallVoice) {
     calls().addLine(callId, { speaker: 'you', text: words });
     show({ phase: 'thinking' });
     answering = { words, before: snapshotOf(conversation()) };
-    const said = await guide.reply(words);
+    let said: ChatMessage[];
+    try {
+      said = await guide.reply(words);
+    } catch {
+      // Not the AI saying it can't be reached (the guide says that itself), but something
+      // unexpected. The call says so, and the person can say it again.
+      answering = null;
+      inTrouble('answer', () => void startTurn());
+      return;
+    }
     answering = null;
     if (ended) {
       return;
@@ -474,7 +507,15 @@ export function createCall(deps: CallDeps, voice: CallVoice) {
         watchers.delete(watcher);
       };
     },
-    start: () => void start(),
+    start: () => void start().catch(() => inTrouble('answer', () => void startTurn())),
+    /** "Try again" after something went wrong. */
+    retry: () => {
+      const again = retry;
+      retry = null;
+      if (again && !ended && view.phase === 'trouble') {
+        again();
+      }
+    },
     /** Typed words, where the phone can't listen. */
     submit: (text: string) => void respond(text),
     toggleMute,

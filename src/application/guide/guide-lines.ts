@@ -238,7 +238,3 @@ export const OFFLINE: GuideLine = {
 export const FREE_LIMIT: GuideLine = {
   text: 'This month’s free sessions are used up, so I can’t lay this one out right now. Your saved cards are still yours.',
 };
-
-/** On a call, said once when the person has been quiet for a while. */
-export const STILL_HERE = 'Whenever you’re ready, I’m listening.';
-export const CHECK_QUIET = 'Take your time. You can say yes, or tell me what to change.';
