@@ -25,10 +25,11 @@ type Env = VoiceEnv & {
 const MAX_BODY_BYTES = 256 * 1024;
 
 /** Lets the web app call from its own address. Phones send no origin, and need none. */
+const allowedOrigins = (env: Env) => env.ALLOWED_ORIGINS.split(',').map((item) => item.trim());
+
 function corsHeaders(request: Request, env: Env): Record<string, string> {
   const origin = request.headers.get('origin');
-  const allowed = env.ALLOWED_ORIGINS.split(',').map((item) => item.trim());
-  return origin && allowed.includes(origin)
+  return origin && allowedOrigins(env).includes(origin)
     ? {
         'access-control-allow-origin': origin,
         'access-control-allow-methods': 'GET, POST, OPTIONS',
@@ -66,7 +67,13 @@ export default {
     const path = new URL(request.url).pathname;
     try {
       if (path === '/listen' && request.method === 'GET') {
-        // The phone sends its token with the WebSocket's opening request.
+        // WebSockets skip CORS, so a browser is held to the same pages here. Phones send no origin.
+        const origin = request.headers.get('origin');
+        if (origin && !allowedOrigins(env).includes(origin)) {
+          throw new ApiError(403, 'origin_not_allowed', 'This page can’t listen.');
+        }
+        // The phone sends its token with the WebSocket's opening request, and the web app as one
+        // of its protocols.
         const uid = await signedIn(request, env.FIREBASE_PROJECT_ID);
         await limitRequests(env.DB, uid, 'voice');
         return await listen(env, request);

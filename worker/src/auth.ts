@@ -5,6 +5,7 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 
 import { emailNotConfirmed, notSignedIn } from './errors.js';
+import { tokenOf } from './tokens.js';
 
 const GOOGLE_KEYS = createRemoteJWKSet(
   new URL(
@@ -14,10 +15,7 @@ const GOOGLE_KEYS = createRemoteJWKSet(
 
 /** The signed-in person's id, once their email is confirmed or Google vouched for it. */
 export async function signedIn(request: Request, projectId: string): Promise<string> {
-  const token = request.headers
-    .get('authorization')
-    ?.replace(/^Bearer\s+/i, '')
-    .trim();
+  const token = tokenOf(request);
   if (!token) {
     throw notSignedIn();
   }

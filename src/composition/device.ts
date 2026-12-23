@@ -1,6 +1,4 @@
 /** What the screens use of the phone itself. */
-import { Platform } from 'react-native';
-
 import type { SpeechListener, SpeechVoice } from '@/application/ports/speech';
 import { isCloudVoiceOn } from '@/infrastructure/backend/env';
 import { speechListener as phoneListener } from '@/infrastructure/device/speech-listener';
@@ -16,10 +14,11 @@ export { onReminderOpened, showRemindersWhileOpen } from '@/infrastructure/devic
 export { soundPlayer } from '@/infrastructure/device/sounds';
 
 /**
- * Calls and voice typing use Cartesia through the AI Worker when it's on, falling back to the
- * phone's own speech wherever Cartesia can't be reached. The web app keeps the browser's.
+ * Calls and voice typing use Cartesia through the AI Worker when it's on, on phones and in the
+ * web app alike (its `.web.ts` versions), falling back to the phone's or browser's own speech
+ * wherever Cartesia can't be reached.
  */
-const cloud = isCloudVoiceOn && Platform.OS !== 'web';
+const cloud = isCloudVoiceOn;
 
 export const speechListener: SpeechListener = cloud ? cartesiaOr(phoneListener) : phoneListener;
 export const speechVoice: SpeechVoice = cloud ? cartesiaVoice : phoneVoice;

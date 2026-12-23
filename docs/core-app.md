@@ -120,8 +120,14 @@ in Expo Go:
   Worker's `GET /listen`, which hands it straight to Cartesia's streaming speech to text
   (`ink-whisper`) with the key added. Words come back as the person talks, and the app still
   decides when a pause ends their turn. Voice typing in the chat uses the same path.
-- Nothing is recorded: not on the phone, not in the Worker, and the Cartesia key never leaves the
-  Worker. If Cartesia can't be reached, the phone's own voice speaks the line, and a failed
+- **In the web app** (the `.web.ts` versions): the line's MP3 plays from memory through one audio
+  element, which the first tap on the page unlocks so the browser allows sound. The microphone is
+  read by an AudioWorklet, brought to 16 kHz, and streamed the same way. A browser can't add
+  headers to a WebSocket, so its token travels as a second WebSocket protocol (`auth.<token>`)
+  beside `nobody-gets-me`, never in the address, and the Worker only listens to pages in
+  `ALLOWED_ORIGINS`. Browsers can't use an earpiece, so Speaker off makes the voice quieter.
+- Nothing is recorded: not on the phone, not in the browser, not in the Worker, and the Cartesia
+  key never leaves the Worker. If Cartesia can't be reached, the phone's own voice speaks the line, and a failed
   listen moves the call to typing.
 
 Without the Worker (or with `EXPO_PUBLIC_USE_CLOUD_VOICE=0`), the phone's own voices speak and

@@ -11,6 +11,7 @@ import type { Hearing, ListenHandlers, SpeechListener } from '@/application/port
 import { env } from '@/infrastructure/backend/env';
 import { requireFirebase } from '@/infrastructure/backend/firebase';
 import { callLanguage } from '@/infrastructure/device/locale';
+import { readMessage, transcriptOf } from '@/infrastructure/voice/cartesia-words';
 
 /** The sound the phone sends: 16-bit mono at 16 kHz, plenty for speech. */
 const SAMPLE_RATE = 16_000;
@@ -39,53 +40,7 @@ type PhoneWebSocket = new (
   options: { headers: Record<string, string> },
 ) => WebSocket;
 
-/** What Cartesia sends back, read without trusting its shape. */
-export type Heard =
-  | { kind: 'words'; text: string; final: boolean }
-  | { kind: 'done' }
-  | { kind: 'error' }
-  | { kind: 'other' };
-
-export function readMessage(data: unknown): Heard {
-  if (typeof data !== 'string') {
-    return { kind: 'other' };
-  }
-  let message: { type?: unknown; text?: unknown; is_final?: unknown };
-  try {
-    message = JSON.parse(data);
-  } catch {
-    return { kind: 'other' };
-  }
-  if (message.type === 'transcript' && typeof message.text === 'string') {
-    return { kind: 'words', text: message.text, final: message.is_final === true };
-  }
-  if (message.type === 'done') {
-    return { kind: 'done' };
-  }
-  return message.type === 'error' ? { kind: 'error' } : { kind: 'other' };
-}
-
-/**
- * Keeps the words as they arrive: the final pieces joined just as Cartesia sends them, and the
- * piece still being heard after them.
- */
-export function transcriptOf() {
-  let committed = '';
-  let interim = '';
-  return {
-    add(text: string, final: boolean) {
-      if (final) {
-        committed += text;
-        interim = '';
-      } else {
-        interim = text;
-      }
-    },
-    get text() {
-      return `${committed}${interim}`.replace(/\s+/g, ' ').trim();
-    },
-  };
-}
+export { readMessage, transcriptOf, type Heard } from '@/infrastructure/voice/cartesia-words';
 
 /** Whether calls and voice typing can listen through Cartesia on this phone right now. */
 export function canListenHere(): boolean {

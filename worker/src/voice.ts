@@ -6,6 +6,7 @@
  */
 import { z } from 'zod';
 
+import { LISTEN_PROTOCOL, offersListenProtocol } from './tokens.js';
 import { ApiError, invalidRequest } from './errors.js';
 import { maskSensitive } from './shared/mask.js';
 
@@ -160,9 +161,20 @@ export async function listen(env: VoiceEnv, request: Request): Promise<Response>
   } catch {
     throw voiceUnavailable();
   }
-  if (upstream.status !== 101) {
+  // Cloudflare's upgraded responses carry the socket; typed loosely so the app's tests read this too.
+  const socket = (upstream as Response & { webSocket?: unknown }).webSocket;
+  if (upstream.status !== 101 || !socket) {
     console.warn(JSON.stringify({ what: 'listen: cartesia refused', status: upstream.status }));
     throw voiceUnavailable();
+  }
+  // A browser won't open the socket unless the answer names one of the protocols it asked for.
+  // Only the app's own is named, never the one carrying the token.
+  if (offersListenProtocol(request)) {
+    return new Response(null, {
+      status: 101,
+      webSocket: socket,
+      headers: { 'sec-websocket-protocol': LISTEN_PROTOCOL },
+    } as ResponseInit);
   }
   return upstream;
 }

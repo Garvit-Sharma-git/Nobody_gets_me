@@ -1,10 +1,7 @@
 import type { SpeechListener } from '@/application/ports/speech';
-import {
-  cartesiaOr,
-  readMessage,
-  transcriptOf,
-} from '@/infrastructure/voice/cartesia-listener';
+import { cartesiaOr, readMessage, transcriptOf } from '@/infrastructure/voice/cartesia-listener';
 
+import { offersListenProtocol, tokenOf } from '../worker/src/tokens';
 import { sttUrl, ttsBody, voiceId } from '../worker/src/voice';
 
 const VOICES = JSON.stringify({
@@ -76,5 +73,21 @@ describe('Cartesia in the Worker', () => {
     expect(url.searchParams.has('api_key')).toBe(false);
     expect(() => sttUrl(env, new URLSearchParams('sample_rate=999999'))).toThrow();
     expect(() => sttUrl(env, new URLSearchParams('sample_rate=16000&language=e%22'))).toThrow();
+  });
+});
+
+describe('Cartesia in the web app', () => {
+  const opening = (headers: Record<string, string>) =>
+    new Request('https://worker.example/listen?sample_rate=16000', { headers });
+
+  test('a browser signs in to listening with its token as a protocol, never in the address', () => {
+    const browser = opening({ 'sec-websocket-protocol': 'nobody-gets-me, auth.header.body.sig' });
+    expect(offersListenProtocol(browser)).toBe(true);
+    expect(tokenOf(browser)).toBe('header.body.sig');
+    // The phone's header still wins, and a phone asks for no protocol.
+    const phone = opening({ authorization: 'Bearer phone.token' });
+    expect(tokenOf(phone)).toBe('phone.token');
+    expect(offersListenProtocol(phone)).toBe(false);
+    expect(tokenOf(opening({}))).toBeUndefined();
   });
 });
