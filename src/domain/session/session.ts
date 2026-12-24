@@ -11,6 +11,7 @@ import type {
   NextStep,
   Stage,
 } from '@/domain/clarity/types';
+import type { SupportMode } from '@/domain/onboarding/types';
 
 /**
  * The Clarity Session in progress, as a conversation. Held in memory only: nothing here touches
@@ -38,10 +39,22 @@ export type SessionData = {
   /** This session has already counted toward the month's free sessions. */
   counted: boolean;
   savedId: string | null;
+  /**
+   * How the person likes to be helped, copied from their preference when the session began, so
+   * every turn follows the same one even if they change it in Settings. Null only in a session
+   * from before support modes, which takes a copy the first time it needs one.
+   */
+  supportMode: SupportMode | null;
+  /** The starter prompts were dismissed, or the person started typing, in this chat. */
+  startersHidden: boolean;
 };
 
 /** Everything needed to pick a conversation up again, such as in the chat after a call. */
-export type SessionSnapshot = Omit<SessionData, 'savedId'> & { savedId?: string | null };
+export type SessionSnapshot = Omit<SessionData, 'savedId' | 'supportMode' | 'startersHidden'> & {
+  savedId?: string | null;
+  /** Missing from sessions kept before support modes. */
+  supportMode?: SupportMode | null;
+};
 
 let nextId = 0;
 /** A new id for a line, a question or a message. */
@@ -63,6 +76,8 @@ export const EMPTY_SESSION: SessionData = {
   nextStep: null,
   counted: false,
   savedId: null,
+  supportMode: null,
+  startersHidden: false,
 };
 
 /** Turns the AI's two lists into editable lines, facts first. */
@@ -142,7 +157,8 @@ export function conversationAnswers(state: Pick<SessionData, 'messages'>, max = 
 /** The conversation so far, to hand over or keep with a call. */
 export function snapshotOf(state: SessionData): SessionSnapshot {
   const { callId, text, messages, stage, followUps, followUpIndex, answers, clarity } = state;
-  const { feelings, needs, lines, perspectiveIndex, nextStep, counted, savedId } = state;
+  const { feelings, needs, lines, perspectiveIndex, nextStep, counted, savedId, supportMode } =
+    state;
   return {
     callId,
     text,
@@ -159,6 +175,7 @@ export function snapshotOf(state: SessionData): SessionSnapshot {
     nextStep,
     counted,
     savedId,
+    supportMode,
   };
 }
 

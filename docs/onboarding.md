@@ -1,53 +1,100 @@
 # Onboarding
 
-People should get what the app does by doing it, not by reading about it. Six quick, hands-on
-screens, with no sign-up before the first session. Only the promise step is required.
+People should get what the app does by doing it, not by reading about it. The journey follows five
+moments: recognition (the hook), discovery (the exercise), trust (what it does and doesn't do),
+anticipation (an example card that fits them) and value (their first real session). Every screen
+serves one of them; none is there to make onboarding longer. There are no plans in onboarding:
+Plus purchases are off (`docs/plans.md`), and once they launch, Plus is offered after a first real
+Clarity Card.
+
+## Before an account
 
 | Screen | What people see | What it records |
 | --- | --- | --- |
-| Welcome | "One text. A hundred theories." A reply that just says "k.", and worries crowding in around a knotted thread. "Untangle it" pulls the thread straight and opens the game by itself. It doesn't explain the idea: the game is the one place that's taught. | Nothing |
-| Know it, or guessing? | A thought on top, numbered "1 of 3", and two piles under it on the same stage: "I'm guessing" on the left, "I know this" on the right. Drag the thought toward a pile, or tap the pile. The first card leans each way once to show it moves, the pile it's heading for lights up, and each pile keeps what was put on it in view. The last thought is both, so it's split at the end, on the same two piles, with no separate result screen. Skip is top right. | Nothing |
-| Here's the deal | "An AI guide helps you see a situation more clearly. You make every choice." Then the privacy notice, one tap away; a note that this isn't emergency help, with the local crisis and abuse lines; and not a therapist, not a friend or companion, not a judge. "I'm 18 or older", and a quiet "I'm under 18" that asks twice. | Adult confirmed, privacy notice version and time, safety note seen |
-| What would you like help with? | Optional: replaying things, a decision I'm stuck on, work or school, dating and relationships, friendships and family, saying things clearly. "Skip" until one is picked. | What they picked |
-| What do you usually do? | Optional: retype it, ask the group chat, replay it at 2 a.m., go quiet. | Nothing. It words the next screen and is never saved, and the screen says so. |
-| Your card | A headline that fits what they do, "Say what happened. Get a card like this.", and an example Clarity Card that fits what they picked. "Start my first session" opens the chat; "Look around first" opens Home. | Onboarding complete |
+| Hook (`auth/index`) | "Nobody Gets Me", three worries drifting slowly round a brain, "One text. A hundred theories." and "Let's figure out what actually happened." **Let's untangle it** pops the worries into "Clarity." (under a second) and opens the age step. **Already have an account? Log in** goes straight to logging in. | Nothing |
+| Age (`auth/age`) | A birth month and year, asked neutrally. Under 18 goes to the under-18 screen before any email. | Only that they're 18 or older (`adultConfirmedAt`), never the month or year |
+| Exercise (`auth/try`) | "A QUICK EXERCISE · What do you actually know?" A sent message with no reply, and three thoughts. Picking one explains it right under it: "That's a fact." or "That's an assumption.", the same calm colour either way. It can be changed; Skip is top right. | Nothing: made up, never scored, saved, sent to the AI or used for anything else |
+| Sign up (`auth/sign-up`) | "Let's make this yours." **Continue with Google**, **Continue with email** (which opens the form), and **I already have an account**. | The account (see `docs/accounts.md`) |
 
-The scene's worries, the game, the habits with their closing headlines, and the example cards are
-in `src/presentation/features/onboarding/content.ts`. Most other words are in each screen and in
-`src/presentation/features/onboarding/components`; the interest labels are in `src/domain/clarity/taxonomy.ts`.
+The exercise and sign-up are behind the age step, so a link straight to either goes to it first.
+
+## Onboarding's five steps (signed in)
+
+The progress bar counts these five only, with the step's name under it; signing in, the age step
+and the email link aren't part of it, and going back moves it back.
+
+| Step | Label | What people see | What it records |
+| --- | --- | --- | --- |
+| 1 (`onboarding/index`) | Consent | "A space to figure things out." Three rows, "A few things worth knowing", the privacy notice one tap away, and **I agree**: the only required tap. | Consent to this notice version, with the time, once the account confirms it |
+| 2 (`onboarding/preferences`) | Interests | "What tends to get stuck in your head?" Replaying conversations, Decisions, Work and school, Dating, Friendships and family, Saying things clearly: up to three, or none. | Interests |
+| 3 (`onboarding/support`) | Support | "When something is bothering you, what helps most?" Just listen, Help me understand, Help me decide, Help me find the right words: one, or none. | Support mode |
+| 4 (`onboarding/preview`) | Your Card | "Imagine seeing things this clearly." The real Clarity Card component, labelled "Example Clarity Card", for the first interest they picked (or, with none, their support mode, or else the general one). Each part's label can be tapped to say what it means. | Nothing |
+| 5 (`onboarding/ready`) | Start | "Your first session starts here." The guide's first question, as it will open. **Start my first clarity session** opens a new, empty session in the chat; **I'll explore first** opens Home. | Onboarding finished, once the account confirms it |
+
+Every step goes on only once the account has saved it. If it can't (offline, say), the step stays,
+the choices stay as they were, and it says "We couldn't save your progress. Check your connection
+and try again." with **Retry**, which sends the same save again.
+
+What people pick lives with their account (see `docs/accounts.md`), so logging out, a new phone or
+a reinstall never means onboarding again, and someone who finished before isn't sent through it
+again. Settings → Your starting point changes both, with one **Save changes**: "These preferences
+guide how new Clarity Sessions begin. They won't change conversations you've already started."
+
+## What the choices change
+
+- **Support mode** shapes every turn of a session, not just the first. Each new session takes a
+  copy of the preference (`understand` when none is picked), the guide sends it as `supportMode`
+  with every request in that session, and the AI Worker puts the mode's exact instruction into the
+  system prompt, after the tone and safety rules, which always win (`worker/src/prompts.ts`). A
+  session already started keeps its copy when the preference changes; a session from before
+  support modes takes one copy from the current preference, once. It also words the opening
+  question (`openerFor` in `src/application/guide/guide-lines.ts`). A call is the same session
+  spoken aloud, with the same copy.
+- **Interests** pick the example card and the starter prompts in a new chat: three, above the
+  empty message box, in two rows at most. One for each interest in the order picked, then general
+  ones (`src/domain/clarity/starters.ts`). A tap puts the words in the box with the cursor at the
+  end; nothing is sent until the person sends it. Typing, or the close button, hides them for the
+  rest of that chat; a new chat brings them back. They never show in a chat that already has
+  something said, and nothing about them is saved.
+- The example cards and the exercise live in `src/presentation/features/onboarding/content.ts`;
+  the interest labels in `src/domain/clarity/taxonomy.ts`.
 
 ## Choices worth keeping
 
-- **The pull is the "aha", not a trick.** No streaks, countdowns, made-up numbers, reviews or
-  research claims. Don't show a university, clinic or study unless it really backs the app.
-- **Nothing is asked before consent.** The questions come after the promise step, and a link
-  straight to one of them goes back to the start.
-- **Help before anything else.** On the promise step the notice and the help lines come first, so
-  they're on screen before anyone taps, even on a small phone.
-- **No right answers.** The sorting game has no score, and shows the same takeaway whichever side
-  someone picks. A takeaway names the thought it's about, because the next one is already on top,
-  and never says a worry isn't true. Habits are things people do, never a type of person.
+- **Nothing to buy in onboarding.** No plans, trials, countdowns or scarcity.
+- **The pull is the "aha", not a trick.** No streaks, made-up numbers, reviews or research claims.
+- **Nothing is asked before consent.** The questions come after the consent step, and a link
+  straight to one of them goes back to it. Seeing or reading the notice is never agreeing to it.
+- **No right answers.** The exercise has no score, explains whichever thought is picked, and never
+  says a worry isn't true.
 - **A double tap never decides anything.** Every step's buttons sit in the same place, so a new
-  screen ignores taps for its first half second, the sorting buttons do the same for each new
-  thought, and a button that changes waits for the scene.
-- **One stage.** Scenes play on a deep teal panel (`Stage`), where the pastels stand out. The app
-  stays light around it, and only the scene moves, never the background.
-- **Reduced motion:** everything appears in place, and every swipe has a button.
+  screen ignores taps for its first half second.
+- **Reduced motion:** everything appears in place, and the hook clears at once.
 - **Screen readers hear what a tap changed.** iPhones ignore live regions, so `announce` says it.
-- **The icon and splash are the same thread.** The knot that pulls out into a line, on the stage's
-  deep teal. `UntangleMark` is the same shape inside the app, and on Android's reminders. At launch,
-  `LaunchCover` swaps the phone's splash for an identical copy that melts into the first screen. If
-  you change the splash in `app.json`, change the copy too; a test compares them.
+- **The icon and splash are the same thread.** `UntangleMark` is the same shape inside the app. At
+  launch, `LaunchCover` swaps the phone's splash for an identical copy that melts into the first
+  screen. If you change the splash in `app.json`, change the copy too; a test compares them.
+- **No analytics.** Nothing about onboarding is measured or sent anywhere.
 
 ## Special cases
 
-- **Under 18:** a kind "Come back at 18" screen with the local youth lines. The result is saved,
-  so going back doesn't reopen onboarding. Development builds add "Developer: restart onboarding"
-  there, so testing this path never locks you out; store builds have no way past it.
-- **Updated privacy notice or withdrawn consent:** bump `PRIVACY_NOTICE_VERSION` when the
-  meaning changes. Returning people see "Before you continue" and agree again, or delete their
-  data instead. That clears everything, as "Delete everything" in Settings does, and starts again
-  at Welcome. Onboarding's first route shows this step in place, because the route guards swap the
+- **Under 18:** a kind "Come back at 18" screen with the local youth lines. The result is saved on
+  the phone and comes before everything else, so no address, refresh, going back, log-in or Google
+  account gets past it, and logging out keeps it. Development builds add "Developer: restart
+  onboarding" there; store builds have no way past it.
+- **Signed in without an age on the account** (someone new from Google's log-in screen, or an older
+  account): onboarding opens on the same age step. Under 18, a Google account that sign-in just
+  made is deleted and signed out, with no record ever made (see `docs/accounts.md`); an established
+  account is blocked but never deleted by itself, and the under-18 screen offers Delete my account
+  and Log out.
+- **Closed or refreshed mid-way:** before agreeing, they come back to the consent step; after it,
+  to the questions with their picks. On the web, a refresh stays on the same step.
+- **Updated privacy notice or withdrawn consent:** bump `PRIVACY_NOTICE_VERSION` when the meaning
+  changes. Returning people see "Before you continue", agree once (and aren't asked again for that
+  version), or delete their data instead, which clears how the account set up the app and this
+  phone, and starts onboarding again. If the account can't be reached, nothing is deleted and it
+  says so. Withdrawing in Settings reaches the account first, so another phone can't go on without
+  it. Onboarding's first route shows these steps in place, because the route guards swap the
   onboarding group in during the same render, before a redirect could run.
-- **Help:** the promise screen shows the local lines. After onboarding they live in Settings, and
-  appear by themselves whenever crisis or abuse words come up.
+- **Help:** help lines live in Settings and appear by themselves whenever crisis or abuse words
+  come up. The consent step doesn't list them (the owner's decision).

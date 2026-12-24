@@ -1,0 +1,275 @@
+import { expect, type Page, test } from '@playwright/test';
+
+/**
+ * The first-time journey in a real browser, with real clicks and typing: the hook, age, the
+ * exercise, signing up, the five onboarding steps, the first chat and its starter prompts, Settings,
+ * the free-session limit, and every way toward plans while they're off. The demo sign-in stands in
+ * for Firebase, so no real Google or email is used.
+ */
+
+/** Console errors and uncaught exceptions, for the page each test opens. */
+function watchErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') {
+      errors.push(message.text());
+    }
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+  return errors;
+}
+
+/** Taps once the screen has settled: each step ignores taps for its first half second. */
+async function tap(page: Page, testId: string) {
+  const target = shown(page, testId);
+  await target.waitFor({ state: 'visible' });
+  await page.waitForTimeout(600);
+  await target.click();
+}
+
+async function type(page: Page, testId: string, text: string) {
+  const field = page.getByTestId(testId).first();
+  await field.waitFor({ state: 'visible' });
+  await field.fill(text);
+}
+
+/** The one on screen, when a screen behind it has the same. */
+const shown = (page: Page, testId: string) =>
+  page.locator(`[data-testid="${testId}"] >> visible=true`).first();
+
+const step = (page: Page, label: string) => page.getByRole('progressbar', { name: label });
+
+/** The hook, the age step as someone born in June 2001, the exercise, and the sign-up screen. */
+async function toSignUp(page: Page) {
+  await page.goto('/');
+  await expect(page.getByText('A hundred theories.')).toBeVisible();
+  await tap(page, 'auth-create');
+  await expect(page.getByText('When were you born?')).toBeVisible();
+  await tap(page, 'age-month-6');
+  await type(page, 'age-year', '2001');
+  await tap(page, 'age-continue');
+  await expect(page.getByText('What do you actually know?')).toBeVisible();
+}
+
+/** Consent, interests, support, the example card and the last step, as a new account. */
+async function throughOnboarding(page: Page) {
+  await expect(page.getByText('A space to figure things out.')).toBeVisible();
+  await expect(step(page, 'Step 1 of 5: Consent')).toBeVisible();
+  await tap(page, 'promise-accept');
+
+  await expect(page.getByText('What tends to get stuck in your head?')).toBeVisible();
+  await expect(step(page, 'Step 2 of 5: Interests')).toBeVisible();
+  await tap(page, 'interest-work');
+  await tap(page, 'interest-dating');
+  await expect(
+    page.getByText('Your experience will start with what matters to you.'),
+  ).toBeVisible();
+  await tap(page, 'preferences-done');
+
+  await expect(page.getByText('When something is bothering you, what helps most?')).toBeVisible();
+  await expect(step(page, 'Step 3 of 5: Support')).toBeVisible();
+  await tap(page, 'support-understand');
+  await tap(page, 'support-done');
+
+  await expect(page.getByText('Imagine seeing things this clearly.')).toBeVisible();
+  await expect(step(page, 'Step 4 of 5: Your Card')).toBeVisible();
+  await expect(page.getByText('EXAMPLE CLARITY CARD')).toBeVisible();
+  await expect(page.getByText('Overlooked in a group project')).toBeVisible();
+  await tap(page, 'explain-what-i-may-be-assuming');
+  await expect(page.getByText('Something you think may be happening')).toBeVisible();
+  await tap(page, 'preview-continue');
+
+  await expect(page.getByText('Your first session starts here.')).toBeVisible();
+  await expect(step(page, 'Step 5 of 5: Start')).toBeVisible();
+  await expect(page).toHaveURL(/\/onboarding\/ready$/);
+  await expect(page.getByText(/Plus|Unlock|Upgrade/)).toHaveCount(0);
+}
+
+test('a new email account: exercise, sign-up, five steps, first chat and starter prompts', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await toSignUp(page);
+
+  // The exercise: a guess, then the fact, one explanation at a time.
+  await tap(page, 'exercise-ignoring');
+  await expect(page.getByText('That’s an assumption.')).toBeVisible();
+  await tap(page, 'exercise-no-reply');
+  await expect(page.getByText('That’s a fact.')).toBeVisible();
+  await expect(page.getByText('That’s an assumption.')).toHaveCount(0);
+  await expect(
+    page.getByText('Knowing the difference is the first step toward clarity.'),
+  ).toBeVisible();
+  await tap(page, 'exercise-continue');
+
+  await expect(page.getByText('Let’s make this yours.')).toBeVisible();
+  await tap(page, 'sign-up-with-email');
+  await type(page, 'sign-up-email', 'browser@example.com');
+  await type(page, 'sign-up-password', 'a-good-password');
+  await tap(page, 'sign-up-submit');
+
+  await throughOnboarding(page);
+  await tap(page, 'ready-start');
+
+  // A new, empty session, opened in the words for what helps most.
+  await expect(page).toHaveURL(/\/chat(\?|$)/);
+  await expect(
+    page.getByText('What happened, and what part of it is bothering you most?'),
+  ).toBeVisible();
+  const prompts = page.getByTestId(/^starter-\d$/);
+  await expect(prompts).toHaveCount(3);
+  await expect(prompts.nth(0)).toHaveText(
+    'Something happened at work or school and I’m not sure how to respond.',
+  );
+  await expect(prompts.nth(1)).toHaveText(
+    'I’m getting mixed signals and don’t know what to make of them.',
+  );
+  // Two rows at most.
+  const tops = new Set<number>();
+  for (const box of await Promise.all([0, 1, 2].map((index) => prompts.nth(index).boundingBox()))) {
+    tops.add(Math.round(box?.y ?? 0));
+  }
+  expect(tops.size).toBeLessThanOrEqual(2);
+
+  // A tap puts the words in the box, focused, with the cursor at the end. Nothing is sent.
+  await tap(page, 'starter-1');
+  const input = page.getByTestId('chat-input');
+  await expect(input).toHaveValue('I’m getting mixed signals and don’t know what to make of them.');
+  await expect(input).toBeFocused();
+  const cursor = await input.evaluate((element) => [
+    (element as HTMLTextAreaElement).selectionStart,
+    (element as HTMLTextAreaElement).value.length,
+  ]);
+  expect(cursor[0]).toBe(cursor[1]);
+  await expect(page.getByText('Read', { exact: true })).toHaveCount(0);
+
+  // Typing puts the prompts away for the rest of this chat.
+  await input.fill('');
+  await input.pressSequentially('S');
+  await expect(page.getByTestId('starter-prompts')).toHaveCount(0);
+  await input.fill('');
+  await expect(page.getByTestId('starter-prompts')).toHaveCount(0);
+
+  expect(errors).toEqual([]);
+});
+
+test('a new Google account, and a returning one that goes straight in after logging out', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await toSignUp(page);
+  await tap(page, 'exercise-skip');
+  await tap(page, 'continue-google');
+  await throughOnboarding(page);
+  await tap(page, 'ready-home');
+  await expect(shown(page, 'start-session')).toBeVisible();
+
+  // Settings → Log out (two taps), then log in with Google again.
+  await page.goto('/settings');
+  await tap(page, 'log-out');
+  await tap(page, 'log-out');
+  await expect(page.getByText('A hundred theories.')).toBeVisible();
+  await tap(page, 'auth-log-in');
+  await tap(page, 'continue-google');
+  await expect(shown(page, 'start-session')).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+
+  // A link into onboarding, now it's finished, goes to the app.
+  await page.goto('/onboarding/support');
+  await expect(shown(page, 'start-session')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('your starting point can be changed and saved in Settings', async ({ page }) => {
+  const errors = watchErrors(page);
+  await toSignUp(page);
+  await tap(page, 'exercise-skip');
+  await tap(page, 'continue-google');
+  await throughOnboarding(page);
+  await tap(page, 'ready-home');
+
+  await page.goto('/settings');
+  await expect(page.getByText('YOUR STARTING POINT')).toBeVisible();
+  await expect(page.getByTestId('plan-free-info')).toBeVisible();
+  await expect(page.getByTestId('open-plans')).toHaveCount(0);
+  await tap(page, 'open-support');
+  await expect(page.getByText('Your starting point', { exact: true })).toBeVisible();
+  await tap(page, 'support-wording');
+  await tap(page, 'interest-work');
+  await tap(page, 'personalize-save');
+  await expect(page.getByTestId('preferences-saved')).toBeVisible();
+  await tap(page, 'personalize-done');
+  await expect(page.getByLabel('What helps most. Help me find the right words')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('under 18 is turned away, and no address, refresh or going back gets past it', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await tap(page, 'auth-create');
+  await tap(page, 'age-month-2');
+  await type(page, 'age-year', String(new Date().getFullYear() - 15));
+  await tap(page, 'age-continue');
+  await expect(page.getByText('Come back at 18')).toBeVisible();
+  await expect(page).toHaveURL(/\/not-for-you$/);
+
+  for (const address of ['/auth/sign-up', '/auth/try', '/onboarding', '/chat', '/settings']) {
+    await page.goto(address);
+    await expect(page.getByText('Come back at 18')).toBeVisible();
+  }
+  await page.reload();
+  await expect(page.getByText('Come back at 18')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByText('Come back at 18')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('with Plus off, plans never show, and the free limit offers only saved cards and Home', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await toSignUp(page);
+  await tap(page, 'exercise-skip');
+  await tap(page, 'continue-google');
+  await throughOnboarding(page);
+  await tap(page, 'ready-home');
+  await expect(shown(page, 'start-session')).toBeVisible();
+
+  for (const address of ['/plans', '/plans?reason=limit', '/onboarding/plus']) {
+    await page.goto(address);
+    await expect(shown(page, 'start-session')).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(
+      page.getByText(/Unlock Plus|Upgrade|Subscribe|isn’t available to buy/),
+    ).toHaveCount(0);
+  }
+
+  // This month's free sessions, as if used up.
+  await page.evaluate(() => {
+    const now = new Date();
+    localStorage.setItem(
+      'ngm.plans',
+      JSON.stringify({
+        state: { month: `${now.getFullYear()}-${now.getMonth() + 1}`, used: 3, resetsOn: null },
+        version: 3,
+      }),
+    );
+  });
+  await page.reload();
+  await tap(page, 'start-session');
+  await expect(page.getByText('You’ve used your free Clarity Sessions.')).toBeVisible();
+  await expect(page.getByTestId('session-limit-body')).toHaveText(
+    'Your three Clarity Sessions for this month have been used. Your free allowance will become available again when your next monthly cycle begins.',
+  );
+  await expect(page.getByTestId('chat-input')).toHaveCount(0);
+  await expect(page.getByText(/Unlock Plus|Upgrade|Subscribe|See plans/)).toHaveCount(0);
+  await tap(page, 'limit-saved-cards');
+  await expect(page).toHaveURL(/\/history$/);
+  // Help is still a tap away.
+  await page.goto('/settings');
+  await tap(page, 'open-help');
+  await expect(page.getByLabel('Call 988 Lifeline on 9 8 8')).toBeVisible();
+  expect(errors).toEqual([]);
+});

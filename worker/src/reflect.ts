@@ -18,6 +18,7 @@ import {
   type FollowUpsResponse,
   type ReflectRequest,
   type RequestOf,
+  type SupportMode,
   type UnderstandResponse,
 } from './contract.js';
 import { aiUnavailable, crisis } from './errors.js';
@@ -115,16 +116,22 @@ export class Reflect {
     }
   }
 
-  /** Asks, and asks once more if the answer breaks the tone rules. */
+  /**
+   * Asks, and asks once more if the answer breaks the tone rules. For a request that's part of a
+   * session, `mode` puts how the person likes to be helped into the system prompt, ahead of the
+   * task; the tone and safety rules come before it and always win.
+   */
   private async ask<Shape extends z.ZodType<{ safety: string }>>(
     task: string,
     content: string,
     shape: Shape,
     breaks: (answer: z.infer<Shape>) => boolean,
     effort: Effort = 'low',
+    mode?: SupportMode,
   ): Promise<z.infer<Shape>> {
+    const system = mode ? `${prompts.supportModeContext(mode)}\n${task}` : task;
     for (const attempt of [content, content + TRY_AGAIN]) {
-      const result = await ask(this.apiKey, this.model, task, attempt, shape, effort);
+      const result = await ask(this.apiKey, this.model, system, attempt, shape, effort);
       if (result.safety === 'crisis') {
         throw crisis();
       }
@@ -158,9 +165,14 @@ export class Reflect {
   /** The guide's next turn while talking it through, and whether to offer the card. */
   private async converse(request: RequestOf<'converse'>): Promise<ConverseResponse> {
     const content = request.turns.map((turn) => tag(turn.from, turn.text)).join('\n');
-    const result = await this.ask(prompts.CONVERSE, content, aiConverse, (it) =>
+    const result = await this.ask(
+      prompts.CONVERSE,
+      content,
+      aiConverse,
       // The guide's turn is the app speaking, so labels and verdicts never pass.
-      breaksTone([it.reply], [], ''),
+      (it) => breaksTone([it.reply], [], ''),
+      'low',
+      request.supportMode,
     );
     const reply = shorten(result.reply, 600);
     if (!reply) {
@@ -202,6 +214,7 @@ export class Reflect {
           words,
         ),
       'medium',
+      request.supportMode,
     );
     // The patterns have the last word: the AI can add a concern but never remove one.
     const abuse = result.safety === 'abuse' || detectSafetyConcern(words) === 'abuse';
@@ -276,8 +289,13 @@ export class Reflect {
       );
     }
     content.push(tag('reply', request.reply));
-    const heard = await this.ask(prompts.UNDERSTAND, content.join('\n'), aiUnderstanding, (it) =>
-      breaksTone([], it.add ? [it.add.text] : [], request.reply),
+    const heard = await this.ask(
+      prompts.UNDERSTAND,
+      content.join('\n'),
+      aiUnderstanding,
+      (it) => breaksTone([], it.add ? [it.add.text] : [], request.reply),
+      'low',
+      request.supportMode,
     );
 
     // Only what this step asked about counts, so a stray field can't change something else.

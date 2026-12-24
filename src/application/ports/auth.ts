@@ -1,4 +1,5 @@
 import type { AuthError } from '@/domain/account/account';
+import type { AccountSetup } from '@/domain/onboarding/types';
 
 /** The signed-in person, as the app needs to know them. */
 export type AuthUser = {
@@ -6,6 +7,17 @@ export type AuthUser = {
   email: string;
   /** When they confirmed they're 18 or older, at sign-up. Kept with the account. */
   adultConfirmedAt: string | null;
+  /**
+   * How they set the app up, as their account remembers it, read once when they sign in. Null
+   * when the account has nothing yet, or it couldn't be read.
+   */
+  setup: AccountSetup | null;
+  /**
+   * This sign-in just made the account (with Google, from the log-in screen), and it has no record
+   * yet. Only such an account is deleted if its age step says under 18; an established one never
+   * is by itself.
+   */
+  newAccount: boolean;
 };
 
 export type AuthResult = { ok: true } | { ok: false; error: AuthError };
@@ -52,4 +64,10 @@ export interface AuthService {
   logOut(): Promise<void>;
   /** Deletes the account on the server, then logs out. */
   deleteAccount(): Promise<AuthResult>;
+  /**
+   * For a new account whose age step said under 18: deletes it, asking Google again once if
+   * Firebase wants a fresh sign-in, then signs out either way. Says whether it was deleted; only a
+   * "deleted" means it's gone.
+   */
+  discardNewAccount(): Promise<'deleted' | 'not-deleted'>;
 }

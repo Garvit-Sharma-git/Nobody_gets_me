@@ -44,6 +44,8 @@ instead.
 | `npm run android` | Start and open on a connected Android device         |
 | `npm run check`   | Typecheck, lint and test; run before every commit    |
 | `npm test`        | Run the unit and routing tests                       |
+| `npm run test:rules` | The Firestore rules, on the emulator (needs Java 25+) |
+| `npm run test:e2e` | Build the web app and walk through it in Chrome (Playwright) |
 | `npm run format`  | Format all files with Prettier                       |
 | `npm run doctor`  | Check dependency versions and config with Expo Doctor |
 

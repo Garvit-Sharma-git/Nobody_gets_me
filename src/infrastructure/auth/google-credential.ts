@@ -1,4 +1,10 @@
-import { type Auth, GoogleAuthProvider, signInWithCredential } from 'firebase/auth';
+import {
+  type Auth,
+  GoogleAuthProvider,
+  reauthenticateWithCredential,
+  signInWithCredential,
+  type User,
+} from 'firebase/auth';
 
 let configured = false;
 
@@ -39,6 +45,33 @@ export async function googleSignIn(
     }
     throw error;
   }
+}
+
+/**
+ * Google again, for an account Firebase will only delete after a fresh sign-in: the same native
+ * sheet, then Firebase checks it's the same person.
+ */
+export async function googleReauthenticate(
+  user: User,
+  webClientId: string | null,
+): Promise<'reauthenticated' | 'cancelled' | 'unavailable'> {
+  let google: typeof import('@react-native-google-signin/google-signin');
+  try {
+    google = await import('@react-native-google-signin/google-signin');
+  } catch {
+    return 'unavailable';
+  }
+  const { GoogleSignin, isSuccessResponse } = google;
+  if (!configured) {
+    GoogleSignin.configure({ webClientId: webClientId ?? undefined });
+    configured = true;
+  }
+  const response = await GoogleSignin.signIn();
+  if (!isSuccessResponse(response) || !response.data.idToken) {
+    return 'cancelled';
+  }
+  await reauthenticateWithCredential(user, GoogleAuthProvider.credential(response.data.idToken));
+  return 'reauthenticated';
 }
 
 /** So the next Google sign-in asks which account, instead of reusing the last one. */

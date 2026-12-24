@@ -1,6 +1,7 @@
 import { deleteAccount, logOut } from '@/composition/auth';
 import { useReflectionsStore } from '@/composition/stores';
 import { sampleReflections } from '@/domain/cards/samples';
+import { firebaseAccountRecord } from '@/infrastructure/auth/firebase-account-record';
 import { firebaseAuth } from '@/infrastructure/auth/firebase-auth';
 
 /** Real accounts, against a stand-in for Firebase that can fail in the ways a phone sees. */
@@ -9,7 +10,7 @@ type FakeUser = {
   email: string;
   emailVerified: boolean;
   providerData: { providerId: string }[];
-  metadata: { lastSignInTime?: string };
+  metadata: { lastSignInTime?: string; creationTime?: string };
 };
 
 let notify: (user: FakeUser | null) => void;
@@ -22,8 +23,10 @@ jest.mock('@/infrastructure/backend/env', () => ({
   ...jest.requireActual('@/infrastructure/backend/env'),
   isFirebaseConfigured: true,
 }));
+const mockReauthenticate = jest.fn(async (..._args: unknown[]) => 'reauthenticated');
 jest.mock('@/infrastructure/auth/google-credential', () => ({
   googleSignIn: jest.fn(),
+  googleReauthenticate: (...args: unknown[]) => mockReauthenticate(...args),
   forgetGoogle: jest.fn(async () => undefined),
 }));
 const mockCallWorker = jest.fn(async (..._args: unknown[]) => new Response('{}'));
@@ -45,10 +48,12 @@ jest.mock('firebase/auth', () => ({
   signInWithEmailAndPassword: jest.fn(),
 }));
 const mockDeleteDoc = jest.fn(async (_ref: string) => undefined);
+const mockSetDoc = jest.fn(async (..._args: unknown[]) => undefined);
+let mockRecord: Record<string, unknown> | undefined = {};
 jest.mock('firebase/firestore', () => ({
   doc: (_db: unknown, ...path: string[]) => path.join('/'),
-  getDoc: async () => ({ data: () => ({ adultConfirmedAt: '2026-01-01T00:00:00.000Z' }) }),
-  setDoc: jest.fn(),
+  getDoc: async () => ({ exists: () => mockRecord !== undefined, data: () => mockRecord }),
+  setDoc: (...args: unknown[]) => mockSetDoc(...args),
   deleteDoc: (ref: string) => mockDeleteDoc(ref),
 }));
 
@@ -76,6 +81,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockRecord = { adultConfirmedAt: '2026-01-01T00:00:00.000Z' };
   mockSignOut.mockResolvedValue(undefined);
   mockDeleteUser.mockResolvedValue(undefined);
   useReflectionsStore.setState({ reflections: sampleReflections() });
@@ -87,7 +93,59 @@ test('a confirmed account is signed in, with when it confirmed being 18', async 
     id: 'u1',
     email: 'sam@example.com',
     adultConfirmedAt: '2026-01-01T00:00:00.000Z',
+    setup: null,
+    newAccount: false,
   });
+});
+
+test('signing in reads how the account set the app up, in the same read', async () => {
+  mockRecord = {
+    adultConfirmedAt: '2026-01-01T00:00:00.000Z',
+    privacyConsent: { version: 'v9', acceptedAt: '2026-01-02T00:00:00.000Z' },
+    safetyAcknowledgedAt: '2026-01-02T00:00:00.000Z',
+    onboardingCompletedAt: '2026-01-02T00:00:00.000Z',
+    interests: ['work'],
+    supportMode: 'listen',
+  };
+  await signIn(sam({ uid: 'u2' }));
+  expect(firebaseAuth.user()?.setup).toEqual({
+    privacyConsent: { version: 'v9', acceptedAt: '2026-01-02T00:00:00.000Z' },
+    safetyAcknowledgedAt: '2026-01-02T00:00:00.000Z',
+    completedAt: '2026-01-02T00:00:00.000Z',
+    interests: ['work'],
+    supportMode: 'listen',
+  });
+});
+
+test('the account record is merged into, never replaced, and only by its own account', async () => {
+  await signIn(sam());
+  await firebaseAccountRecord.save({
+    completedAt: '2026-01-03T00:00:00.000Z',
+    interests: ['dating'],
+  });
+  expect(mockSetDoc).toHaveBeenLastCalledWith(
+    'users/u1',
+    { onboardingCompletedAt: '2026-01-03T00:00:00.000Z', interests: ['dating'] },
+    { merge: true },
+  );
+  await firebaseAccountRecord.clearSetup();
+  expect(mockSetDoc).toHaveBeenLastCalledWith(
+    'users/u1',
+    {
+      privacyConsent: null,
+      safetyAcknowledgedAt: null,
+      onboardingCompletedAt: null,
+      interests: [],
+      supportMode: null,
+    },
+    { merge: true },
+  );
+
+  fakeAuth.currentUser = null;
+  mockSetDoc.mockClear();
+  // Nobody signed in: the write fails, for the screen to say so, and nothing is sent.
+  await expect(firebaseAccountRecord.save({ interests: ['work'] })).rejects.toThrow();
+  expect(mockSetDoc).not.toHaveBeenCalled();
 });
 
 test('an email that isn’t confirmed yet isn’t signed in, but is waiting', async () => {
@@ -132,4 +190,90 @@ test('an account that couldn’t be deleted keeps everything', async () => {
   expect(await deleteAccount()).toEqual({ ok: false, error: 'offline' });
   expect(firebaseAuth.user()).not.toBeNull();
   expect(useReflectionsStore.getState().reflections).not.toHaveLength(0);
+});
+
+describe('a new account whose age step said under 18', () => {
+  /** A Google account this sign-in just made, with no record yet. */
+  const fresh = () =>
+    sam({
+      uid: 'new1',
+      providerData: [{ providerId: 'google.com' }],
+      metadata: {
+        lastSignInTime: new Date().toUTCString(),
+        creationTime: new Date().toUTCString(),
+      },
+    });
+
+  test('counts as new only when Firestore says there’s no record, and it was just made', async () => {
+    mockRecord = undefined;
+    await signIn(fresh());
+    expect(firebaseAuth.user()?.newAccount).toBe(true);
+
+    mockRecord = { adultConfirmedAt: '2026-01-01T00:00:00.000Z' };
+    await signIn(fresh());
+    expect(firebaseAuth.user()?.newAccount).toBe(false);
+
+    mockRecord = undefined;
+    await signIn(sam({ uid: 'old1', metadata: { creationTime: 'Mon, 01 Jan 2024 00:00:00 GMT' } }));
+    expect(firebaseAuth.user()?.newAccount).toBe(false);
+  });
+
+  test('is deleted with the current sign-in, and signed out', async () => {
+    mockRecord = undefined;
+    await signIn(fresh());
+    expect(await firebaseAuth.discardNewAccount()).toBe('deleted');
+    expect(mockDeleteUser).toHaveBeenCalledTimes(1);
+    expect(mockReauthenticate).not.toHaveBeenCalled();
+    expect(mockSignOut).toHaveBeenCalled();
+    expect(firebaseAuth.user()).toBeNull();
+    // Nothing was ever written for it.
+    expect(mockSetDoc).not.toHaveBeenCalled();
+  });
+
+  test('asks Google again once if Firebase wants a fresh sign-in, then deletes it', async () => {
+    mockRecord = undefined;
+    await signIn(fresh());
+    mockDeleteUser.mockRejectedValueOnce({ code: 'auth/requires-recent-login' });
+    expect(await firebaseAuth.discardNewAccount()).toBe('deleted');
+    expect(mockReauthenticate).toHaveBeenCalledTimes(1);
+    expect(mockDeleteUser).toHaveBeenCalledTimes(2);
+    expect(firebaseAuth.user()).toBeNull();
+  });
+
+  test('that still can’t be deleted says so, is signed out anyway, and logs only the kind', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    mockRecord = undefined;
+    await signIn(fresh());
+    mockDeleteUser
+      .mockRejectedValueOnce({ code: 'auth/requires-recent-login' })
+      .mockRejectedValueOnce({ code: 'auth/requires-recent-login' });
+    expect(await firebaseAuth.discardNewAccount()).toBe('not-deleted');
+    expect(mockReauthenticate).toHaveBeenCalledTimes(1);
+    expect(mockDeleteUser).toHaveBeenCalledTimes(2);
+    expect(mockSignOut).toHaveBeenCalled();
+    expect(firebaseAuth.user()).toBeNull();
+    expect(warn).toHaveBeenCalledWith(
+      JSON.stringify({ what: 'new account not deleted', problem: 'needs-recent-login' }),
+    );
+    warn.mockRestore();
+  });
+
+  test('a Google window closed instead of signing in again leaves it, signed out', async () => {
+    mockRecord = undefined;
+    await signIn(fresh());
+    mockDeleteUser.mockRejectedValueOnce({ code: 'auth/requires-recent-login' });
+    mockReauthenticate.mockResolvedValueOnce('cancelled');
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(await firebaseAuth.discardNewAccount()).toBe('not-deleted');
+    expect(mockDeleteUser).toHaveBeenCalledTimes(1);
+    expect(firebaseAuth.user()).toBeNull();
+  });
+
+  test('an established account is never deleted this way', async () => {
+    await signIn(sam());
+    expect(firebaseAuth.user()?.newAccount).toBe(false);
+    expect(await firebaseAuth.discardNewAccount()).toBe('not-deleted');
+    expect(mockDeleteUser).not.toHaveBeenCalled();
+    expect(firebaseAuth.user()).toBeNull();
+  });
 });

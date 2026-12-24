@@ -94,6 +94,8 @@ describe('the guide', () => {
     const [said] = await guide.reply('They haven’t replied since Tuesday');
     expect(said.text).toMatch(/weighing on you/);
     expect(engine.converse).toHaveBeenLastCalledWith({
+      // Nothing picked, so the session takes the default.
+      supportMode: 'understand',
       turns: [
         { from: 'guide', text: expect.stringMatching(/What’s on your mind/) },
         { from: 'you', text: 'They haven’t replied since Tuesday' },
@@ -121,6 +123,7 @@ describe('the guide', () => {
 
     const said = await guide.reply('yes please');
     expect(engine.clarify).toHaveBeenCalledWith({
+      supportMode: 'understand',
       text: 'They haven’t replied since Tuesday',
       answers: [
         { question: 'What part stays with you most?', answer: 'That they’ve lost interest' },
@@ -642,7 +645,11 @@ describe('domain rules', () => {
   test('a new month brings the free sessions back', () => {
     const november = withSessionUsed({ month: '2026-11', used: 2 }, new Date(2026, 10, 30));
     expect(freeSessionsLeft(november, new Date(2026, 10, 30))).toBe(0);
-    expect(withSessionUsed(november, new Date(2026, 11, 1))).toEqual({ month: '2026-12', used: 1 });
+    expect(withSessionUsed(november, new Date(2026, 11, 1))).toEqual({
+      month: '2026-12',
+      used: 1,
+      resetsOn: null,
+    });
   });
 
   test('a screenshot’s words go after what’s written, and are cut to fit', () => {
@@ -664,9 +671,9 @@ describe('no stand-in replies', () => {
         // eslint-disable-next-line @typescript-eslint/no-require-imports
         engine = require('@/composition/backend').reflectionEngine;
       });
-      await expect(engine.converse({ turns: [{ from: 'you', text: 'hi' }] })).rejects.toEqual(
-        new EngineError('unavailable'),
-      );
+      await expect(
+        engine.converse({ turns: [{ from: 'you', text: 'hi' }], supportMode: 'understand' }),
+      ).rejects.toEqual(new EngineError('unavailable'));
     } finally {
       process.env.NODE_ENV = before;
     }

@@ -15,12 +15,18 @@ import { requireFirebase } from '@/infrastructure/backend/firebase';
 type Action = 'follow-ups' | 'converse' | 'clarify' | 'draft' | 'understand';
 
 /** The codes the AI Worker answers with, as the app's own problems. */
-function problemOf(code: unknown): EngineError {
+function problemOf(error: { code?: unknown; resetsOn?: unknown } | undefined): EngineError {
+  const code = error?.code;
   if (code === 'crisis') {
     return new EngineError('crisis');
   }
   if (code === 'free_limit_reached') {
-    return new EngineError('free-limit');
+    // The server's own date, used only if it's a real one; the app never works one out itself.
+    const resetsOn =
+      typeof error?.resetsOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(error.resetsOn)
+        ? error.resetsOn
+        : null;
+    return new EngineError('free-limit', { resetsOn });
   }
   return new EngineError('unavailable');
 }
@@ -57,10 +63,10 @@ async function invoke<Schema extends z.ZodType>(
     throw error instanceof EngineError ? error : new EngineError('unavailable');
   }
   const body = (await response.json().catch(() => null)) as {
-    error?: { code?: string };
+    error?: { code?: string; resetsOn?: unknown };
   } | null;
   if (!response.ok) {
-    throw problemOf(body?.error?.code);
+    throw problemOf(body?.error);
   }
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
@@ -73,16 +79,20 @@ async function invoke<Schema extends z.ZodType>(
 export const remoteEngine: ReflectionEngine = {
   kind: 'remote',
   followUps: ({ text }) => invoke('follow-ups', { text: maskSensitive(text) }, followUpsSchema),
-  converse: ({ turns }) =>
+  converse: ({ turns, supportMode }) =>
     invoke(
       'converse',
-      { turns: turns.map(({ from, text }) => ({ from, text: maskSensitive(text) })) },
+      {
+        turns: turns.map(({ from, text }) => ({ from, text: maskSensitive(text) })),
+        supportMode,
+      },
       guideReplySchema,
     ),
-  clarify: ({ text, answers }) =>
+  clarify: ({ text, answers, supportMode }) =>
     invoke(
       'clarify',
       {
+        supportMode,
         text: maskSensitive(text),
         answers: answers.map(({ question, answer }) => ({
           question,

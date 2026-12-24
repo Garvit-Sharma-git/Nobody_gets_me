@@ -146,52 +146,22 @@ export const NEXT_STEPS: Record<
 /** Next steps that usually mean saying something, so message help is offered. */
 export const SAYS_SOMETHING: NextStepKind[] = ['ask', 'express', 'boundary'];
 
-/** What people can say they'd like help with, asked once during onboarding. */
+/**
+ * What tends to get stuck in someone's head, asked once during onboarding and changed any time in
+ * Settings. The ids are kept as they were, because they're saved on phones and accounts.
+ */
 export type Interest =
   'dating' | 'friendship' | 'communication' | 'overthinking' | 'work' | 'decisions';
 
+/** In the order they're offered. */
 export const INTERESTS: Record<Interest, { label: string }> = {
-  overthinking: { label: 'Replaying things in my head' },
-  decisions: { label: 'A decision I’m stuck on' },
-  work: { label: 'Work or school' },
-  dating: { label: 'Dating and relationships' },
+  overthinking: { label: 'Replaying conversations' },
+  decisions: { label: 'Decisions' },
+  work: { label: 'Work and school' },
+  dating: { label: 'Dating' },
   friendship: { label: 'Friendships and family' },
   communication: { label: 'Saying things clearly' },
 };
-
-/** Gentle prompts for when someone doesn't know where to begin. Tapping one starts the text. */
-export const STARTERS: { prompt: string; starter: string; interests: Interest[] }[] = [
-  {
-    prompt: 'A conversation you keep replaying?',
-    starter: 'I keep replaying a conversation where ',
-    interests: ['overthinking', 'communication'],
-  },
-  {
-    prompt: 'Waiting on a reply?',
-    starter: 'I sent a message and they haven’t replied. ',
-    interests: ['dating', 'overthinking'],
-  },
-  {
-    prompt: 'Something feel different in a friendship?',
-    starter: 'A friend has been ',
-    interests: ['friendship'],
-  },
-  {
-    prompt: 'Stuck on a decision?',
-    starter: 'I can’t decide whether to ',
-    interests: ['decisions', 'overthinking'],
-  },
-  {
-    prompt: 'Something at work or school on your mind?',
-    starter: 'At work, ',
-    interests: ['work'],
-  },
-  {
-    prompt: 'Not sure whether to speak up or wait?',
-    starter: 'I’m not sure whether to say something about ',
-    interests: ['communication', 'dating', 'friendship'],
-  },
-];
 
 export const REVISIT_OPTIONS: Record<RevisitWhen, { label: string; days: number }> = {
   tomorrow: { label: 'Tomorrow', days: 1 },

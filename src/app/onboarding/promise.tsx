@@ -1,8 +1,9 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useOnboardingStore } from '@/composition/stores';
-import { deleteEverything } from '@/composition/use-cases';
+import { deleteEverything, onboarding } from '@/composition/use-cases';
 import { PRIVACY_NOTICE_VERSION } from '@/domain/privacy/notice';
 import { Button } from '@/presentation/components/button';
 import { ConfirmButton } from '@/presentation/components/confirm-button';
@@ -11,54 +12,82 @@ import { Icon, type IconName } from '@/presentation/components/icon';
 import { PressableScale } from '@/presentation/components/pressable-scale';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { OnboardingScreen } from '@/presentation/features/onboarding/components/onboarding-screen';
+import {
+  DELETE_PROBLEM,
+  SaveProblem,
+} from '@/presentation/features/onboarding/components/save-problem';
 import { useGoToStep } from '@/presentation/features/onboarding/navigation';
-import { useAuthUser } from '@/presentation/hooks/use-auth';
+import { useSave } from '@/presentation/features/onboarding/use-save';
 import { useTheme } from '@/presentation/hooks/use-theme';
 import type { ColorName } from '@/presentation/theme/colors';
 import { minTouchTarget, radius, spacing } from '@/presentation/theme/tokens';
 
-const NOTS: { icon: IconName; tint: ColorName; title: string; line: string }[] = [
+/** What a session does, in three steps. */
+const DOES: { icon: IconName; tint: ColorName; title: string; line: string }[] = [
   {
-    icon: 'medkit-outline',
-    tint: 'peach',
-    title: 'Not a therapist',
-    line: 'No diagnoses, no treatment',
-  },
-  {
-    icon: 'people-outline',
+    icon: 'chatbubble-outline',
     tint: 'mint',
-    title: 'Not a friend or companion',
-    line: 'It helps you think, then you get back to your people',
+    title: 'Tell us what happened.',
+    line: 'Get everything off your mind, without judgment.',
   },
   {
-    icon: 'scale-outline',
+    icon: 'layers-outline',
     tint: 'lavender',
-    title: 'Not a judge',
-    line: 'No verdicts on you or anyone else',
+    title: 'Untangle your thoughts.',
+    line: 'Separate what you know from what you’re assuming.',
+  },
+  {
+    icon: 'compass-outline',
+    tint: 'peach',
+    title: 'Find your next step.',
+    line: 'Explore your options. The decision stays yours.',
   },
 ];
 
+/** And what it isn't, said plainly. */
+const DOES_NOT = [
+  'It isn’t therapy or professional mental-health treatment.',
+  'The AI isn’t a friend or a romantic companion.',
+  'It won’t judge your relationships, or claim to know what someone else secretly thinks.',
+];
+
 /**
- * What to expect, then one tap that agrees to the privacy notice. Age was asked at sign-up; only
- * someone whose account doesn't say is asked here to confirm they're 18 or older. The notice
- * comes first, so it's on screen before anyone taps, even on a small phone. Help lines are in
- * Settings, and appear by themselves whenever crisis words come up.
+ * What the app does, what it doesn't, and one tap that agrees to the privacy notice: the only
+ * step that can't be skipped. Agreeing is a tap on "I agree", never just seeing the screen. The
+ * notice link comes first, so it's on screen before anyone taps, even on a small phone. Help lines
+ * are in Settings, and appear by themselves whenever crisis words come up.
+ *
+ * Consent counts only once the account has it: if it can't be saved, the person stays here, with
+ * Retry, and nothing is recorded as agreed.
+ *
+ * Returning people see it again, shorter, when the notice changes or they withdrew consent: they
+ * agree again, or delete their data instead.
  */
 export default function PromiseScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const goTo = useGoToStep();
-  const acceptPromise = useOnboardingStore((state) => state.acceptPromise);
-  const blockAsUnderage = useOnboardingStore((state) => state.blockAsUnderage);
   // Someone who finished before only needs to agree to the current notice.
-  const returning = useOnboardingStore(
-    (state) => state.completedAt !== null && state.adultConfirmedAt !== null,
+  const returning = useOnboardingStore((state) => state.completedAt !== null);
+  const save = useSave();
+  const [deleteFailed, setDeleteFailed] = useState(false);
+
+  const notice = (
+    <PressableScale
+      testID="read-privacy"
+      accessibilityRole="link"
+      accessibilityLabel="Private by default. Read the privacy notice"
+      onPress={() => router.navigate('/privacy-notice')}
+      style={styles.notice}>
+      <Icon name="lock-closed-outline" size={16} color="primary" />
+      <ThemedText variant="caption" color="primary" style={styles.noticeText}>
+        Private by default.{' '}
+        <ThemedText variant="caption" color="primary" style={styles.link}>
+          Read the privacy notice
+        </ThemedText>
+      </ThemedText>
+    </PressableScale>
   );
-  // Someone who gave their age at sign-up, on this phone or another, isn't asked again.
-  const accountAdultAt = useAuthUser()?.adultConfirmedAt ?? null;
-  const confirmAdult = useOnboardingStore((state) => state.confirmAdult);
-  const adultKnown =
-    useOnboardingStore((state) => state.adultConfirmedAt !== null) || accountAdultAt !== null;
 
   return (
     <OnboardingScreen
@@ -66,90 +95,111 @@ export default function PromiseScreen() {
       showBack={!returning}
       footer={
         <>
-          <Button
-            testID="promise-accept"
-            label={returning || adultKnown ? 'I agree' : 'I’m 18 or older'}
-            haptic="success"
-            onPress={() => {
-              if (accountAdultAt) {
-                confirmAdult(accountAdultAt);
+          {save.failed ? (
+            <SaveProblem onRetry={save.retry} saving={save.saving} />
+          ) : (
+            <Button
+              testID="promise-accept"
+              label={save.saving ? 'Saving…' : 'I agree'}
+              haptic="success"
+              disabled={save.saving}
+              onPress={() =>
+                void save.run(
+                  () => onboarding.accept(PRIVACY_NOTICE_VERSION),
+                  // Returning people are let back in by the route guards.
+                  returning ? undefined : () => goTo('preferences'),
+                )
               }
-              acceptPromise(PRIVACY_NOTICE_VERSION);
-              // Returning people are let back in by the route guards.
-              if (!returning) {
-                goTo('preferences');
-              }
-            }}
-          />
-          <ThemedText variant="caption" color="textMuted" style={styles.centered}>
-            By continuing you agree to the privacy notice
-          </ThemedText>
-          {returning ? (
-            <ConfirmButton
-              key="delete"
-              testID="promise-delete"
-              label="Delete my data instead"
-              confirmLabel="Tap again to delete everything"
-              onConfirm={deleteEverything}
-            />
-          ) : adultKnown ? null : (
-            // It can't be undone in the app, so it asks twice.
-            <ConfirmButton
-              key="under-18"
-              testID="promise-under-18"
-              variant="quiet"
-              label="I’m under 18"
-              confirmLabel="Tap again if you’re under 18"
-              onConfirm={blockAsUnderage}
             />
           )}
+          <ThemedText variant="caption" color="textMuted" style={styles.centered}>
+            By tapping I agree, you accept the privacy notice
+          </ThemedText>
+          {returning ? (
+            <>
+              <ConfirmButton
+                testID="promise-delete"
+                label="Delete my data instead"
+                confirmLabel="Tap again to delete everything"
+                onConfirm={() => {
+                  setDeleteFailed(false);
+                  void deleteEverything().then((done) => setDeleteFailed(!done));
+                }}
+              />
+              {deleteFailed ? (
+                <View accessibilityRole="alert">
+                  <ThemedText
+                    testID="delete-problem"
+                    variant="caption"
+                    color="textMuted"
+                    style={styles.centered}>
+                    {DELETE_PROBLEM}
+                  </ThemedText>
+                </View>
+              ) : null}
+            </>
+          ) : null}
         </>
       }>
-      <FadeIn order={0} style={styles.header}>
-        <ThemedText variant="title" accessibilityRole="header">
-          {returning ? 'Before you continue' : 'Here’s the deal'}
-        </ThemedText>
-        <ThemedText color="textMuted">
-          {returning
-            ? 'Our privacy notice has changed, or your consent was withdrawn. Please read it and agree to keep going.'
-            : 'An AI guide helps you see a situation more clearly. You make every choice.'}
-        </ThemedText>
-        <PressableScale
-          testID="read-privacy"
-          accessibilityRole="link"
-          accessibilityLabel="Private by default. Read the privacy notice"
-          onPress={() => router.navigate('/privacy-notice')}
-          style={styles.notice}>
-          <Icon name="lock-closed-outline" size={16} color="primary" />
-          <ThemedText variant="caption" color="primary" style={styles.noticeText}>
-            Private by default.{' '}
-            <ThemedText variant="caption" color="primary" style={styles.link}>
-              Read the privacy notice
-            </ThemedText>
+      {returning ? (
+        <FadeIn order={0} style={styles.header}>
+          <ThemedText variant="title" accessibilityRole="header">
+            Before you continue
           </ThemedText>
-        </PressableScale>
-      </FadeIn>
+          <ThemedText color="textMuted">
+            Our privacy notice has changed, or your consent was withdrawn. Please read it and agree
+            to keep going.
+          </ThemedText>
+          {notice}
+        </FadeIn>
+      ) : (
+        <>
+          <FadeIn order={0} style={styles.header}>
+            <ThemedText variant="title" accessibilityRole="header">
+              A space to figure things out.
+            </ThemedText>
+            <ThemedText color="textMuted">
+              You bring the situation. We’ll help you make sense of it.
+            </ThemedText>
+            {notice}
+          </FadeIn>
 
-      <View style={styles.nots}>
-        {NOTS.map((item, index) => (
-          <FadeIn key={item.title} order={index + 2}>
-            <View
-              accessible
-              accessibilityLabel={`${item.title}. ${item.line}`}
-              style={[styles.tile, { backgroundColor: colors.surface }]}>
-              <View style={[styles.icon, { backgroundColor: colors[item.tint] }]}>
-                <Icon name={item.icon} size={20} />
-              </View>
-              <View style={styles.flex}>
-                <ThemedText variant="label">{item.title}</ThemedText>
-                <ThemedText variant="caption" color="textMuted">
-                  {item.line}
+          <View style={styles.rows}>
+            {DOES.map((item, index) => (
+              <FadeIn key={item.title} order={index + 1}>
+                <View
+                  accessible
+                  accessibilityLabel={`${item.title} ${item.line}`}
+                  style={[styles.row, { backgroundColor: colors.surface }]}>
+                  <View style={[styles.icon, { backgroundColor: colors[item.tint] }]}>
+                    <Icon name={item.icon} size={20} />
+                  </View>
+                  <View style={styles.flex}>
+                    <ThemedText variant="label">{item.title}</ThemedText>
+                    <ThemedText variant="caption" color="textMuted">
+                      {item.line}
+                    </ThemedText>
+                  </View>
+                </View>
+              </FadeIn>
+            ))}
+          </View>
+
+          <FadeIn order={4} style={[styles.limits, { borderColor: colors.border }]}>
+            <ThemedText variant="overline" color="textMuted" accessibilityRole="header">
+              A FEW THINGS WORTH KNOWING
+            </ThemedText>
+            {DOES_NOT.map((line) => (
+              <View key={line} style={styles.limit}>
+                <Icon name="remove-outline" size={16} color="textMuted" />
+                <ThemedText variant="caption" style={styles.flex}>
+                  {line}
                 </ThemedText>
               </View>
-            </View>
+            ))}
           </FadeIn>
-        ))}
-      </View>
+        </>
+      )}
     </OnboardingScreen>
   );
 }
@@ -171,10 +221,10 @@ const styles = StyleSheet.create({
   link: {
     textDecorationLine: 'underline',
   },
-  nots: {
+  rows: {
     gap: spacing.sm,
   },
-  tile: {
+  row: {
     alignItems: 'center',
     borderRadius: radius.lg,
     flexDirection: 'row',
@@ -187,6 +237,17 @@ const styles = StyleSheet.create({
     height: 40,
     justifyContent: 'center',
     width: 40,
+  },
+  limits: {
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    gap: spacing.sm,
+    padding: spacing.md,
+  },
+  limit: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    gap: spacing.sm,
   },
   flex: {
     flex: 1,

@@ -12,7 +12,7 @@ import type {
   Stage,
 } from '@/domain/clarity/types';
 import type { Feedback } from '@/domain/feedback/types';
-import type { Habit, OnboardingData } from '@/domain/onboarding/types';
+import type { OnboardingData, SupportMode } from '@/domain/onboarding/types';
 import type { PlanUsage } from '@/domain/plans/plans';
 import type { Preferences } from '@/domain/preferences/preferences';
 import type { SessionData, SessionSnapshot } from '@/domain/session/session';
@@ -56,6 +56,8 @@ export type FeedbackState = {
 export type PlansState = PlanUsage & {
   /** Counts a session once the AI has laid it out. */
   recordSession: (now?: Date) => void;
+  /** The server said this month's free sessions are used up, with its date if it gave one. */
+  markLimitReached: (resetsOn: string | null, now?: Date) => void;
   reset: () => void;
 };
 
@@ -85,22 +87,22 @@ export type LockState = {
 };
 
 export type OnboardingState = OnboardingData & {
-  /** What they said they usually do. It words the last step, and is never saved. */
-  habit: Habit | null;
-  setHabit: (habit: Habit | null) => void;
-  /** Set when onboarding ends with "Start my first session". Never saved. */
+  /** Set when onboarding ends with "Start my first clarity session". Never saved. */
   openFirstSession: boolean;
   clearFirstSession: () => void;
   blockAsUnderage: () => void;
-  /** Records that the person is 18 or older, from sign-up or from their account. */
+  /** Records that the person is 18 or older, from the age step or from their account. */
   confirmAdult: (at?: string) => void;
   /** Withdraws consent; the app can't create anything new until it's given again. */
   withdrawPrivacy: () => void;
-  /** The promise step: 18 or older, privacy notice agreed, safety note seen. */
-  acceptPromise: (version: string) => void;
-  /** The last step: finishes onboarding with what they picked earlier, which may be nothing. */
-  complete: (interests: Interest[], options?: { startSession?: boolean }) => void;
+  /** The promise step: privacy notice agreed and the safety note seen, at `at`. */
+  acceptPromise: (version: string, at?: string) => void;
+  /** The last step: finishes onboarding, at `at`, with what they picked earlier, which may be nothing. */
+  complete: (options?: { startSession?: boolean; at?: string }) => void;
   setInterests: (interests: Interest[]) => void;
+  setSupportMode: (mode: SupportMode | null) => void;
+  /** Takes in what the account remembers, when someone signs in. */
+  adopt: (data: OnboardingData) => void;
   reset: () => void;
 };
 
@@ -117,6 +119,10 @@ export type SessionState = SessionData & {
   /** A one-off session with just the person's words, as tests and old calls start. */
   start: (text: string) => void;
   restore: (snapshot: SessionSnapshot) => void;
+  /** Takes the session's copy of how the person likes to be helped. */
+  setSupportMode: (mode: SupportMode) => void;
+  /** Hides the starter prompts for the rest of this chat. */
+  hideStarters: () => void;
   addMessage: (message: Omit<ChatMessage, 'id'>) => ChatMessage;
   setStage: (stage: Stage) => void;
   setBusy: (busy: boolean) => void;
