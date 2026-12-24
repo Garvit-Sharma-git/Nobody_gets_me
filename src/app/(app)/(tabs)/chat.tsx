@@ -16,6 +16,7 @@ import { CallButton } from '@/presentation/features/calls/components/call-button
 import { ChatComposer } from '@/presentation/features/reflect/components/chat/chat-composer';
 import { MessageBubble } from '@/presentation/features/reflect/components/chat/message-bubble';
 import { NewChatButton } from '@/presentation/features/reflect/components/chat/new-chat-button';
+import { PrivacyNote } from '@/presentation/features/reflect/components/chat/privacy-note';
 import { SessionSteps } from '@/presentation/features/reflect/components/chat/session-steps';
 import { StepWidget } from '@/presentation/features/reflect/components/chat/step-widget';
 import { ThinkingBubble } from '@/presentation/features/reflect/components/chat/thinking-bubble';
@@ -232,6 +233,7 @@ export default function ChatTab() {
           }
         }}>
         <View style={styles.column}>
+          <PrivacyNote />
           {messages.map((message, index) => {
             const before = messages[index - 1]?.at;
             const marked =
@@ -251,7 +253,6 @@ export default function ChatTab() {
                 {marked && message.at !== undefined ? <TimeMark at={message.at} /> : null}
                 <MessageBubble
                   message={message}
-                  lead={!hasReplied && messages.length === 1}
                   read={index === lastYours && (busy || index < messages.length - 1)}
                 />
                 {message.step ? (

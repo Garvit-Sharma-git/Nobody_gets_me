@@ -220,8 +220,8 @@ export function ChatComposer({
           style={[
             styles.bar,
             {
-              backgroundColor: colors.surface,
-              borderColor: dictation.listening ? colors.primary : colors.border,
+              backgroundColor: colors.surfaceMuted,
+              borderColor: dictation.listening ? colors.primary : colors.surfaceMuted,
             },
           ]}>
           <TextInput
@@ -255,7 +255,7 @@ export function ChatComposer({
             style={[
               styles.round,
               styles.send,
-              { backgroundColor: canSend ? colors.primary : colors.surfaceMuted },
+              { backgroundColor: canSend ? colors.primary : colors.border },
             ]}>
             <Icon name="arrow-up" size={20} color={canSend ? 'onPrimary' : 'textMuted'} />
           </PressableScale>
@@ -300,7 +300,8 @@ const styles = StyleSheet.create({
   },
   bar: {
     alignItems: 'flex-end',
-    borderRadius: radius.lg,
+    // Fully round while it's one line, like a message box on any phone.
+    borderRadius: radius.xl,
     borderWidth: BAR_BORDER,
     flex: 1,
     flexDirection: 'row',

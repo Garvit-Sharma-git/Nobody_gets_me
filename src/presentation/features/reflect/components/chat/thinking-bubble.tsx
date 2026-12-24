@@ -55,8 +55,8 @@ const styles = StyleSheet.create({
   bubble: {
     alignSelf: 'flex-start',
     borderBottomLeftRadius: radius.sm,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.xl,
+    borderWidth: 1,
     flexDirection: 'row',
     gap: spacing.xs + 2,
     paddingHorizontal: spacing.md,

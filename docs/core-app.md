@@ -67,9 +67,11 @@ on the phone where it can (`src/infrastructure/device/photo-reader.ts` with Appl
 ML Kit; `src/application/dictation/dictation.ts`), so both need a development build. In Expo Go
 each explains that, and the person types instead.
 
-The guide's words are plain text with no bubble and no avatar; the person's sit in soft bubbles on
-the right, with "Read" under the latest once the guide has it. A quiet time ("Today 5:16 PM") marks
-where the chat began and any gap of two hours or more.
+A small lock at the top says the chat is private and that only saved chats are kept, encrypted on
+the phone. The guide's words sit on the left in white bubbles with a thin border and no avatar, one
+bubble per paragraph; the person's sit in soft grey bubbles on the right, with "Read" under the
+latest once the guide has it. A quiet time ("Today 5:16 PM") marks where the chat began and any gap
+of two hours or more.
 
 Coming back to the chat after two hours without a word, the guide starts afresh itself: a greeting
 for the time of day ("Good evening. What's on your mind?") if nothing was written or the chat was
