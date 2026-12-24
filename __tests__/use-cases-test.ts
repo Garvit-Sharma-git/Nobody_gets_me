@@ -1,6 +1,7 @@
 import { createSavedCards } from '@/application/cards/saved-cards';
 import { CALL_TIMING, createCall } from '@/application/calls/call-controller';
 import { createDictation } from '@/application/dictation/dictation';
+import { createEveningCall } from '@/application/reminders/evening-call';
 import { createGuide, OFFER_AFTER } from '@/application/guide/guide';
 import {
   type ConverseInput,
@@ -13,6 +14,12 @@ import { sampleReflections } from '@/domain/cards/samples';
 import type { ChatMessage, Clarity, Understanding } from '@/domain/clarity/types';
 import { addScreenshotWords } from '@/domain/photos/screenshot-text';
 import { freeSessionsLeft, withSessionUsed } from '@/domain/plans/plans';
+import {
+  EVENING_TIMES,
+  type EveningTime,
+  eveningLabel,
+  parseEveningTime,
+} from '@/domain/reminders/evening';
 import { reviseLine } from '@/domain/session/session';
 import { useCallsStore } from '@/infrastructure/stores/calls-store';
 import { useReflectionsStore } from '@/infrastructure/stores/reflections-store';
@@ -677,5 +684,53 @@ describe('no stand-in replies', () => {
     } finally {
       process.env.NODE_ENV = before;
     }
+  });
+});
+
+/** A small stand-in for the preferences store. */
+function createPreferences() {
+  let state: { eveningCall: EveningTime | null } = { eveningCall: null };
+  return {
+    getState: () => ({
+      ...state,
+      setEveningCall: (eveningCall: EveningTime | null) => {
+        state = { eveningCall };
+      },
+    }),
+  };
+}
+
+describe('the evening call', () => {
+  const setUp = (allowed: boolean) => {
+    const scheduler = {
+      allowReminders: jest.fn(async () => allowed),
+      scheduleEveningCall: jest.fn(async () => true),
+      cancelEveningCall: jest.fn(async () => undefined),
+    };
+    const preferences = createPreferences();
+    return { scheduler, preferences, evening: createEveningCall({ scheduler, preferences }) };
+  };
+
+  test('rings only at a time the person picked, and never in the quiet hours', async () => {
+    const { evening, scheduler, preferences } = setUp(true);
+    expect(await evening.turnOn({ hour: 21, minute: 30 })).toBe(true);
+    expect(scheduler.scheduleEveningCall).toHaveBeenCalledWith({ hour: 21, minute: 30 });
+    expect(preferences.getState().eveningCall).toEqual({ hour: 21, minute: 30 });
+    expect(
+      EVENING_TIMES.every(({ hour, minute }) => hour >= 18 && hour * 60 + minute < 22 * 60),
+    ).toBe(true);
+    expect(parseEveningTime({ hour: 23, minute: 0 })).toBeNull();
+    expect(eveningLabel({ hour: 18, minute: 30 })).toBe('6:30 pm');
+
+    evening.turnOff();
+    expect(preferences.getState().eveningCall).toBeNull();
+    expect(scheduler.cancelEveningCall).toHaveBeenCalled();
+  });
+
+  test('with notifications off, it stays off', async () => {
+    const { evening, scheduler, preferences } = setUp(false);
+    expect(await evening.turnOn({ hour: 20, minute: 0 })).toBe(false);
+    expect(scheduler.scheduleEveningCall).not.toHaveBeenCalled();
+    expect(preferences.getState().eveningCall).toBeNull();
   });
 });

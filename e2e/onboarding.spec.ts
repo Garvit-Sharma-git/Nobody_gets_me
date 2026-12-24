@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 
 /**
  * The first-time journey in a real browser, with real clicks and typing: the hook, age, the
- * exercise, signing up, the five onboarding steps, the first chat and its starter prompts, Settings,
+ * exercise, signing up, the six onboarding steps, the first chat and its starter prompts, Settings,
  * the free-session limit, and every way toward plans while they're off. The demo sign-in stands in
  * for Firebase, so no real Google or email is used.
  */
@@ -51,14 +51,14 @@ async function toSignUp(page: Page) {
   await expect(page.getByText('What do you actually know?')).toBeVisible();
 }
 
-/** Consent, interests, support, the example card and the last step, as a new account. */
+/** Consent, interests, support, the example card, the evening call and the last step, as a new account. */
 async function throughOnboarding(page: Page) {
   await expect(page.getByText('A space to figure things out.')).toBeVisible();
-  await expect(step(page, 'Step 1 of 5: Consent')).toBeVisible();
+  await expect(step(page, 'Step 1 of 6: Consent')).toBeVisible();
   await tap(page, 'promise-accept');
 
   await expect(page.getByText('What tends to get stuck in your head?')).toBeVisible();
-  await expect(step(page, 'Step 2 of 5: Interests')).toBeVisible();
+  await expect(step(page, 'Step 2 of 6: Interests')).toBeVisible();
   await tap(page, 'interest-work');
   await tap(page, 'interest-dating');
   await expect(
@@ -67,25 +67,30 @@ async function throughOnboarding(page: Page) {
   await tap(page, 'preferences-done');
 
   await expect(page.getByText('When something is bothering you, what helps most?')).toBeVisible();
-  await expect(step(page, 'Step 3 of 5: Support')).toBeVisible();
+  await expect(step(page, 'Step 3 of 6: Support')).toBeVisible();
   await tap(page, 'support-understand');
   await tap(page, 'support-done');
 
   await expect(page.getByText('Imagine seeing things this clearly.')).toBeVisible();
-  await expect(step(page, 'Step 4 of 5: Your Card')).toBeVisible();
+  await expect(step(page, 'Step 4 of 6: Your Card')).toBeVisible();
   await expect(page.getByText('EXAMPLE CLARITY CARD')).toBeVisible();
   await expect(page.getByText('Overlooked in a group project')).toBeVisible();
   await tap(page, 'explain-what-i-may-be-assuming');
   await expect(page.getByText('Something you think may be happening')).toBeVisible();
   await tap(page, 'preview-continue');
 
+  // The evening call is offered and left off: a browser can't ring.
+  await expect(page.getByText('A call in the evening?')).toBeVisible();
+  await expect(step(page, 'Step 5 of 6: Evening')).toBeVisible();
+  await tap(page, 'evening-skip');
+
   await expect(page.getByText('Your first session starts here.')).toBeVisible();
-  await expect(step(page, 'Step 5 of 5: Start')).toBeVisible();
+  await expect(step(page, 'Step 6 of 6: Start')).toBeVisible();
   await expect(page).toHaveURL(/\/onboarding\/ready$/);
   await expect(page.getByText(/Plus|Unlock|Upgrade/)).toHaveCount(0);
 }
 
-test('a new email account: exercise, sign-up, five steps, first chat and starter prompts', async ({
+test('a new email account: exercise, sign-up, six steps, first chat and starter prompts', async ({
   page,
 }) => {
   const errors = watchErrors(page);

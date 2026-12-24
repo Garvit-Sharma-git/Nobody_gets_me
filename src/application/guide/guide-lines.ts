@@ -62,6 +62,16 @@ export const OPENER: GuideLine = {
   spoken: 'Hi. What’s on your mind? Take your time.',
 };
 
+/**
+ * How the evening call opens. It asks about the day, points gently at the people in it, and
+ * leaves room to say nothing much.
+ */
+export const EVENING_OPENER: GuideLine = {
+  text: 'How did today go? If someone’s on your mind, we can talk it through.',
+  spoken:
+    'Hi. How did today go? If someone’s on your mind, we can talk it through. Take your time.',
+};
+
 /** A greeting for the time of day. Late at night it's a plain hello, never a remark on the hour. */
 export function greeting(hour: number): string {
   if (hour >= 5 && hour < 12) {

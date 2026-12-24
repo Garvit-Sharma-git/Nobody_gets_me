@@ -8,6 +8,7 @@ export const STEP_HREF = {
   preferences: '/onboarding/preferences',
   support: '/onboarding/support',
   preview: '/onboarding/preview',
+  evening: '/onboarding/evening',
   ready: '/onboarding/ready',
 } as const satisfies Record<OnboardingStep, string>;
 

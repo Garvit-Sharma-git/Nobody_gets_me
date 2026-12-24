@@ -27,6 +27,7 @@ export default function OnboardingLayout() {
         <Stack.Screen name="preferences" />
         <Stack.Screen name="support" />
         <Stack.Screen name="preview" />
+        <Stack.Screen name="evening" />
         <Stack.Screen name="ready" />
       </Stack.Protected>
       {/* Kept for when Plus can be bought; not part of onboarding, and closed until then. */}

@@ -15,6 +15,7 @@ import RootLayout from '@/app/_layout';
 import HelpScreen from '@/app/help';
 import NotForYouScreen from '@/app/not-for-you';
 import OnboardingLayout from '@/app/onboarding/_layout';
+import EveningScreen from '@/app/onboarding/evening';
 import OnboardingStart from '@/app/onboarding/index';
 import PlusScreen from '@/app/onboarding/plus';
 import PreferencesScreen from '@/app/onboarding/preferences';
@@ -55,6 +56,7 @@ const routes = {
   'onboarding/preferences': PreferencesScreen,
   'onboarding/support': SupportScreen,
   'onboarding/preview': PreviewScreen,
+  'onboarding/evening': EveningScreen,
   'onboarding/plus': PlusScreen,
   'onboarding/ready': ReadyScreen,
   '(app)/_layout': AppLayout,
@@ -126,17 +128,18 @@ beforeEach(async () => {
   await signIn();
   usePlansStore.getState().reset();
   useSessionStore.getState().reset();
+  usePreferencesStore.getState().reset();
   jest.clearAllMocks();
 });
 
 describe('onboarding', () => {
-  test('five steps, then straight into a new session, fitted to what they picked', async () => {
+  test('six steps, then straight into a new session, fitted to what they picked', async () => {
     await renderRouter(routes, { initialUrl: '/' });
 
     // What the app does first, then what it doesn't, and one tap to agree.
     expect(await screen.findByText('A space to figure things out.')).toBeTruthy();
     expect(screen).toHavePathname('/onboarding');
-    expect(screen.getByLabelText('Step 1 of 5: Consent')).toBeTruthy();
+    expect(screen.getByLabelText('Step 1 of 6: Consent')).toBeTruthy();
     for (const row of [
       'Tell us what happened. Get everything off your mind, without judgment.',
       'Untangle your thoughts. Separate what you know from what you’re assuming.',
@@ -150,7 +153,7 @@ describe('onboarding', () => {
     await fireEvent.press(screen.getByTestId('promise-accept'));
 
     expect(await screen.findByText('What tends to get stuck in your head?')).toBeTruthy();
-    expect(screen.getByLabelText('Step 2 of 5: Interests')).toBeTruthy();
+    expect(screen.getByLabelText('Step 2 of 6: Interests')).toBeTruthy();
     expect(screen.getByTestId('preferences-done')).toHaveTextContent('Skip for now');
     await fireEvent.press(screen.getByTestId('interest-friendship'));
     await fireEvent.press(screen.getByTestId('interest-dating'));
@@ -162,7 +165,7 @@ describe('onboarding', () => {
     expect(
       await screen.findByText('When something is bothering you, what helps most?'),
     ).toBeTruthy();
-    expect(screen.getByLabelText('Step 3 of 5: Support')).toBeTruthy();
+    expect(screen.getByLabelText('Step 3 of 6: Support')).toBeTruthy();
     for (const label of [
       'Just listen',
       'Help me understand',
@@ -177,7 +180,7 @@ describe('onboarding', () => {
 
     // The real card, labelled as an example, for the first thing they picked.
     expect(await screen.findByText('Imagine seeing things this clearly.')).toBeTruthy();
-    expect(screen.getByLabelText('Step 4 of 5: Your Card')).toBeTruthy();
+    expect(screen.getByLabelText('Step 4 of 6: Your Card')).toBeTruthy();
     expect(screen.getByTestId('example-card')).toBeTruthy();
     expect(screen.getByLabelText('Example Clarity Card')).toBeTruthy();
     expect(screen.getByText('When a friend stops making plans')).toBeTruthy();
@@ -186,10 +189,18 @@ describe('onboarding', () => {
     expect(screen.getByText(CARD_EXPLAINERS.assume)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('preview-continue'));
 
+    // The evening call is offered, at a time they pick, and set only on a yes.
+    expect(await screen.findByText('A call in the evening?')).toBeTruthy();
+    expect(screen.getByLabelText('Step 5 of 6: Evening')).toBeTruthy();
+    expect(usePreferencesStore.getState().eveningCall).toBeNull();
+    await fireEvent.press(screen.getByTestId('evening-21-0'));
+    expect(screen.getByTestId('evening-yes')).toHaveTextContent(/Call me at 9:00 pm/);
+    await fireEvent.press(screen.getByTestId('evening-yes'));
+
     // No plans: straight to how the first chat will open.
     expect(await screen.findByText('Your first session starts here.')).toBeTruthy();
     expect(screen).toHavePathname('/onboarding/ready');
-    expect(screen.getByLabelText('Step 5 of 5: Start')).toBeTruthy();
+    expect(screen.getByLabelText('Step 6 of 6: Start')).toBeTruthy();
     expect(screen.queryByText(/Plus/)).toBeNull();
     expect(screen.getByText(openerFor('decide').text)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('ready-start'));
@@ -217,6 +228,7 @@ describe('onboarding', () => {
       interests: ['friendship', 'dating'],
       supportMode: 'decide',
     });
+    expect(usePreferencesStore.getState().eveningCall).toEqual({ hour: 21, minute: 0 });
   });
 
   test('everything but the promise can be skipped, and Home is there too', async () => {
@@ -229,7 +241,9 @@ describe('onboarding', () => {
     // Nothing picked: the general example.
     expect(await screen.findByText('When a friend stops making plans')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('preview-continue'));
+    await fireEvent.press(await screen.findByTestId('evening-skip'));
     expect(await screen.findByText(OPENER.text)).toBeTruthy();
+    expect(usePreferencesStore.getState().eveningCall).toBeNull();
     await fireEvent.press(screen.getByTestId('ready-home'));
 
     expect(await screen.findByTestId('start-session')).toBeTruthy();
@@ -241,9 +255,9 @@ describe('onboarding', () => {
     useOnboardingStore.setState(promised);
     await renderRouter(routes, { initialUrl: '/onboarding/preferences' });
     await fireEvent.press(await screen.findByTestId('preferences-done'));
-    expect(await screen.findByLabelText('Step 3 of 5: Support')).toBeTruthy();
+    expect(await screen.findByLabelText('Step 3 of 6: Support')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Back'));
-    expect(await screen.findByLabelText('Step 2 of 5: Interests')).toBeTruthy();
+    expect(await screen.findByLabelText('Step 2 of 6: Interests')).toBeTruthy();
   });
 
   test('up to three interests; the rest rest until one is taken off', async () => {
@@ -479,7 +493,7 @@ describe('onboarding', () => {
     await renderRouter(routes, { initialUrl: '/' });
 
     expect(await screen.findByText('Before you continue')).toBeTruthy();
-    expect(screen.queryByLabelText(/^Step 1 of 5/)).toBeNull();
+    expect(screen.queryByLabelText(/^Step 1 of 6/)).toBeNull();
     await fireEvent.press(screen.getByTestId('promise-accept'));
 
     expect(await screen.findByText('Clarity before you react.')).toBeTruthy();
@@ -598,10 +612,26 @@ describe('onboarding', () => {
     await renderRouter(routes, { initialUrl: '/onboarding/support' });
 
     expect(await screen.findByTestId('support-understand')).toBeChecked();
-    expect(screen.getByLabelText('Step 3 of 5: Support')).toBeTruthy();
+    expect(screen.getByLabelText('Step 3 of 6: Support')).toBeTruthy();
   });
 
-  test.each(['support', 'preview', 'plus', 'ready'])(
+  test('where the evening call can’t ring, the step says so and lets them carry on', async () => {
+    const Notifications = jest.requireMock('expo-notifications');
+    Notifications.getPermissionsAsync.mockResolvedValueOnce({ granted: false });
+    Notifications.requestPermissionsAsync.mockResolvedValueOnce({ granted: false });
+    useOnboardingStore.setState(promised);
+    await renderRouter(routes, { initialUrl: '/onboarding/evening' });
+
+    await fireEvent.press(await screen.findByTestId('evening-yes'));
+    expect(await screen.findByTestId('evening-blocked')).toHaveTextContent(
+      'Notifications are off for this app.',
+    );
+    expect(usePreferencesStore.getState().eveningCall).toBeNull();
+    await fireEvent.press(screen.getByTestId('evening-continue'));
+    expect(await screen.findByTestId('ready-start')).toBeTruthy();
+  });
+
+  test.each(['support', 'preview', 'evening', 'plus', 'ready'])(
     'a link straight to the %s step goes to the start until the promise is made',
     async (step) => {
       await renderRouter(routes, { initialUrl: `/onboarding/${step}` });

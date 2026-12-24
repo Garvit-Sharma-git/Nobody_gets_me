@@ -6,6 +6,7 @@ import type { CallPhase } from '@/application/calls/call-controller';
 import { useCallsStore } from '@/composition/stores';
 import { openCallInChat } from '@/composition/use-cases';
 import { callSeconds, formatDuration } from '@/domain/calls/summary';
+import { parseOpening } from '@/domain/calls/types';
 import { DEFAULT_VOICE, parseVoice, voiceLabel } from '@/domain/calls/voices';
 import { AppScreen } from '@/presentation/components/app-screen';
 import { Button } from '@/presentation/components/button';
@@ -50,9 +51,9 @@ const ORB: Record<CallPhase, OrbMode> = {
 export default function LiveCallScreen() {
   const router = useRouter();
   const { colors } = useTheme();
-  const params = useLocalSearchParams<{ gender?: string; style?: string }>();
+  const params = useLocalSearchParams<{ gender?: string; style?: string; opening?: string }>();
   const voice = parseVoice(params.gender, params.style) ?? DEFAULT_VOICE;
-  const call = useCall(voice);
+  const call = useCall(voice, parseOpening(params.opening));
   const saved = useCallsStore((state) => state.calls.find((item) => item.id === call.callId));
   const over = Boolean(saved?.endedAt);
   const now = useNow(!over);

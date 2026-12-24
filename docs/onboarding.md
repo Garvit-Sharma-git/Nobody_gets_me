@@ -18,9 +18,9 @@ Clarity Card.
 
 The exercise and sign-up are behind the age step, so a link straight to either goes to it first.
 
-## Onboarding's five steps (signed in)
+## Onboarding's six steps (signed in)
 
-The progress bar counts these five only, with the step's name under it; signing in, the age step
+The progress bar counts these six only, with the step's name under it; signing in, the age step
 and the email link aren't part of it, and going back moves it back.
 
 | Step | Label | What people see | What it records |
@@ -29,9 +29,10 @@ and the email link aren't part of it, and going back moves it back.
 | 2 (`onboarding/preferences`) | Interests | "What tends to get stuck in your head?" Replaying conversations, Decisions, Work and school, Dating, Friendships and family, Saying things clearly: up to three, or none. | Interests |
 | 3 (`onboarding/support`) | Support | "When something is bothering you, what helps most?" Just listen, Help me understand, Help me decide, Help me find the right words: one, or none. | Support mode |
 | 4 (`onboarding/preview`) | Your Card | "Imagine seeing things this clearly." The real Clarity Card component, labelled "Example Clarity Card", for the first interest they picked (or, with none, their support mode, or else the general one). Each part's label can be tapped to say what it means. | Nothing |
-| 5 (`onboarding/ready`) | Start | "Your first session starts here." The guide's first question, as it will open. **Start my first clarity session** opens a new, empty session in the chat; **I'll explore first** opens Home. | Onboarding finished, once the account confirms it |
+| 5 (`onboarding/evening`) | Evening | "A call in the evening?" "A few minutes to talk over your day." Times from 6 pm to 9:30 pm, 8 pm picked to start. **Call me at 8:00 pm** asks for notification permission and sets it; **Not now** leaves it off. Where it can't ring (a browser, or notifications off) the screen says so and **Continue** moves on. | The time, on this phone, only on a yes |
+| 6 (`onboarding/ready`) | Start | "Your first session starts here." The guide's first question, as it will open. **Start my first clarity session** opens a new, empty session in the chat; **I'll explore first** opens Home. | Onboarding finished, once the account confirms it |
 
-Every step goes on only once the account has saved it. If it can't (offline, say), the step stays,
+Every step but the evening call goes on only once the account has saved it. If it can't (offline, say), the step stays,
 the choices stay as they were, and it says "We couldn't save your progress. Check your connection
 and try again." with **Retry**, which sends the same save again.
 

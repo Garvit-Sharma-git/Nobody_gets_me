@@ -66,6 +66,7 @@ export type PreferencesState = Preferences & {
   setCallVoice: (voice: Preferences['callVoice']) => void;
   setSounds: (on: boolean) => void;
   setPauseAnimal: (animal: Preferences['pauseAnimal']) => void;
+  setEveningCall: (at: Preferences['eveningCall']) => void;
   reset: () => void;
 };
 

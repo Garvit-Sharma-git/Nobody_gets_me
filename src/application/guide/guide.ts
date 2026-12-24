@@ -2,6 +2,7 @@ import * as lines from '@/application/guide/guide-lines';
 import { answerFor, clarifySession, type LayOutDeps, MovedOn } from '@/application/guide/lay-out';
 import { EngineError } from '@/application/ports/reflection-engine';
 import type { CallsState, CardsState, Port } from '@/application/ports/state';
+import type { CallOpening } from '@/domain/calls/types';
 import { buildReflection } from '@/domain/cards/build-reflection';
 import { cardFromSession } from '@/domain/cards/clarity-card';
 import type { ChatMessage, ChatStep, CheckStep } from '@/domain/clarity/types';
@@ -116,11 +117,14 @@ export function createGuide(deps: GuideDeps) {
     }
   }
 
-  /** Starts the conversation with "What's on your mind?", or the question for their support mode. */
-  function openConversation(): ChatMessage {
+  /**
+   * Starts the conversation with "What's on your mind?", or the question for their support mode,
+   * or, on the evening call, with how the day went.
+   */
+  function openConversation(opening: CallOpening = 'usual'): ChatMessage {
     session().setStage('share');
     takeSupportMode();
-    return say(lines.openerFor(preferred()));
+    return say(opening === 'evening' ? lines.EVENING_OPENER : lines.openerFor(preferred()));
   }
 
   /**

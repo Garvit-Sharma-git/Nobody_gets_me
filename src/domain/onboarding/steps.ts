@@ -4,16 +4,24 @@ import type { AccountSetup, AppStatus, OnboardingData } from '@/domain/onboardin
  * Before an account, on the way to signing up: the hook, the age check, and a quick exercise
  * that shows the app's one big idea, what you know and what you're guessing, with made-up words.
  *
- * Then, signed in, onboarding's own five steps, which the progress bar counts:
+ * Then, signed in, onboarding's own six steps, which the progress bar counts:
  * 1. promise says what the app does and doesn't do, and records consent to the privacy notice;
  * 2. preferences asks, optionally, what tends to get stuck in their head (up to three);
  * 3. support asks, optionally, what helps most, which shapes every turn of a session;
  * 4. preview shows an example Clarity Card that fits their answers;
- * 5. ready opens the first session, or Home.
+ * 5. evening offers the evening call, at a time they pick; it stays off unless they say yes;
+ * 6. ready opens the first session, or Home.
  * Nothing is asked about the person until they've agreed to the promise step. There are no plans
  * in onboarding: Plus, once it launches, comes after a first real card (docs/plans.md).
  */
-export const ONBOARDING_STEPS = ['promise', 'preferences', 'support', 'preview', 'ready'] as const;
+export const ONBOARDING_STEPS = [
+  'promise',
+  'preferences',
+  'support',
+  'preview',
+  'evening',
+  'ready',
+] as const;
 
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 
@@ -23,6 +31,7 @@ export const STEP_LABELS: Record<OnboardingStep, string> = {
   preferences: 'Interests',
   support: 'Support',
   preview: 'Your Card',
+  evening: 'Evening',
   ready: 'Start',
 };
 

@@ -16,11 +16,19 @@ import { useTheme } from '@/presentation/hooks/use-theme';
  */
 export const unstable_settings = { anchor: '(tabs)' };
 
-/** Opens the card a revisit reminder was about, including when it launched the app. */
+/**
+ * Opens what a tapped reminder was about, including when it launched the app: the card a revisit
+ * reminder is for, or the evening call, ringing.
+ */
 function useReminderTaps() {
   const router = useRouter();
   useEffect(
-    () => onReminderOpened((id) => router.push({ pathname: '/revisit/[id]', params: { id } })),
+    () =>
+      onReminderOpened((reminder) =>
+        'revisit' in reminder
+          ? router.push({ pathname: '/revisit/[id]', params: { id: reminder.revisit } })
+          : router.push('/call/incoming'),
+      ),
     [router],
   );
 }
@@ -53,6 +61,7 @@ export default function AppLayout() {
       <Stack.Screen name="call/index" options={VOICE_SHEET_OPTIONS} />
       <Stack.Screen name="call/voice" options={VOICE_SHEET_OPTIONS} />
       <Stack.Screen name="call/live" options={{ gestureEnabled: false }} />
+      <Stack.Screen name="call/incoming" options={{ animation: 'fade' }} />
       <Stack.Screen name="session/edit-line" options={sheet} />
       <Stack.Screen name="session/edit-card" options={sheet} />
       <Stack.Screen name="revisit/[id]" options={sheet} />

@@ -34,7 +34,7 @@ export default function PreviewScreen() {
             label="Continue"
             icon="arrow-forward"
             haptic="confirm"
-            onPress={() => goTo('ready')}
+            onPress={() => goTo('evening')}
           />
         </>
       }>

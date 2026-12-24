@@ -1,7 +1,7 @@
 import type { Guide } from '@/application/guide/guide';
 import type { Hearing, SpeechListener, SpeechVoice } from '@/application/ports/speech';
 import type { CallsState, Port, SessionState } from '@/application/ports/state';
-import type { CallSession, CallVoice } from '@/domain/calls/types';
+import type { CallOpening, CallSession, CallVoice } from '@/domain/calls/types';
 import type { ChatMessage } from '@/domain/clarity/types';
 import { detectSafetyConcern } from '@/domain/safety/detect';
 import { type SessionSnapshot, snapshotOf } from '@/domain/session/session';
@@ -91,7 +91,7 @@ export type CallView = {
  * next step feels right. A pause ends the person's turn, as on a phone call. Every line goes into
  * the call's transcript as it happens, and crisis words bring up help instead of anything else.
  */
-export function createCall(deps: CallDeps, voice: CallVoice) {
+export function createCall(deps: CallDeps, voice: CallVoice, opening: CallOpening = 'usual') {
   const { guide, listener, voiceOut } = deps;
   const calls = deps.calls.getState;
   const conversation = deps.conversation.getState;
@@ -494,7 +494,7 @@ export function createCall(deps: CallDeps, voice: CallVoice) {
       calls().update(callId, { input: 'typed' });
     }
     routed = listener.routeAudio(view.speaker);
-    speakAll([guide.openConversation()], () => void startTurn());
+    speakAll([guide.openConversation(opening)], () => void startTurn());
   };
 
   return {

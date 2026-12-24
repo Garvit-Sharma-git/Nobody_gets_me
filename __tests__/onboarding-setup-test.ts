@@ -52,13 +52,21 @@ const user = (setup: AccountSetup | null, adultConfirmedAt: string | null = at):
 });
 
 describe('onboarding’s steps', () => {
-  test('five after signing in, with their names, and no plans', () => {
-    expect(ONBOARDING_STEPS).toEqual(['promise', 'preferences', 'support', 'preview', 'ready']);
+  test('six after signing in, with their names, and no plans', () => {
+    expect(ONBOARDING_STEPS).toEqual([
+      'promise',
+      'preferences',
+      'support',
+      'preview',
+      'evening',
+      'ready',
+    ]);
     expect(ONBOARDING_STEPS.map((step) => STEP_LABELS[step])).toEqual([
       'Consent',
       'Interests',
       'Support',
       'Your Card',
+      'Evening',
       'Start',
     ]);
     expect(ONBOARDING_STEPS).not.toContain('plus');

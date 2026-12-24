@@ -15,7 +15,7 @@ import { motion, radius, spacing } from '@/presentation/theme/tokens';
 const WIDTH = 132;
 
 /**
- * How far along onboarding is: five steps, with the name of this one under the bar. It picks up
+ * How far along onboarding is: six steps, with the name of this one under the bar. It picks up
  * where the last screen left it and slides on, forward or back.
  */
 export function StepProgress({ step }: { step: OnboardingStep }) {

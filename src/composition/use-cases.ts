@@ -5,6 +5,7 @@ import { createDictation } from '@/application/dictation/dictation';
 import { createGuide } from '@/application/guide/guide';
 import { createOnboarding } from '@/application/onboarding/onboarding';
 import { createDeleteEverything } from '@/application/privacy/delete-everything';
+import { createEveningCall } from '@/application/reminders/evening-call';
 import { accountRecord, auth } from '@/composition/account';
 import { reflectionEngine } from '@/composition/backend';
 import { speechListener, speechVoice } from '@/composition/device';
@@ -19,7 +20,7 @@ import {
   useReflectionsStore,
   useSessionStore,
 } from '@/composition/stores';
-import type { CallVoice } from '@/domain/calls/types';
+import type { CallOpening, CallVoice } from '@/domain/calls/types';
 import { reminderScheduler } from '@/infrastructure/device/reminders';
 
 const guideDeps = {
@@ -45,7 +46,7 @@ const callGuide = createGuide({ ...guideDeps, session: callSessionStore });
 
 export const openCallInChat = createOpenCallInChat({ chat: useSessionStore, guide: chatGuide });
 
-export const newCall = (voice: CallVoice) =>
+export const newCall = (voice: CallVoice, opening: CallOpening = 'usual') =>
   createCall(
     {
       guide: callGuide,
@@ -55,6 +56,7 @@ export const newCall = (voice: CallVoice) =>
       voiceOut: speechVoice,
     },
     voice,
+    opening,
   );
 
 export const newDictation = (onListening: (listening: boolean) => void) =>
@@ -63,6 +65,12 @@ export const newDictation = (onListening: (listening: boolean) => void) =>
 export const savedCards = createSavedCards({
   cards: useReflectionsStore,
   scheduler: reminderScheduler,
+});
+
+/** The evening call, turned on and off from onboarding and Settings. */
+export const eveningCall = createEveningCall({
+  scheduler: reminderScheduler,
+  preferences: usePreferencesStore,
 });
 
 const everythingOnThisPhone = {
@@ -75,6 +83,7 @@ const everythingOnThisPhone = {
   chat: useSessionStore,
   call: callSessionStore,
   onboarding: useOnboardingStore,
+  cancelEveningCall: reminderScheduler.cancelEveningCall,
 };
 
 const clearEverything = createDeleteEverything(everythingOnThisPhone);
