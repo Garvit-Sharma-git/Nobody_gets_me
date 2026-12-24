@@ -1,9 +1,11 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { CARD_LINES, type CardData } from '@/domain/cards/clarity-card';
 import { FEELINGS, NEEDS, NEXT_STEPS } from '@/domain/clarity/taxonomy';
+import { FadeIn } from '@/presentation/components/fade-in';
 import { Icon } from '@/presentation/components/icon';
+import { PressableScale } from '@/presentation/components/pressable-scale';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { UntangleMark } from '@/presentation/components/untangle-mark';
 import { CrisisCard } from '@/presentation/features/reflect/components/crisis-card';
@@ -12,12 +14,57 @@ import { useTheme } from '@/presentation/hooks/use-theme';
 import { friendlyDate } from '@/presentation/lib/dates';
 import { elevation, radius, spacing } from '@/presentation/theme/tokens';
 
-function Section({ label, children }: { label: string; children: ReactNode }) {
+/** The parts of a card that can carry a short explanation, as an example card does. */
+export type CardPart = 'happened' | 'feel' | 'know' | 'assume' | 'perspective' | 'matters' | 'next';
+
+function Section({
+  label,
+  explanation,
+  children,
+}: {
+  label: string;
+  /** When given, the label can be tapped to show what this part of the card means. */
+  explanation?: string;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  if (!explanation) {
+    return (
+      <View style={styles.section}>
+        <ThemedText variant="overline" color="textMuted" accessibilityRole="header">
+          {label}
+        </ThemedText>
+        {children}
+      </View>
+    );
+  }
+  const name = label.charAt(0) + label.slice(1).toLowerCase();
   return (
     <View style={styles.section}>
-      <ThemedText variant="overline" color="textMuted" accessibilityRole="header">
-        {label}
-      </ThemedText>
+      <PressableScale
+        testID={`explain-${label.toLowerCase().replace(/\s+/g, '-')}`}
+        accessibilityRole="button"
+        accessibilityLabel={`${name}. What does this mean?`}
+        accessibilityState={{ expanded: open }}
+        pressedScale={0.98}
+        onPress={() => setOpen(!open)}
+        style={styles.explainRow}>
+        <ThemedText variant="overline" color="textMuted">
+          {label}
+        </ThemedText>
+        <Icon
+          name={open ? 'information-circle' : 'information-circle-outline'}
+          size={16}
+          color="primary"
+        />
+      </PressableScale>
+      {open ? (
+        <FadeIn>
+          <ThemedText variant="caption" color="primary">
+            {explanation}
+          </ThemedText>
+        </FadeIn>
+      ) : null}
       {children}
     </View>
   );
@@ -58,26 +105,45 @@ function Bullets({ lines }: { lines: string[] }) {
  * what I may be assuming, another perspective, what matters to me, and my next step. Quiet and
  * editorial, so it reads in under a minute.
  */
-export function ClarityCardView({ card, footer }: { card: CardData; footer?: ReactNode }) {
+export function ClarityCardView({
+  card,
+  footer,
+  example = false,
+  explain,
+}: {
+  card: CardData;
+  footer?: ReactNode;
+  /** A made-up card, as onboarding shows: labelled as an example, with no date. */
+  example?: boolean;
+  /** Short explanations to show when a part's label is tapped. */
+  explain?: Partial<Record<CardPart, string>>;
+}) {
   const { colors } = useTheme();
   const divider = { backgroundColor: colors.border };
   const step = card.nextStep ? NEXT_STEPS[card.nextStep.kind] : null;
 
   return (
     <View
-      testID="clarity-card"
+      testID={example ? 'example-card' : 'clarity-card'}
       style={[styles.card, { backgroundColor: colors.surface, boxShadow: elevation.lifted }]}>
       <View style={[styles.header, { backgroundColor: colors.primarySoft }]}>
         <View style={styles.headerRow}>
           <View style={[styles.mark, { backgroundColor: colors.primary }]}>
             <UntangleMark size={16} />
           </View>
-          <ThemedText variant="overline" color="primary" style={styles.flex}>
-            CLARITY CARD
+          <ThemedText
+            testID="card-label"
+            variant="overline"
+            color="primary"
+            accessibilityLabel={example ? 'Example Clarity Card' : 'Clarity Card'}
+            style={styles.flex}>
+            {example ? 'EXAMPLE CLARITY CARD' : 'CLARITY CARD'}
           </ThemedText>
-          <ThemedText variant="caption" color="textMuted">
-            {friendlyDate(card.date)}
-          </ThemedText>
+          {example ? null : (
+            <ThemedText variant="caption" color="textMuted">
+              {friendlyDate(card.date)}
+            </ThemedText>
+          )}
         </View>
         <ThemedText variant="title" accessibilityRole="header">
           {card.title}
@@ -87,11 +153,11 @@ export function ClarityCardView({ card, footer }: { card: CardData; footer?: Rea
       <View style={styles.body}>
         {card.concern ? <CrisisCard concern="abuse" /> : null}
 
-        <Section label="WHAT HAPPENED">
+        <Section label="WHAT HAPPENED" explanation={explain?.happened}>
           <ThemedText variant="callout">{card.summary}</ThemedText>
         </Section>
         {card.feelings.length > 0 ? (
-          <Section label="WHAT I FEEL">
+          <Section label="WHAT I FEEL" explanation={explain?.feel}>
             <Words words={card.feelings.map((id) => FEELINGS[id].label)} />
           </Section>
         ) : null}
@@ -100,12 +166,12 @@ export function ClarityCardView({ card, footer }: { card: CardData; footer?: Rea
           <View style={[styles.divider, divider]} />
         ) : null}
         {card.known.length > 0 ? (
-          <Section label="WHAT I KNOW">
+          <Section label="WHAT I KNOW" explanation={explain?.know}>
             <Bullets lines={card.known} />
           </Section>
         ) : null}
         {card.assumed.length > 0 ? (
-          <Section label="WHAT I MAY BE ASSUMING">
+          <Section label="WHAT I MAY BE ASSUMING" explanation={explain?.assume}>
             <Bullets lines={card.assumed} />
           </Section>
         ) : null}
@@ -113,7 +179,7 @@ export function ClarityCardView({ card, footer }: { card: CardData; footer?: Rea
         {card.perspective ? (
           <>
             <View style={[styles.divider, divider]} />
-            <Section label="ANOTHER PERSPECTIVE">
+            <Section label="ANOTHER PERSPECTIVE" explanation={explain?.perspective}>
               <View style={[styles.quote, { borderLeftColor: colors.primary }]}>
                 <ThemedText variant="body" style={styles.perspective}>
                   {card.perspective}
@@ -125,12 +191,12 @@ export function ClarityCardView({ card, footer }: { card: CardData; footer?: Rea
 
         {card.needs.length > 0 || step ? <View style={[styles.divider, divider]} /> : null}
         {card.needs.length > 0 ? (
-          <Section label="WHAT MATTERS TO ME">
+          <Section label="WHAT MATTERS TO ME" explanation={explain?.matters}>
             <Words words={card.needs.map((id) => NEEDS[id].label)} />
           </Section>
         ) : null}
         {step && card.nextStep ? (
-          <Section label="MY NEXT STEP">
+          <Section label="MY NEXT STEP" explanation={explain?.next}>
             <View style={[styles.step, { backgroundColor: colors.primarySoft }]}>
               <Icon name={NEXT_STEP_ICON[card.nextStep.kind]} size={20} color="primary" />
               <View style={styles.flex}>
@@ -186,6 +252,13 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: spacing.xs + 2,
+  },
+  explainRow: {
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    gap: spacing.xs,
+    minHeight: 32,
   },
   chips: {
     flexDirection: 'row',

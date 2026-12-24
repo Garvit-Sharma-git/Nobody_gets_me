@@ -6,8 +6,11 @@ type Resettable = Port<{ reset: () => void }>;
 
 /**
  * Removes everything the app keeps: saved chats, calls, feedback, reminders, the app lock,
- * settings, and the chat that's open but not saved. Onboarding resets last, because the route
- * guards then take the person back to the welcome screen.
+ * settings, and the chat that's open but not saved, from this phone. Onboarding resets last,
+ * because the route guards then take the person back to the start of onboarding.
+ *
+ * Logging out uses this on its own. "Delete everything" and "Delete my data" first clear how the
+ * account set the app up (see `composition/use-cases.ts`), so logging back in starts afresh too.
  */
 export function createDeleteEverything(kept: {
   savedCards: Pick<SavedCards, 'removeAll'>;

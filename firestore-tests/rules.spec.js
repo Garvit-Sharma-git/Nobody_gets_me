@@ -1,0 +1,203 @@
+/**
+ * The account record's rules (firestore.rules), field by field, with the field names the app's
+ * AccountRecord adapter writes (src/infrastructure/auth/account-setup.ts). Runs against the
+ * Firestore emulator only.
+ */
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+} = require('@firebase/rules-unit-testing');
+
+const now = () => new Date().toISOString();
+const thisYear = new Date().getUTCFullYear();
+
+/** A finished setup, as the app writes it. */
+const setup = () => ({
+  privacyConsent: { version: '2026-12-24.1-draft', acceptedAt: now() },
+  safetyAcknowledgedAt: now(),
+  onboardingCompletedAt: now(),
+  interests: ['dating', 'work'],
+  supportMode: 'wording',
+});
+
+let env;
+
+beforeAll(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'demo-nobody-gets-me',
+    firestore: {
+      rules: readFileSync(join(__dirname, '..', 'firestore.rules'), 'utf8'),
+      host: '127.0.0.1',
+      port: 8080,
+    },
+  });
+});
+
+afterAll(async () => {
+  await env?.cleanup();
+});
+
+beforeEach(async () => {
+  await env.clearFirestore();
+});
+
+const as = (uid) => env.authenticatedContext(uid).firestore();
+const anonymous = () => env.unauthenticatedContext().firestore();
+/** A record that's already there, written past the rules, as if by an earlier version. */
+const existing = (uid, data) =>
+  env.withSecurityRulesDisabled((context) => context.firestore().doc(`users/${uid}`).set(data));
+
+describe('whose record', () => {
+  test('1. a signed-in person can read their own record', async () => {
+    await existing('alice', { adultConfirmedAt: now() });
+    await assertSucceeds(as('alice').doc('users/alice').get());
+  });
+
+  test('2. and change the fields it may hold', async () => {
+    await existing('alice', { adultConfirmedAt: now() });
+    await assertSucceeds(as('alice').doc('users/alice').set(setup(), { merge: true }));
+    await assertSucceeds(
+      as('alice').doc('users/alice').set({ interests: [], supportMode: null }, { merge: true }),
+    );
+    await assertSucceeds(
+      as('alice').doc('users/alice').set(
+        {
+          privacyConsent: null,
+          safetyAcknowledgedAt: null,
+          onboardingCompletedAt: null,
+          interests: [],
+          supportMode: null,
+        },
+        { merge: true },
+      ),
+    );
+  });
+
+  test('a new record can start with only the age outcome, as sign-up writes it', async () => {
+    await assertSucceeds(as('alice').doc('users/alice').set({ adultConfirmedAt: now() }));
+  });
+
+  test('3. nobody can read or write anyone else’s', async () => {
+    await existing('bob', { adultConfirmedAt: now() });
+    await assertFails(as('alice').doc('users/bob').get());
+    await assertFails(as('alice').doc('users/bob').set(setup(), { merge: true }));
+    await assertFails(as('alice').doc('users/bob').delete());
+    await assertFails(as('alice').doc('users/carol').set({ adultConfirmedAt: now() }));
+  });
+
+  test('4. nobody signed out can read or write any', async () => {
+    await existing('alice', { adultConfirmedAt: now() });
+    await assertFails(anonymous().doc('users/alice').get());
+    await assertFails(anonymous().doc('users/alice').set(setup(), { merge: true }));
+    await assertFails(anonymous().collection('users').get());
+  });
+
+  test('a person may delete their own, with their account', async () => {
+    await existing('alice', { adultConfirmedAt: now() });
+    await assertSucceeds(as('alice').doc('users/alice').delete());
+  });
+
+  test('nothing else in the database can be read or written', async () => {
+    await assertFails(as('alice').doc('sessions/alice').set({ text: 'hello' }));
+    await assertFails(as('alice').collection('users').get());
+  });
+});
+
+describe('what a record may hold', () => {
+  beforeEach(async () => {
+    await existing('alice', { adultConfirmedAt: now() });
+  });
+  const write = (data) => as('alice').doc('users/alice').set(data, { merge: true });
+
+  test('5. no other fields', async () => {
+    await assertFails(write({ plan: 'plus' }));
+    await assertFails(write({ birthYear: 2001 }));
+    await assertFails(write({ email: 'alice@example.com' }));
+  });
+
+  test('6. interests only from the six situations', async () => {
+    await assertSucceeds(write({ interests: ['overthinking', 'decisions', 'communication'] }));
+    await assertFails(write({ interests: ['astrology'] }));
+    await assertFails(write({ interests: 'dating' }));
+  });
+
+  test('7. three interests at most', async () => {
+    await assertFails(write({ interests: ['dating', 'work', 'decisions', 'friendship'] }));
+  });
+
+  test('8. a support mode is listen, understand, decide or wording, or none', async () => {
+    for (const supportMode of ['listen', 'understand', 'decide', 'wording', null]) {
+      await assertSucceeds(write({ supportMode }));
+    }
+    for (const supportMode of ['words', 'therapist', '', 3]) {
+      await assertFails(write({ supportMode }));
+    }
+  });
+
+  test('9. consent names a real notice version', async () => {
+    await assertSucceeds(
+      write({ privacyConsent: { version: '2026-12-24.1-draft', acceptedAt: now() } }),
+    );
+    await assertSucceeds(write({ privacyConsent: { version: '2027-02-01.2', acceptedAt: now() } }));
+    for (const version of ['latest', '', 'x'.repeat(30), 7]) {
+      await assertFails(write({ privacyConsent: { version, acceptedAt: now() } }));
+    }
+    await assertFails(
+      write({ privacyConsent: { version: '2026-12-24.1-draft', acceptedAt: now(), note: 'hi' } }),
+    );
+  });
+
+  test('10. consent, and every other time, is a real timestamp', async () => {
+    for (const acceptedAt of ['yesterday', '2026-12-24', '', 1735000000000, 'x'.repeat(40)]) {
+      await assertFails(write({ privacyConsent: { version: '2026-12-24.1-draft', acceptedAt } }));
+    }
+    await assertFails(write({ onboardingCompletedAt: 'done' }));
+    await assertFails(write({ safetyAcknowledgedAt: true }));
+  });
+
+  test('12. no room for anything someone writes in a session', async () => {
+    await assertFails(write({ messages: ['They haven’t replied since Tuesday'] }));
+    await assertFails(
+      write({ onboardingCompletedAt: 'They haven’t replied since Tuesday and I keep checking' }),
+    );
+    await assertFails(write({ interests: ['They haven’t replied since Tuesday'] }));
+  });
+});
+
+describe('11. the age outcome', () => {
+  test('is the moment it was confirmed, so a birth date can’t be stored in it', async () => {
+    await assertFails(
+      as('alice').doc('users/alice').set({ adultConfirmedAt: '2001-06-15T00:00:00.000Z' }),
+    );
+    await assertFails(as('alice').doc('users/alice').set({ adultConfirmedAt: '2001-06' }));
+    await assertSucceeds(as('alice').doc('users/alice').set({ adultConfirmedAt: now() }));
+  });
+
+  test('can be added once, around New Year too, and never changed or removed', async () => {
+    await existing('alice', setup());
+    await assertFails(
+      as('alice')
+        .doc('users/alice')
+        .set({ adultConfirmedAt: `${thisYear - 18}-01-01T00:00:00.000Z` }, { merge: true }),
+    );
+    await assertSucceeds(
+      as('alice')
+        .doc('users/alice')
+        .set({ adultConfirmedAt: `${thisYear - 1}-12-31T23:59:00.000Z` }, { merge: true }),
+    );
+    await assertFails(
+      as('alice').doc('users/alice').set({ adultConfirmedAt: now() }, { merge: true }),
+    );
+    await assertFails(
+      as('alice').doc('users/alice').set({ adultConfirmedAt: null }, { merge: true }),
+    );
+  });
+
+  test('an older record keeps its outcome while the rest changes', async () => {
+    await existing('alice', { adultConfirmedAt: '2024-03-01T10:00:00.000Z' });
+    await assertSucceeds(as('alice').doc('users/alice').set(setup(), { merge: true }));
+  });
+});

@@ -8,20 +8,27 @@ import { haptic } from '@/presentation/lib/haptics';
 import type { ColorName } from '@/presentation/theme/colors';
 import { largeText, radius, spacing } from '@/presentation/theme/tokens';
 
-/** A big, full-width answer. A check and a border mark the choice, never colour alone. */
+/**
+ * A big, full-width answer, with an optional line under it. A check and a border mark the choice,
+ * never colour alone. A disabled row stays readable, a little faded, and still says why on a tap.
+ */
 export function OptionRow({
   label,
+  line,
   icon,
   tint,
   selected,
+  disabled = false,
   onSelect,
   role,
   testID,
 }: {
   label: string;
+  line?: string;
   icon: IconName;
   tint: ColorName;
   selected: boolean;
+  disabled?: boolean;
   onSelect: () => void;
   role: 'radio' | 'checkbox';
   testID?: string;
@@ -32,16 +39,17 @@ export function OptionRow({
     <PressableScale
       testID={testID}
       accessibilityRole={role}
-      accessibilityState={{ checked: selected }}
-      accessibilityLabel={label}
+      accessibilityState={{ checked: selected, disabled }}
+      accessibilityLabel={line ? `${label} ${line}` : label}
       onPress={() => {
-        if (!selected) {
+        if (!selected && !disabled) {
           haptic('selection');
         }
         onSelect();
       }}
       style={[
         styles.row,
+        disabled && styles.resting,
         {
           backgroundColor: selected ? colors.primarySoft : colors.surface,
           borderColor: selected ? colors.primary : colors.surface,
@@ -52,9 +60,14 @@ export function OptionRow({
           <Icon name={icon} size={22} />
         </View>
       )}
-      <ThemedText variant="bodyStrong" style={styles.label}>
-        {label}
-      </ThemedText>
+      <View style={styles.words}>
+        <ThemedText variant="bodyStrong">{label}</ThemedText>
+        {line ? (
+          <ThemedText variant="caption" color="textMuted">
+            {line}
+          </ThemedText>
+        ) : null}
+      </View>
       <Icon
         name={selected ? 'checkmark-circle' : 'ellipse-outline'}
         size={24}
@@ -75,6 +88,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md - 2,
     paddingVertical: spacing.sm + spacing.xs,
   },
+  // Faded, but its text still meets AA contrast: the rows rest, they don't disappear.
+  resting: {
+    opacity: 0.7,
+  },
   icon: {
     alignItems: 'center',
     borderRadius: radius.pill,
@@ -82,7 +99,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     width: 44,
   },
-  label: {
+  words: {
     flex: 1,
+    gap: 2,
   },
 });

@@ -15,9 +15,9 @@ const promised: OnboardingData = {
 const done: OnboardingData = { ...promised, completedAt: at };
 
 describe('onboarding status', () => {
-  test('a new person starts at the welcome screen', () => {
+  test('a new person starts at the promise step, once signed in', () => {
     expect(getAppStatus(initialOnboardingData, 'v2', true)).toBe('onboarding');
-    expect(resumeStep(initialOnboardingData, 'v2')).toBe('welcome');
+    expect(resumeStep(initialOnboardingData, 'v2')).toBe('promise');
   });
 
   test('after the promise, the optional preferences come next', () => {
@@ -82,5 +82,17 @@ describe('saved onboarding', () => {
     await useOnboardingStore.persist.rehydrate();
     expect(useOnboardingStore.getState()).toMatchObject({ completedAt: at, interests: ['dating'] });
     expect(useOnboardingStore.getState()).not.toHaveProperty('startContext');
+  });
+
+  test('onboarding saved before support modes starts with none picked', async () => {
+    const { supportMode, ...before } = { ...done, interests: ['work'] };
+    expect(supportMode).toBeNull();
+    await AsyncStorage.setItem('ngm.onboarding', JSON.stringify({ state: before, version: 2 }));
+    await useOnboardingStore.persist.rehydrate();
+    expect(useOnboardingStore.getState()).toMatchObject({
+      completedAt: at,
+      interests: ['work'],
+      supportMode: null,
+    });
   });
 });

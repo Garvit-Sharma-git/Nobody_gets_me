@@ -46,6 +46,11 @@ export const TRAPS = [
 ] as const;
 export const TOPICS = ['friendship', 'dating', 'something-else'] as const;
 export const NEXT_STEPS = ['ask', 'wait', 'express', 'boundary', 'let-go', 'reflect'] as const;
+/** How the person likes to be helped. Matches `SupportMode` in the app's src/domain/onboarding/types.ts. */
+export const SUPPORT_MODES = ['listen', 'understand', 'decide', 'wording'] as const;
+export type SupportMode = (typeof SUPPORT_MODES)[number];
+/** What a session uses when the app sends none, as an app from before support modes does. */
+export const DEFAULT_SUPPORT_MODE: SupportMode = 'understand';
 
 const feelingId = z.enum(FEELINGS);
 const needId = z.enum(NEEDS);
@@ -53,6 +58,8 @@ const trapId = z.enum(TRAPS);
 const topic = z.enum(TOPICS);
 const nextStepKind = z.enum(NEXT_STEPS);
 const side = z.enum(['known', 'assumed']);
+/** Sent with every request that's part of a session. Anything else is refused, never guessed at. */
+const supportMode = z.enum(SUPPORT_MODES).default(DEFAULT_SUPPORT_MODE);
 
 // What the app sends
 
@@ -69,6 +76,7 @@ export const requestSchema = z.discriminatedUnion('action', [
       )
       .min(1)
       .max(30),
+    supportMode,
   }),
   z.object({
     action: z.literal('clarify'),
@@ -81,6 +89,7 @@ export const requestSchema = z.discriminatedUnion('action', [
       .default([]),
     /** Optional. A random id for the session, so laying it out again doesn't count twice. */
     sessionId: z.uuid().optional(),
+    supportMode,
   }),
   z.object({
     action: z.literal('draft'),
@@ -98,6 +107,7 @@ export const requestSchema = z.discriminatedUnion('action', [
     feelings: z.array(feelingId).max(15).default([]),
     needs: z.array(needId).max(11).default([]),
     perspectives: z.array(z.string().max(400)).max(3).default([]),
+    supportMode,
   }),
 ]);
 

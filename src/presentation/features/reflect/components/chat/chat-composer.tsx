@@ -1,5 +1,12 @@
-import { type ReactNode, useEffect, useState } from 'react';
-import { Platform, StyleSheet, TextInput, type TextStyle, View } from 'react-native';
+import { type ReactNode, type Ref, useEffect, useState } from 'react';
+import {
+  Platform,
+  StyleSheet,
+  TextInput,
+  type TextInputInstance,
+  type TextStyle,
+  View,
+} from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -123,6 +130,9 @@ export function ChatComposer({
   placeholder,
   disabled = false,
   extra,
+  inputRef,
+  selection,
+  onSelectionChange,
 }: {
   value: string;
   onChange: (text: string) => void;
@@ -130,6 +140,11 @@ export function ChatComposer({
   placeholder: string;
   disabled?: boolean;
   extra?: ReactNode;
+  /** The box itself, so a starter prompt can put the cursor in it. */
+  inputRef?: Ref<TextInputInstance>;
+  /** Where the cursor goes, once, such as at the end of a starter prompt. */
+  selection?: { start: number; end: number };
+  onSelectionChange?: () => void;
 }) {
   const { colors } = useTheme();
   const [note, setNote] = useState<string | null>(null);
@@ -225,7 +240,10 @@ export function ChatComposer({
             },
           ]}>
           <TextInput
+            ref={inputRef}
             testID="chat-input"
+            selection={selection}
+            onSelectionChange={onSelectionChange}
             accessibilityLabel={placeholder}
             value={value}
             onChangeText={type}

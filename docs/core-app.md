@@ -27,8 +27,11 @@ tap plays them again, and with reduced motion nothing moves. Behind them is a sm
 follows the time of day: a sun in the morning and afternoon, a moon in the evening. Below it are
 **Start a chat** (or **Continue your chat**) and two tiles: the **one-minute pause**, with the
 chosen animal asleep, and **Talk it out loud**, which starts a call. The free sessions left are counted in
-Settings, and saved cards in History. The Chat tab opens on an empty box, with no suggested
-prompts.
+Settings, and saved cards in History. The Chat tab opens on an empty box, with three starter
+prompts above it, in two rows at most: one for each interest the person picked, in their order,
+then general ones. A tap only fills the box, with the cursor at its end; typing or the close button
+hides them for that chat, and a new chat brings them back. The guide's first question, and every
+turn after it, follow the session's support mode (see below and `docs/onboarding.md`).
 
 The pause (`src/app/(app)/pause.tsx`) starts only when the person taps Start: six slow breaths,
 in for five seconds and out for five (`src/domain/wellbeing/pause.ts`). The person
@@ -150,8 +153,8 @@ replies and the guide still speaks.
 | Revisit | Did you take the next step? What happened after that? Do you see it differently now? "This feels resolved". Every answer is optional and joins the card. |
 | Help me say it | The person's draft and a suggested version side by side. "Keep mine" and "Use this one" are equal choices; both copy. Nothing is ever sent. |
 | Feedback | Not helpful, Got it wrong, Felt judgmental, Unsafe or harmful, and an optional note. "Unsafe" shows help lines. Kept encrypted on the phone until the backend exists. |
-| Plans | Free: 3 sessions a month. Plus: unlimited, $5.99 a month or $39.99 a year. Payments aren't connected yet. |
-| Settings | The last tab. App lock, Face ID or fingerprint, privacy notice, revisit reminders, plan, help lines, delete all saved chats, delete all calls, delete everything, withdraw consent. |
+| Plans | Off for now: `ENABLE_PLUS_PURCHASES = false` hides every plans screen and purchase, and a link to one goes Home. The code is kept for when a store is connected and the owner approves (see `docs/plans.md`). |
+| Settings | The last tab. App lock, Face ID or fingerprint, privacy notice, call voice, revisit reminders, your starting point (interests and what helps most), plan, help lines, delete all saved chats, delete all calls, delete everything, withdraw consent. |
 
 ## Rules that shape the experience
 
@@ -161,9 +164,16 @@ replies and the guide still speaks.
   day. It says "You asked to revisit this today. Would you like to check in?", never arrives
   between 10 pm and 8 am, and shows nothing personal on the lock screen. If notifications are
   off, it waits on Home.
-- **Three free sessions a month.** A session counts once the AI lays it out. When they're used
-  up, the plans explain why before a new session starts. Never mid-session, never on safety help,
-  and saved cards are never locked.
+- **Three free sessions a month.** A session counts once the AI lays it out, and the AI Worker
+  enforces the limit, so nothing on the phone can lift it. When they're used up, the chat says so
+  ("You've used your free Clarity Sessions."), with the server's reset date if it gave one, and
+  only two ways on: View saved Clarity Cards and Return to Home. No purchase is offered anywhere
+  while Plus is off, and saved cards and help are never locked.
+- **Support modes.** Each new session takes a copy of how the person likes to be helped (just
+  listen, help me understand, help me decide, help me find the right words; `understand` when
+  none is picked). Every request in that session sends it as `supportMode`, and the AI Worker puts
+  its instruction in the system prompt, after the tone and safety rules, which always win. Changing
+  it in Settings affects new sessions only.
 - **The app lock** covers sheets too. After five wrong PINs each further try waits, from 30
   seconds up to 15 minutes. A forgotten PIN can't be read back, so "Forgot your PIN?" logs out and
   clears the phone. If the keystore can't be read, a phone with a lock set stays locked.
@@ -200,11 +210,11 @@ The function receives `{ action, ...payload }`. Answers are validated against `s
 
 | Action | Payload | Returns |
 | --- | --- | --- |
-| `converse` | `turns` (`[{ from: 'you' \| 'guide', text }]`, up to 30) | `{ reply, offerCard }`: the guide's next turn, under 500 characters, and whether things seem clear enough to offer the card |
+| `converse` | `turns` (`[{ from: 'you' \| 'guide', text }]`, up to 30), `supportMode` | `{ reply, offerCard }`: the guide's next turn, under 500 characters, and whether things seem clear enough to offer the card |
 | `follow-ups` | `text` | `{ questions: [{ text, why }] }`, zero to two; only the earlier step-by-step guide uses it |
-| `clarify` | `text`, `answers` (the talk as up to 12 question-and-answer pairs) | `title`, `summary`, `topic`, `feelings`, `needs`, `facts`, `assumptions` (each with a `trap` quoting the person, or `null`), `unknowns`, `perspectives` (none for abuse), `honestQuestion`, `concern`, `reflection` (one warm line) |
+| `clarify` | `text`, `answers` (the talk as up to 12 question-and-answer pairs), `supportMode` | `title`, `summary`, `topic`, `feelings`, `needs`, `facts`, `assumptions` (each with a `trap` quoting the person, or `null`), `unknowns`, `perspectives` (none for abuse), `honestQuestion`, `concern`, `reflection` (one warm line) |
 | `draft` | `style` (`calm`, `shorter`, `ask`, `boundary`), `draft`, `nextStep` | `{ message, tip }`, in the person's own voice |
-| `understand` | `step` (`feelings`, `sort`, `perspectives`, `next-step`), `reply`, current `feelings`, `needs`, `perspectives` | `{ agrees, feelings, needs, add, perspective, nextStep }`: what the person's reply to a check means |
+| `understand` | `step` (`feelings`, `sort`, `perspectives`, `next-step`), `reply`, current `feelings`, `needs`, `perspectives`, `supportMode` | `{ agrees, feelings, needs, add, perspective, nextStep }`: what the person's reply to a check means |
 
 The real AI must meet the PRD's tone rules, with a test set before launch: warm and calm, never
 "overreacting", no labels or diagnoses for anyone, tentative language ("One possibility is…",

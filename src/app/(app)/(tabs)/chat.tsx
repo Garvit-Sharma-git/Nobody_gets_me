@@ -1,23 +1,33 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
+import {
+  AppState,
+  ScrollView,
+  type ScrollViewInstance,
+  StyleSheet,
+  type TextInputInstance,
+  View,
+} from 'react-native';
 
-import { usePlansStore, useSessionStore } from '@/composition/stores';
+import { useOnboardingStore, usePlansStore, useSessionStore } from '@/composition/stores';
 import { chatGuide } from '@/composition/use-cases';
-import { STARTERS } from '@/domain/clarity/taxonomy';
+import { ENABLE_PLUS_PURCHASES } from '@/config/features';
+import { startersFor } from '@/domain/clarity/starters';
 import type { Stage } from '@/domain/clarity/types';
-import { FREE_SESSIONS_PER_MONTH, freeSessionsLeft } from '@/domain/plans/plans';
+import { FREE_SESSIONS_PER_MONTH, freeSessionsLeft, limitResetsOn } from '@/domain/plans/plans';
 import { FRESH_AFTER_MS } from '@/domain/session/session';
 import { AppScreen } from '@/presentation/components/app-screen';
 import { Button } from '@/presentation/components/button';
 import { Chip } from '@/presentation/components/chip';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { CallButton } from '@/presentation/features/calls/components/call-button';
+import { SessionLimit } from '@/presentation/features/plans/components/session-limit';
 import { ChatComposer } from '@/presentation/features/reflect/components/chat/chat-composer';
 import { MessageBubble } from '@/presentation/features/reflect/components/chat/message-bubble';
 import { NewChatButton } from '@/presentation/features/reflect/components/chat/new-chat-button';
 import { PrivacyNote } from '@/presentation/features/reflect/components/chat/privacy-note';
 import { SessionSteps } from '@/presentation/features/reflect/components/chat/session-steps';
+import { StarterPrompts } from '@/presentation/features/reflect/components/chat/starter-prompts';
 import { StepWidget } from '@/presentation/features/reflect/components/chat/step-widget';
 import { ThinkingBubble } from '@/presentation/features/reflect/components/chat/thinking-bubble';
 import { TimeMark } from '@/presentation/features/reflect/components/chat/time-mark';
@@ -58,15 +68,21 @@ function quietly(action: () => void) {
 export default function ChatTab() {
   const router = useRouter();
   const { colors } = useTheme();
-  const { prompt, fresh } = useLocalSearchParams<{ prompt?: string; fresh?: string }>();
+  const { fresh } = useLocalSearchParams<{ fresh?: string }>();
   const messages = useSessionStore((state) => state.messages);
   const stage = useSessionStore((state) => state.stage);
   const busy = useSessionStore((state) => state.busy);
   const counted = useSessionStore((state) => state.counted);
   const savedId = useSessionStore((state) => state.savedId);
   const left = usePlansStore((state) => freeSessionsLeft(state));
+  const resetsOn = usePlansStore((state) => limitResetsOn(state));
+  const interests = useOnboardingStore((state) => state.interests);
   const draft = useSessionStore((state) => state.draft);
   const setDraft = useSessionStore((state) => state.setDraft);
+  const startersHidden = useSessionStore((state) => state.startersHidden);
+  const input = useRef<TextInputInstance>(null);
+  // Set once, after a starter prompt goes in the box, so the cursor lands at its end.
+  const [selection, setSelection] = useState<{ start: number; end: number } | undefined>();
   const scroll = useRef<ScrollViewInstance>(null);
   const shownAt = useRef('');
   const newestY = useRef(0);
@@ -88,8 +104,7 @@ export default function ChatTab() {
     }
   }, []);
 
-  // Home's "Start a clarity session" begins again once the last chat is finished, and its prompts
-  // start the words off.
+  // Home's "Start a chat" begins again once the last chat is finished.
   useEffect(() => {
     quietly(() => {
       const state = useSessionStore.getState();
@@ -99,12 +114,7 @@ export default function ChatTab() {
         chatGuide.openConversation();
       }
     });
-    const starter = STARTERS[Number(prompt)]?.starter;
-    const current = useSessionStore.getState();
-    if (starter && !current.messages.some((message) => message.from === 'you')) {
-      current.setDraft(starter);
-    }
-  }, [fresh, prompt]);
+  }, [fresh]);
 
   // Each time the chat comes into view, or the app comes back to the front on it.
   useFocusEffect(
@@ -143,9 +153,32 @@ export default function ChatTab() {
   // A new session can't start once the month's free ones are used. Saved chats stay open.
   const outOfSessions = stage === 'share' && !counted && left <= 0;
   const placeholder = PLACEHOLDERS[stage];
+  // Only in a new chat with nothing written yet, until they type or hide them.
+  const starters =
+    stage === 'share' && !hasReplied && !draft && !startersHidden && !busy
+      ? startersFor(interests)
+      : [];
+
+  /** A starter prompt goes in the box, with the cursor at its end, ready to change. Never sent. */
+  const pickStarter = (text: string) => {
+    setDraft(text);
+    setSelection({ start: text.length, end: text.length });
+    requestAnimationFrame(() => input.current?.focus());
+  };
+
+  /** Typing, or talking or adding a photo, puts the starter prompts away for this chat. */
+  const write = (text: string) => {
+    if (text.length > 0 && !useSessionStore.getState().startersHidden) {
+      useSessionStore.getState().hideStarters();
+    }
+    setDraft(text);
+  };
 
   let footer: React.ReactNode = null;
-  if (outOfSessions) {
+  if (outOfSessions && !ENABLE_PLUS_PURCHASES) {
+    footer = <SessionLimit resetsOn={resetsOn} />;
+  } else if (outOfSessions) {
+    // Kept for when Plus can be bought (docs/plans.md).
     footer = (
       <View style={[styles.gate, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <ThemedText variant="label">
@@ -165,8 +198,11 @@ export default function ChatTab() {
   } else if (placeholder) {
     footer = (
       <ChatComposer
+        inputRef={input}
+        selection={selection}
+        onSelectionChange={() => setSelection(undefined)}
         value={draft}
-        onChange={setDraft}
+        onChange={write}
         onSend={() => void send()}
         placeholder={placeholder}
         disabled={busy}
@@ -195,6 +231,12 @@ export default function ChatTab() {
                 onSelect={() => void safely(() => chatGuide.skipQuestion())}
               />
             </View>
+          ) : starters.length > 0 ? (
+            <StarterPrompts
+              prompts={starters}
+              onPick={pickStarter}
+              onDismiss={() => useSessionStore.getState().hideStarters()}
+            />
           ) : null
         }
       />

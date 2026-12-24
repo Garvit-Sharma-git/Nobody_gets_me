@@ -5,6 +5,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 
 import { onReminderOpened } from '@/composition/device';
 import { useOnboardingStore } from '@/composition/stores';
+import { ENABLE_PLUS_PURCHASES } from '@/config/features';
 import { VOICE_SHEET_OPTIONS } from '@/presentation/features/calls/components/voice-sheet';
 import { useStartSession } from '@/presentation/features/reflect/use-start-session';
 import { useTheme } from '@/presentation/hooks/use-theme';
@@ -58,7 +59,11 @@ export default function AppLayout() {
       <Stack.Screen name="say-it" options={sheet} />
       <Stack.Screen name="pause" options={sheet} />
       <Stack.Screen name="feedback" options={sheet} />
-      <Stack.Screen name="plans" options={sheet} />
+      {/* Kept for when Plus can be bought; until then a link to it lands on Home. */}
+      <Stack.Protected guard={ENABLE_PLUS_PURCHASES} redirectTo={{ name: '(tabs)' }}>
+        <Stack.Screen name="plans" options={sheet} />
+      </Stack.Protected>
+      <Stack.Screen name="personalize" options={sheet} />
       <Stack.Screen name="app-lock" options={sheet} />
     </Stack>
   );

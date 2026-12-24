@@ -1,12 +1,13 @@
 import { MAX_FOLLOW_UPS, type ReflectionEngine } from '@/application/ports/reflection-engine';
 import type { PlansState, Port, SessionState } from '@/application/ports/state';
+import { DEFAULT_SUPPORT_MODE, supportModeOf } from '@/domain/onboarding/types';
 import { withSafety } from '@/domain/safety/detect';
 import { answersOf, conversationAnswers } from '@/domain/session/session';
 
 export type LayOutDeps = {
   session: Port<SessionState>;
   engine: ReflectionEngine;
-  plans: Port<Pick<PlansState, 'recordSession'>>;
+  plans: Port<Pick<PlansState, 'recordSession'> & Partial<Pick<PlansState, 'markLimitReached'>>>;
 };
 
 /** The person left this conversation, such as with "New chat", before the AI answered. */
@@ -58,7 +59,11 @@ export async function clarifySession({ session, engine, plans }: LayOutDeps): Pr
   }
   const answers = state.stage === 'talk' ? conversationAnswers(state) : answersOf(state);
   const clarity = await answerFor(session, () =>
-    engine.clarify({ text: state.text.trim(), answers }),
+    engine.clarify({
+      text: state.text.trim(),
+      answers,
+      supportMode: supportModeOf(state.supportMode) ?? DEFAULT_SUPPORT_MODE,
+    }),
   );
   const words = [state.text, ...answers.map((pair) => pair.answer)].join('\n');
   session.getState().setClarity(withSafety(clarity, words));

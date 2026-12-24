@@ -41,3 +41,10 @@ example
 # generated native folders
 /ios
 /android
+
+# Browser and emulator test output
+test-results/
+playwright-report/
+firestore-debug.log
+firebase-debug.log
+ui-debug.log

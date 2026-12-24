@@ -1,6 +1,7 @@
 import type { CardData } from '@/domain/cards/clarity-card';
 import { FEELINGS, NEEDS, NEXT_STEPS, TRAPS } from '@/domain/clarity/taxonomy';
 import type { FeelingId, Line, LineSide, NeedId, NextStep } from '@/domain/clarity/types';
+import type { SupportMode } from '@/domain/onboarding/types';
 
 /**
  * Everything the guide says, in the chat and aloud on a call. Warm, calm and tentative: it
@@ -75,10 +76,34 @@ export function greeting(hour: number): string {
   return 'Hi.';
 }
 
-/** The opener for a fresh start, when someone comes back to the chat after a while. */
-export function freshOpener(hour: number): GuideLine {
+/**
+ * The first question for each support mode the person picked in onboarding. It's only where the
+ * talk starts: they can take it anywhere, and the guide follows them.
+ */
+export const OPENING_QUESTIONS: Record<SupportMode, string> = {
+  listen: 'What’s been weighing on you?',
+  understand: 'What happened, and what part of it is bothering you most?',
+  decide: 'What are you trying to figure out?',
+  wording: 'What are you finding difficult to say?',
+};
+
+/** How a new conversation opens: "What's on your mind?", or the question for their support mode. */
+export function openerFor(mode: SupportMode | null): GuideLine {
+  if (!mode) {
+    return OPENER;
+  }
+  const question = OPENING_QUESTIONS[mode];
   return {
-    text: `${greeting(hour)} What’s on your mind? Take your time, and write it however it comes out.`,
+    text: `${question} Take your time, and write it however it comes out.`,
+    spoken: `Hi. ${question} Take your time.`,
+  };
+}
+
+/** The opener for a fresh start, when someone comes back to the chat after a while. */
+export function freshOpener(hour: number, mode: SupportMode | null = null): GuideLine {
+  const question = mode ? OPENING_QUESTIONS[mode] : 'What’s on your mind?';
+  return {
+    text: `${greeting(hour)} ${question} Take your time, and write it however it comes out.`,
   };
 }
 

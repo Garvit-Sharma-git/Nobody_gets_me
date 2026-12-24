@@ -9,11 +9,15 @@ import { spacing } from '@/presentation/theme/tokens';
 /** What the rest of a scene's screen needs: the top bar, the words, the buttons and the gaps. */
 const AROUND_THE_STAGE = 376;
 
-/** The room that's left for a scene, within reason. Below the minimum, the page scrolls instead. */
-export function useStageHeight(): number {
+/**
+ * The room that's left for a scene, within reason. Below the minimum, the page scrolls instead.
+ * `besides` is any more room the screen needs around the scene, such as a brand line or a taller
+ * headline.
+ */
+export function useStageHeight(besides = 0): number {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const left = height - insets.top - insets.bottom - AROUND_THE_STAGE;
+  const left = height - insets.top - insets.bottom - AROUND_THE_STAGE - besides;
   return Math.round(Math.min(420, Math.max(260, left)));
 }
 

@@ -3,8 +3,7 @@ import { buildReflection } from '@/domain/cards/build-reflection';
 import { cardFromReflection, cardText } from '@/domain/cards/clarity-card';
 import { dueRevisits, progressOf } from '@/domain/cards/progress';
 import type { Reflection } from '@/domain/cards/types';
-import { startersFor } from '@/domain/clarity/starters';
-import { STARTERS } from '@/domain/clarity/taxonomy';
+import { GENERAL_STARTERS, STARTER_PROMPTS, startersFor } from '@/domain/clarity/starters';
 import { answersOf } from '@/domain/session/session';
 import { BREATH_PULSES, pauseAt, pauseLength } from '@/domain/wellbeing/pause';
 import { pickQuote, QUOTES } from '@/domain/wellbeing/quotes';
@@ -277,11 +276,36 @@ describe('the one-minute pause', () => {
 });
 
 describe('starter prompts', () => {
-  test('the ones closest to what the person asked for come first', () => {
-    const order = startersFor(['friendship']);
-    expect(order).toHaveLength(3);
-    expect(STARTERS[order[0]].interests).toContain('friendship');
-    expect(startersFor([])).toEqual([0, 1, 2]);
+  test('one for each interest, in the order picked, then general ones, three at most', () => {
+    expect(startersFor(['work'])).toEqual([
+      STARTER_PROMPTS.work,
+      GENERAL_STARTERS[0],
+      GENERAL_STARTERS[1],
+    ]);
+    expect(startersFor(['dating', 'overthinking', 'communication', 'work'])).toEqual([
+      STARTER_PROMPTS.dating,
+      STARTER_PROMPTS.overthinking,
+      STARTER_PROMPTS.communication,
+    ]);
+    // Replaying a conversation is also a general one, and isn't shown twice.
+    expect(startersFor(['overthinking'])).toEqual(GENERAL_STARTERS);
+    expect(startersFor([])).toEqual(GENERAL_STARTERS);
+  });
+
+  test('each interest has its own prompt', () => {
+    expect(STARTER_PROMPTS).toEqual({
+      overthinking: 'I can’t stop replaying a conversation.',
+      decisions: 'I’m stuck between two choices.',
+      work: 'Something happened at work or school and I’m not sure how to respond.',
+      dating: 'I’m getting mixed signals and don’t know what to make of them.',
+      friendship: 'I feel like someone close to me has been distant lately.',
+      communication: 'There’s something I want to say, but I don’t know how to put it into words.',
+    });
+    expect(GENERAL_STARTERS).toEqual([
+      'I can’t stop replaying a conversation.',
+      'I’m not sure how to interpret something that happened.',
+      'I need help figuring out what to say next.',
+    ]);
   });
 });
 

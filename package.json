@@ -52,6 +52,8 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@playwright/test": "^1.66.1",
     "@testing-library/react-native": "^14.1.1",
     "@types/jest": "30.0.0",
     "@types/react": "~19.3.0",
@@ -76,7 +78,9 @@
     "test": "jest",
     "test:watch": "jest --watchAll",
     "check": "npm run typecheck && npm run lint && npm test",
-    "doctor": "npx expo-doctor"
+    "doctor": "npx expo-doctor",
+    "test:rules": "npx --yes firebase-tools@16 emulators:exec --only firestore --project demo-nobody-gets-me \"jest --config firestore-tests/jest.config.js\"",
+    "test:e2e": "npm run build:web && playwright test"
   },
   "private": true,
   "jest": {
@@ -87,6 +91,11 @@
     ],
     "moduleNameMapper": {
       "^(\\.{1,2}/.*)\\.js$": "$1"
-    }
+    },
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "<rootDir>/firestore-tests/",
+      "<rootDir>/e2e/"
+    ]
   }
 }

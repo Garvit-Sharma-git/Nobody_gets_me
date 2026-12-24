@@ -14,7 +14,12 @@ import { deleteDoc, doc, getDoc, setDoc } from 'firebase/firestore';
 import type { AuthResult, AuthService } from '@/application/ports/auth';
 import type { AuthError } from '@/domain/account/account';
 import { callWorker } from '@/infrastructure/ai/remote-engine';
-import { forgetGoogle, googleSignIn } from '@/infrastructure/auth/google-credential';
+import {
+  forgetGoogle,
+  googleReauthenticate,
+  googleSignIn,
+} from '@/infrastructure/auth/google-credential';
+import { adultOf, setupOf, type StoredRecord } from '@/infrastructure/auth/account-setup';
 import { createSessionCell } from '@/infrastructure/auth/session-cell';
 import { env } from '@/infrastructure/backend/env';
 import { requireFirebase } from '@/infrastructure/backend/firebase';
@@ -58,28 +63,41 @@ const OK: AuthResult = { ok: true };
 const isConfirmed = (user: User) =>
   user.emailVerified || user.providerData.some((info) => info.providerId !== 'password');
 
-/** The account's own record: only when it confirmed being 18 or older, never the birthday. */
-const profile = (uid: string) => doc(requireFirebase().db, 'users', uid);
+/**
+ * The account's own record: when it confirmed being 18 or older (never the birthday), and how the
+ * app was set up. Never anything the person writes.
+ */
+export const profile = (uid: string) => doc(requireFirebase().db, 'users', uid);
 
-async function readAdultConfirmedAt(uid: string): Promise<string | null> {
+/**
+ * The record, read once as the person signs in, and whether it's known not to exist. Offline, say,
+ * it's as if there were none, but never counts as missing: an account is only ever treated as
+ * new when Firestore says so.
+ */
+async function readRecord(uid: string): Promise<{ record?: StoredRecord; missing: boolean }> {
   try {
     const saved = await getDoc(profile(uid));
-    const at = saved.data()?.adultConfirmedAt;
-    return typeof at === 'string' ? at : null;
+    return { record: saved.data() as StoredRecord | undefined, missing: !saved.exists() };
   } catch {
-    // Offline, say. The promise step asks for the age again rather than guessing.
-    return null;
+    // Onboarding asks for the age again rather than guessing, and goes on from this phone.
+    return { missing: false };
   }
 }
 
-/** Written once, when the account is made. The Firestore rules refuse any later change. */
+/** An account made this long ago at most, with no record, counts as one this sign-in made. */
+const NEW_ACCOUNT_MS = 30 * 60 * 1000;
+
+const madeJustNow = (user: User) =>
+  Date.now() - Date.parse(user.metadata.creationTime ?? '') < NEW_ACCOUNT_MS;
+
+/** Written once, when the account is made. The Firestore rules refuse any later change to it. */
 async function rememberAdult(uid: string, adultConfirmedAt: string): Promise<void> {
   try {
     if (!(await getDoc(profile(uid))).exists()) {
       await setDoc(profile(uid), { adultConfirmedAt });
     }
   } catch {
-    // Not fatal: the promise step asks again if the account doesn't say.
+    // Not fatal: onboarding asks again if the account doesn't say.
   }
 }
 
@@ -98,11 +116,17 @@ async function publish(user: User | null): Promise<void> {
   } else if (!isConfirmed(user)) {
     cell.set(null, user.email);
   } else {
-    const adultConfirmedAt = await readAdultConfirmedAt(user.uid);
+    const { record, missing } = await readRecord(user.uid);
     if (turn !== latest) {
       return;
     }
-    cell.set({ id: user.uid, email: user.email ?? '', adultConfirmedAt });
+    cell.set({
+      id: user.uid,
+      email: user.email ?? '',
+      adultConfirmedAt: adultOf(record),
+      setup: setupOf(record),
+      newAccount: missing && madeJustNow(user),
+    });
   }
   cell.markLoaded();
 }
@@ -222,6 +246,41 @@ export const firebaseAuth: AuthService = {
     cell.set(null);
     await forgetGoogle();
     await signOut(requireFirebase().auth);
+  },
+
+  async discardNewAccount() {
+    const { auth } = requireFirebase();
+    const user = auth.currentUser;
+    let deleted = false;
+    let problem: AuthError | null = null;
+    // Only an account this sign-in made, which has no record; an established one never is.
+    if (user && cell.user()?.newAccount) {
+      try {
+        await deleteUser(user);
+        deleted = true;
+      } catch (error) {
+        problem = authErrorOf(error);
+      }
+      if (!deleted && problem === 'needs-recent-login') {
+        try {
+          if ((await googleReauthenticate(user, env.googleWebClientId)) === 'reauthenticated') {
+            await deleteUser(user);
+            deleted = true;
+          }
+        } catch (error) {
+          problem = authErrorOf(error);
+        }
+      }
+      if (!deleted) {
+        // The kind of problem only: nothing about the person, and never their age.
+        console.warn(JSON.stringify({ what: 'new account not deleted', problem }));
+      }
+    }
+    latest += 1;
+    cell.set(null);
+    await forgetGoogle();
+    await signOut(auth).catch(() => {});
+    return deleted ? 'deleted' : 'not-deleted';
   },
 
   async deleteAccount() {

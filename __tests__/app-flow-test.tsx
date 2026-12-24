@@ -30,12 +30,13 @@ import AuthWelcomeScreen from '@/app/auth/index';
 import HelpScreen from '@/app/help';
 import NotForYouScreen from '@/app/not-for-you';
 import OnboardingLayout from '@/app/onboarding/_layout';
-import HabitScreen from '@/app/onboarding/habit';
 import WelcomeScreen from '@/app/onboarding/index';
 import PreferencesScreen from '@/app/onboarding/preferences';
 import PromiseScreen from '@/app/onboarding/promise';
 import ReadyScreen from '@/app/onboarding/ready';
-import TryScreen from '@/app/onboarding/try';
+import PlusScreen from '@/app/onboarding/plus';
+import PreviewScreen from '@/app/onboarding/preview';
+import SupportScreen from '@/app/onboarding/support';
 import PrivacyNoticeScreen from '@/app/privacy-notice';
 import { CALL_TIMING } from '@/application/calls/call-controller';
 import { DICTATION_TIMING } from '@/application/dictation/dictation';
@@ -84,10 +85,11 @@ const routes = {
   'not-for-you': NotForYouScreen,
   'onboarding/_layout': OnboardingLayout,
   'onboarding/index': WelcomeScreen,
-  'onboarding/try': TryScreen,
   'onboarding/promise': PromiseScreen,
   'onboarding/preferences': PreferencesScreen,
-  'onboarding/habit': HabitScreen,
+  'onboarding/support': SupportScreen,
+  'onboarding/preview': PreviewScreen,
+  'onboarding/plus': PlusScreen,
   'onboarding/ready': ReadyScreen,
   '(app)/_layout': AppLayout,
   '(app)/(tabs)/_layout': TabsLayout,
@@ -173,7 +175,12 @@ async function reachCard(text = SEEN) {
 
 beforeEach(async () => {
   await AsyncStorage.clear();
-  // Everyone here has an account; signing up and logging in are tested in auth-flow-test.
+  // Everyone here has an account, which gave its age at sign-up; signing up and logging in are
+  // tested in auth-flow-test.
+  await AsyncStorage.setItem(
+    'ngm.demo-records',
+    JSON.stringify({ 'sam@example.com': { adultConfirmedAt: at } }),
+  );
   await auth.load();
   await auth.logIn('sam@example.com', 'a-good-password');
   await SecureStore.deleteItemAsync('ngm.lock');
@@ -395,23 +402,24 @@ describe('a clarity session in the chat', () => {
     ]);
   });
 
-  test('when the free sessions are used up, the plans say why, and saved cards stay open', async () => {
+  test('when the free sessions are used up, the chat says so, with saved cards a tap away and no way to pay', async () => {
     usePlansStore.setState({ used: 3 });
     useReflectionsStore.setState({ reflections: [saved('r1', 'Left on read')] });
     await renderRouter(routes, { initialUrl: '/' });
 
     await fireEvent.press(await screen.findByTestId('start-session'));
-    expect(await screen.findByText('You’ve used this month’s free sessions')).toBeTruthy();
-    expect(screen.getByText(/Your saved cards are always yours to open/)).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('choose-plus'));
-    expect(await screen.findByTestId('payments-note')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('plans-not-now'));
-
-    await fireEvent.press(screen.getByTestId('tab-chat'));
-    expect(await screen.findByTestId('chat-plans')).toBeTruthy();
+    expect(await screen.findByTestId('session-limit')).toBeTruthy();
+    expect(screen).toHavePathname('/chat');
+    expect(screen.getByText('You’ve used your free Clarity Sessions.')).toBeTruthy();
+    expect(screen.getByTestId('session-limit-body')).toHaveTextContent(
+      'Your three Clarity Sessions for this month have been used. Your free allowance will become available again when your next monthly cycle begins.',
+    );
     expect(screen.queryByTestId('chat-input')).toBeNull();
+    for (const word of [/plus/i, /upgrade/i, /subscribe/i, /plans/i]) {
+      expect(screen.queryByText(word)).toBeNull();
+    }
 
-    await fireEvent.press(screen.getByTestId('tab-history'));
+    await fireEvent.press(screen.getByTestId('limit-saved-cards'));
     await fireEvent.press(await screen.findByLabelText(/^Left on read/));
     expect(await screen.findByTestId('clarity-card')).toBeTruthy();
   });
@@ -759,7 +767,7 @@ describe('settings and privacy', () => {
     expect(useReflectionsStore.getState().reflections).toHaveLength(1);
     await tapAgain('delete-everything');
 
-    expect(await screen.findByTestId('welcome-untangle')).toBeTruthy();
+    expect(await screen.findByText('A space to figure things out.')).toBeTruthy();
     expect(screen).toHavePathname('/onboarding');
     expect(useReflectionsStore.getState().reflections).toHaveLength(0);
     expect(useCallsStore.getState().calls).toHaveLength(0);

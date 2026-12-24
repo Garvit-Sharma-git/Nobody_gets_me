@@ -1,20 +1,96 @@
 rules_version = '2';
 
-// Each account may read its own record, write it once when it's made, and delete it with the
-// account. That record says only when the person confirmed they're 18 or older, never their
-// birthday. Free-session counts and request limits are kept by the AI Worker, not here. Nothing anyone writes is stored here:
-// saved chats and calls stay on their phone.
+// Each account may read and change only its own record, and delete it with the account. The
+// record holds when the person confirmed they're 18 or older (never their birthday), which can't
+// change once it's there, and how they set the app up: when they agreed to the privacy notice and
+// which version, when they finished onboarding, up to three kinds of situation, and what helps
+// them most. Free-session counts, request limits and plans are kept by the AI Worker, not here, so
+// nothing in this record can unlock anything. Nothing anyone writes is stored here: saved chats
+// and calls stay on their phone. Tested against the emulator in firestore-tests/.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /users/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow create: if request.auth != null
-        && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['adultConfirmedAt'])
-        && request.resource.data.adultConfirmedAt is string
-        && request.resource.data.adultConfirmedAt.size() <= 40;
-      allow delete: if request.auth != null && request.auth.uid == uid;
-      allow update: if false;
+      function isOwner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      // A moment as the app writes it: an ISO 8601 time in UTC, such as 2026-12-24T10:00:00.000Z.
+      function isMoment(value) {
+        return value is string
+          && value.matches('^[0-9]{4}-[0-1][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9](\\.[0-9]{3})?Z$');
+      }
+
+      function optionalMoment(data, key) {
+        return !(key in data) || data[key] == null || isMoment(data[key]);
+      }
+
+      // A privacy notice version, such as 2026-12-24.1-draft.
+      function isNoticeVersion(value) {
+        return value is string && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}\\.[0-9]{1,3}(-draft)?$');
+      }
+
+      function validRecord(data) {
+        return data.keys().hasOnly([
+            'adultConfirmedAt',
+            'privacyConsent',
+            'safetyAcknowledgedAt',
+            'onboardingCompletedAt',
+            'interests',
+            'supportMode'
+          ])
+          && optionalMoment(data, 'adultConfirmedAt')
+          && optionalMoment(data, 'safetyAcknowledgedAt')
+          && optionalMoment(data, 'onboardingCompletedAt')
+          && (!('privacyConsent' in data)
+            || data.privacyConsent == null
+            || (data.privacyConsent is map
+              && data.privacyConsent.keys().hasOnly(['version', 'acceptedAt'])
+              && isNoticeVersion(data.privacyConsent.version)
+              && isMoment(data.privacyConsent.acceptedAt)))
+          && (!('interests' in data)
+            || (data.interests is list
+              && data.interests.size() <= 3
+              && data.interests.hasOnly([
+                'overthinking',
+                'dating',
+                'friendship',
+                'work',
+                'decisions',
+                'communication'
+              ])))
+          && (!('supportMode' in data)
+            || data.supportMode == null
+            || data.supportMode in ['listen', 'understand', 'decide', 'wording']);
+      }
+
+      // The age outcome is the moment it was confirmed, so when it's first written it must be this
+      // year or last (around New Year): never a birth date, which would be 18 or more years ago.
+      function isRecentConfirmation(value) {
+        return value is string
+          && (value.matches('^' + string(request.time.year()) + '-.*')
+            || value.matches('^' + string(request.time.year() - 1) + '-.*'));
+      }
+
+      function addsAgeOutcome(before, after) {
+        return 'adultConfirmedAt' in after
+          && after.adultConfirmedAt != null
+          && (before == null || !('adultConfirmedAt' in before) || before.adultConfirmedAt == null);
+      }
+
+      allow read: if isOwner();
+      allow create: if isOwner()
+        && validRecord(request.resource.data)
+        && (!addsAgeOutcome(null, request.resource.data)
+          || isRecentConfirmation(request.resource.data.adultConfirmedAt));
+      // The age outcome is written once: an update may add it, never change or remove it.
+      allow update: if isOwner()
+        && validRecord(request.resource.data)
+        && (!('adultConfirmedAt' in resource.data)
+          || resource.data.adultConfirmedAt == null
+          || request.resource.data.adultConfirmedAt == resource.data.adultConfirmedAt)
+        && (!addsAgeOutcome(resource.data, request.resource.data)
+          || isRecentConfirmation(request.resource.data.adultConfirmedAt));
+      allow delete: if isOwner();
     }
 
     match /{document=**} {
