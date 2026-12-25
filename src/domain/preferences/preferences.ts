@@ -1,4 +1,5 @@
 import type { CallVoice } from '@/domain/calls/types';
+import type { EveningTime } from '@/domain/reminders/evening';
 import type { PauseAnimal } from '@/domain/wellbeing/pause-animals';
 
 export type Preferences = {
@@ -13,6 +14,8 @@ export type Preferences = {
   sounds: boolean;
   /** The animal that breathes along on the one-minute pause. */
   pauseAnimal: PauseAnimal;
+  /** When the evening call rings each day. Null, the default, means it's off. */
+  eveningCall: EveningTime | null;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -20,4 +23,5 @@ export const DEFAULT_PREFERENCES: Preferences = {
   callVoice: null,
   sounds: true,
   pauseAnimal: 'cat',
+  eveningCall: null,
 };

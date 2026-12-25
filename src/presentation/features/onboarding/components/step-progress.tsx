@@ -7,13 +7,17 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 
-import { ONBOARDING_STEPS, type OnboardingStep } from '@/domain/onboarding/steps';
+import { ONBOARDING_STEPS, type OnboardingStep, STEP_LABELS } from '@/domain/onboarding/steps';
+import { ThemedText } from '@/presentation/components/themed-text';
 import { useTheme } from '@/presentation/hooks/use-theme';
-import { motion, radius } from '@/presentation/theme/tokens';
+import { motion, radius, spacing } from '@/presentation/theme/tokens';
 
 const WIDTH = 132;
 
-/** How far along onboarding is. It picks up where the last screen left it and slides on. */
+/**
+ * How far along onboarding is: six steps, with the name of this one under the bar. It picks up
+ * where the last screen left it and slides on, forward or back.
+ */
 export function StepProgress({ step }: { step: OnboardingStep }) {
   const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
@@ -34,15 +38,24 @@ export function StepProgress({ step }: { step: OnboardingStep }) {
     <View
       accessible
       accessibilityRole="progressbar"
-      accessibilityLabel={`Step ${current} of ${total}`}
+      accessibilityLabel={`Step ${current} of ${total}: ${STEP_LABELS[step]}`}
       accessibilityValue={{ min: 0, max: total, now: current }}
-      style={[styles.track, { backgroundColor: colors.border }]}>
-      <Animated.View style={[styles.fill, { backgroundColor: colors.primary }, fill]} />
+      style={styles.wrap}>
+      <View style={[styles.track, { backgroundColor: colors.border }]}>
+        <Animated.View style={[styles.fill, { backgroundColor: colors.primary }, fill]} />
+      </View>
+      <ThemedText testID="step-label" variant="overline" color="textMuted">
+        {STEP_LABELS[step].toUpperCase()}
+      </ThemedText>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  wrap: {
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
   track: {
     borderRadius: radius.pill,
     height: 6,

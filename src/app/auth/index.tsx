@@ -2,38 +2,34 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button } from '@/presentation/components/button';
 import { AppScreen } from '@/presentation/components/app-screen';
+import { Button } from '@/presentation/components/button';
 import { FadeIn } from '@/presentation/components/fade-in';
 import { ThemedText } from '@/presentation/components/themed-text';
+import { UntangleMark } from '@/presentation/components/untangle-mark';
 import { WelcomeScene } from '@/presentation/features/account/components/welcome-scene';
-import { spacing } from '@/presentation/theme/tokens';
+import { useTheme } from '@/presentation/hooks/use-theme';
+import { radius, spacing } from '@/presentation/theme/tokens';
 
-type Next = '/auth/age' | '/auth/log-in';
+/** The brand line and the two-line headline, beyond what a scene's screen usually holds. */
+const ROOM_BESIDES_SCENE = 100;
 
 /**
- * The very first screen: worries bouncing around, then create an account or log in. Either
- * button pops the worries into "Clarity." before the next screen opens.
+ * The very first screen: three worries circling a confusing moment, and the promise to figure out
+ * what actually happened. "Let's untangle it" pops them into "Clarity." before the age step opens;
+ * logging in goes straight there, without the wait.
  */
 export default function AuthWelcomeScreen() {
   const router = useRouter();
-  const [next, setNext] = useState<Next | null>(null);
+  const { colors } = useTheme();
+  const [clearing, setClearing] = useState(false);
 
   // Back on this screen, the thoughts come back and the buttons work again.
-  useFocusEffect(useCallback(() => setNext(null), []));
+  useFocusEffect(useCallback(() => setClearing(false), []));
 
   const onCleared = useCallback(() => {
-    if (next) {
-      router.push(next);
-    }
-  }, [next, router]);
-
-  // A second tap while the thoughts pop changes nothing.
-  const go = (to: Next) => {
-    if (!next) {
-      setNext(to);
-    }
-  };
+    router.push('/auth/age');
+  }, [router]);
 
   return (
     <AppScreen
@@ -42,33 +38,54 @@ export default function AuthWelcomeScreen() {
         <View style={styles.footer}>
           <Button
             testID="auth-create"
-            label="Create an account"
+            label="Let’s untangle it"
             haptic="confirm"
-            disabled={next !== null}
-            onPress={() => go('/auth/age')}
+            disabled={clearing}
+            // A second tap while the thoughts pop changes nothing.
+            onPress={() => setClearing(true)}
           />
           <Button
             testID="auth-log-in"
-            variant="secondary"
-            label="I already have an account"
-            disabled={next !== null}
-            onPress={() => go('/auth/log-in')}
+            variant="quiet"
+            label="Already have an account? Log in"
+            disabled={clearing}
+            onPress={() => router.push('/auth/log-in')}
           />
         </View>
       }>
-      <WelcomeScene clearing={next !== null} onCleared={onCleared} />
-      <FadeIn order={1} style={styles.name}>
-        <ThemedText variant="title" accessibilityRole="header">
+      <FadeIn order={0} style={styles.brand}>
+        <View style={[styles.mark, { backgroundColor: colors.primary }]}>
+          <UntangleMark size={16} />
+        </View>
+        <ThemedText variant="label" color="primary">
           Nobody Gets Me
         </ThemedText>
-        <ThemedText color="textMuted">Clarity before you react.</ThemedText>
+      </FadeIn>
+      <WelcomeScene clearing={clearing} onCleared={onCleared} besides={ROOM_BESIDES_SCENE} />
+      <FadeIn order={1} style={styles.copy}>
+        <ThemedText variant="display" accessibilityRole="header">
+          {'One text.\nA hundred theories.'}
+        </ThemedText>
+        <ThemedText color="textMuted">Let’s figure out what actually happened.</ThemedText>
       </FadeIn>
     </AppScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  name: {
+  brand: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  mark: {
+    alignItems: 'center',
+    borderRadius: radius.pill,
+    height: 26,
+    justifyContent: 'center',
+    width: 26,
+  },
+  copy: {
     gap: spacing.xs,
   },
   footer: {

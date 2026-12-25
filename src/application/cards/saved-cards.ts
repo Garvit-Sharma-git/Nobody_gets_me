@@ -13,7 +13,7 @@ export function createSavedCards({
   scheduler,
 }: {
   cards: Port<CardsState>;
-  scheduler: ReminderScheduler;
+  scheduler: Pick<ReminderScheduler, 'allowReminders' | 'scheduleRevisit' | 'cancelRevisit'>;
 }) {
   const reminderOf = (id: string) =>
     cards.getState().reflections.find((reflection) => reflection.id === id)?.reminder ?? null;

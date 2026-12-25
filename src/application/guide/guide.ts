@@ -2,9 +2,11 @@ import * as lines from '@/application/guide/guide-lines';
 import { answerFor, clarifySession, type LayOutDeps, MovedOn } from '@/application/guide/lay-out';
 import { EngineError } from '@/application/ports/reflection-engine';
 import type { CallsState, CardsState, Port } from '@/application/ports/state';
+import type { CallOpening } from '@/domain/calls/types';
 import { buildReflection } from '@/domain/cards/build-reflection';
 import { cardFromSession } from '@/domain/cards/clarity-card';
 import type { ChatMessage, ChatStep, CheckStep } from '@/domain/clarity/types';
+import { DEFAULT_SUPPORT_MODE, type SupportMode, supportModeOf } from '@/domain/onboarding/types';
 import { detectSafetyConcern } from '@/domain/safety/detect';
 import { FRESH_AFTER_MS, lastActivity, turnsOf } from '@/domain/session/session';
 
@@ -42,12 +44,37 @@ const WANTS_CARD = /\b(make|show|give|create|put)\b[^.!?\n]{0,30}\bcard\b/i;
 export type GuideDeps = LayOutDeps & {
   cards: Port<Pick<CardsState, 'add'>>;
   calls: Port<Pick<CallsState, 'update'>>;
+  /**
+   * What helps the person most, from onboarding or Settings. A new session takes a copy, which
+   * every turn of it follows, and which words its first question.
+   */
+  preferences?: Port<{ supportMode: SupportMode | null }>;
 };
 
 /** The guide for one conversation: the chat's, or a call's. */
 export function createGuide(deps: GuideDeps) {
   const { cards, calls, engine } = deps;
   const session = deps.session.getState;
+  /** What they've picked now, if it's a support mode at all. */
+  const preferred = () => supportModeOf(deps.preferences?.getState().supportMode);
+
+  /** A new session's copy of how they like to be helped. Changing it later starts with the next one. */
+  function takeSupportMode(): void {
+    session().setSupportMode(preferred() ?? DEFAULT_SUPPORT_MODE);
+  }
+
+  /**
+   * The session's own support mode, for every request to the AI. A session from before support
+   * modes takes its copy from the current preference, once, and keeps it.
+   */
+  function sessionMode(): SupportMode {
+    const kept = supportModeOf(session().supportMode);
+    if (kept) {
+      return kept;
+    }
+    takeSupportMode();
+    return supportModeOf(session().supportMode) ?? DEFAULT_SUPPORT_MODE;
+  }
 
   function say(line: lines.GuideLine, step?: ChatStep): ChatMessage {
     return session().addMessage({ from: 'guide', ...line, ...(step ? { step } : {}) });
@@ -82,16 +109,22 @@ export function createGuide(deps: GuideDeps) {
         return support();
       }
       if (error instanceof EngineError && error.problem === 'free-limit') {
+        // The server's count is the one that matters; the phone catches up, with its reset date.
+        deps.plans.getState().markLimitReached?.(error.resetsOn ?? null);
         return [say(lines.FREE_LIMIT)];
       }
       return [say(lines.OFFLINE)];
     }
   }
 
-  /** Starts the conversation with "What's on your mind?". */
-  function openConversation(): ChatMessage {
+  /**
+   * Starts the conversation with "What's on your mind?", or the question for their support mode,
+   * or, on the evening call, with how the day went.
+   */
+  function openConversation(opening: CallOpening = 'usual'): ChatMessage {
     session().setStage('share');
-    return say(lines.OPENER);
+    takeSupportMode();
+    return say(opening === 'evening' ? lines.EVENING_OPENER : lines.openerFor(preferred()));
   }
 
   /**
@@ -123,7 +156,8 @@ export function createGuide(deps: GuideDeps) {
   function startFresh(now: Date): ChatMessage[] {
     session().reset();
     session().setStage('share');
-    return [say(lines.freshOpener(now.getHours()))];
+    takeSupportMode();
+    return [say(lines.freshOpener(now.getHours(), preferred()))];
   }
 
   /** The person chose to pick up where they left off. */
@@ -160,7 +194,9 @@ export function createGuide(deps: GuideDeps) {
     if (WANTS_CARD.test(words) || (previousGuide()?.offersCard && YES.test(words))) {
       return makeCard();
     }
-    const { reply, offerCard } = await working(() => engine.converse({ turns: conversation() }));
+    const { reply, offerCard } = await working(() =>
+      engine.converse({ turns: conversation(), supportMode: sessionMode() }),
+    );
     // Only once the AI has answered, so a first message that couldn't get through can be sent
     // again, or meet the month's limit, as the start of a session.
     session().setStage('talk');
@@ -182,6 +218,7 @@ export function createGuide(deps: GuideDeps) {
       return [];
     }
     // Laid out first, so the request for the card stays the last thing in the conversation.
+    sessionMode();
     await working(() => clarifySession(deps));
     const said: ChatMessage[] = [say(lines.MAKING_CARD)];
     const { clarity, feelings, needs, messages } = session();
@@ -209,6 +246,7 @@ export function createGuide(deps: GuideDeps) {
             feelings,
             needs,
             perspectives: clarity.perspectives,
+            supportMode: sessionMode(),
           }),
         );
         if (heard.nextStep) {
@@ -236,6 +274,7 @@ export function createGuide(deps: GuideDeps) {
 
   /** Lays the situation out, then reflects feelings and needs back first. */
   async function layOut(): Promise<ChatMessage[]> {
+    sessionMode();
     await working(() => clarifySession(deps));
     const { clarity, feelings, needs } = session();
     if (!clarity) {
@@ -339,6 +378,7 @@ export function createGuide(deps: GuideDeps) {
         feelings: before.feelings,
         needs: before.needs,
         perspectives: before.clarity?.perspectives ?? [],
+        supportMode: sessionMode(),
       }),
     );
     const state = session();

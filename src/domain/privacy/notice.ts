@@ -6,7 +6,7 @@
  * before launch. Bump PRIVACY_NOTICE_VERSION whenever the meaning changes: everyone is then
  * asked to agree again.
  */
-export const PRIVACY_NOTICE_VERSION = '2026-12-23.2-draft';
+export const PRIVACY_NOTICE_VERSION = '2026-12-24.1-draft';
 
 export type NoticeSection = { title: string; paragraphs: string[] };
 
@@ -23,6 +23,7 @@ export const PRIVACY_NOTICE: NoticeSection[] = [
       'To use the app you create an account with your email and a password, or with Google. Accounts are run by Google Firebase, our backend provider, which stores your email, a scrambled form of your password that can’t be read back, and when you confirmed you’re 18 or older.',
       'If you sign in with Google, Google shares your email address with us, along with your name and profile picture, which we don’t use.',
       'We ask for your birth month and year once, at sign-up, to check that the app fits your age. Only the outcome is kept, never the date itself.',
+      'Your account also keeps how you set up the app, so you don’t have to do it again after logging out or on another phone: which version of this notice you agreed to and when, whether and when you finished setting up, the kinds of situations you picked, and how you said you like to be helped. You can change the last two in Settings, and Delete everything removes them. This record never holds anything you write in a session.',
       'Your account isn’t linked to what you write: your saved chats and calls stay only on this phone, so logging out deletes them from it. You can delete your account at any time in Settings.',
     ],
   },

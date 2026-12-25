@@ -10,6 +10,15 @@ export type VoiceGender = 'female' | 'male';
 /** The voice a call is spoken in: a female or male voice, in one of the styles. */
 export type CallVoice = { gender: VoiceGender; style: VoiceStyle };
 
+/**
+ * How a call opens: "usual" asks what's on the person's mind; "evening" is the evening call,
+ * which asks how the day went first.
+ */
+export type CallOpening = 'usual' | 'evening';
+
+export const parseOpening = (value: unknown): CallOpening =>
+  value === 'evening' ? 'evening' : 'usual';
+
 export type Speaker = 'you' | 'guide';
 
 export type TranscriptLine = { id: string; speaker: Speaker; text: string; at: string };

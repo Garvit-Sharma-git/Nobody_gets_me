@@ -19,7 +19,15 @@ export function createSessionStore(): SessionStore {
     ...empty(),
     begin: (callId = null) => set({ ...empty(), callId }),
     start: (text) => set({ ...empty(), text }),
-    restore: (snapshot) => set({ ...empty(), ...snapshot, savedId: snapshot.savedId ?? null }),
+    restore: (snapshot) =>
+      set({
+        ...empty(),
+        ...snapshot,
+        savedId: snapshot.savedId ?? null,
+        supportMode: snapshot.supportMode ?? null,
+      }),
+    setSupportMode: (supportMode) => set({ supportMode }),
+    hideStarters: () => set({ startersHidden: true }),
     addMessage: (message) => {
       const added = { ...message, id: newId('m'), at: message.at ?? Date.now() };
       set({ messages: [...get().messages, added] });

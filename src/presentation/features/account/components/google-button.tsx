@@ -15,14 +15,20 @@ import { spacing } from '@/presentation/theme/tokens';
 export function GoogleButton({
   adultConfirmedAt,
   onError,
+  divider = true,
 }: {
   adultConfirmedAt: string | null;
   onError: (error: AuthError | null) => void;
+  /** The "or with email" line, for when the email form is right below. */
+  divider?: boolean;
 }) {
   const { colors } = useTheme();
   const [busy, setBusy] = useState(false);
 
   const go = async () => {
+    if (busy) {
+      return;
+    }
     setBusy(true);
     onError(null);
     const result = await auth.continueWithGoogle(adultConfirmedAt);
@@ -43,16 +49,18 @@ export function GoogleButton({
         disabled={busy}
         onPress={() => void go()}
       />
-      <View
-        style={styles.or}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants">
-        <View style={[styles.rule, { backgroundColor: colors.border }]} />
-        <ThemedText variant="caption" color="textMuted">
-          or with email
-        </ThemedText>
-        <View style={[styles.rule, { backgroundColor: colors.border }]} />
-      </View>
+      {divider ? (
+        <View
+          style={styles.or}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants">
+          <View style={[styles.rule, { backgroundColor: colors.border }]} />
+          <ThemedText variant="caption" color="textMuted">
+            or with email
+          </ThemedText>
+          <View style={[styles.rule, { backgroundColor: colors.border }]} />
+        </View>
+      ) : null}
     </View>
   );
 }

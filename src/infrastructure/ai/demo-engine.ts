@@ -313,7 +313,7 @@ const SITUATION_NEEDS: Record<Situation, NeedId[]> = {
 };
 
 /** Lays the situation out from the person's own words. Nothing in it is invented about them. */
-export function buildDemoClarity({ text, answers }: ClarifyInput): Clarity {
+export function buildDemoClarity({ text, answers }: Omit<ClarifyInput, 'supportMode'>): Clarity {
   // Who it's with only shapes the wording; it isn't something that happened.
   const told = [text, ...answers.filter((a) => a.question !== ASK_WHO.text).map((a) => a.answer)];
   const all = [text, ...answers.map((a) => a.answer)].join('\n');
@@ -561,7 +561,7 @@ function lineFrom(reply: string): { side: LineSide; text: string } | null {
 }
 
 /** Reads a reply to one of the guide's checks. The demo looks for plain words; the real AI reads it properly. */
-export function demoUnderstand(input: UnderstandInput): Understanding {
+export function demoUnderstand(input: Omit<UnderstandInput, 'supportMode'>): Understanding {
   const reply = input.reply.trim();
   const none: Understanding = {
     agrees: false,
@@ -649,7 +649,7 @@ export const DEMO_TURNS = [
 export const DEMO_LATER =
   'Thank you for talking it through with me. Is there anything else on your mind about it?';
 
-export function demoConverse({ turns }: ConverseInput): GuideReply {
+export function demoConverse({ turns }: Omit<ConverseInput, 'supportMode'>): GuideReply {
   const replies = turns.filter((turn) => turn.from === 'you').length;
   const reply = DEMO_TURNS[replies - 1] ?? DEMO_LATER;
   return { reply, offerCard: replies >= DEMO_TURNS.length };

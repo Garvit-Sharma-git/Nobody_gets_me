@@ -27,8 +27,9 @@ function read(pattern, what) {
 }
 
 const freeSessions = Number(read(/FREE_SESSIONS_PER_MONTH = (\d+)/, 'the free allowance'));
-const monthly = read(/name: 'Monthly', price: '(\$[\d.]+)'/, 'the monthly price');
-const yearly = read(/name: 'Yearly', price: '(\$[\d.]+)'/, 'the yearly price');
+const usd = (amount) => `$${Number(amount).toFixed(2)}`;
+const monthly = usd(read(/PLUS_MONTHLY_USD = ([\d.]+)/, 'the monthly price'));
+const yearly = usd(read(/PLUS_YEARLY_USD = ([\d.]+)/, 'the yearly price'));
 
 // The published pricing. If the app changes, the website must be changed with it, on purpose.
 const PUBLISHED = { freeSessions: 3, monthly: '$5.99', yearly: '$39.99' };

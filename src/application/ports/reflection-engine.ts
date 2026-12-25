@@ -11,6 +11,7 @@ import type {
   NextStep,
   Understanding,
 } from '@/domain/clarity/types';
+import type { SupportMode } from '@/domain/onboarding/types';
 
 /**
  * What the real AI can answer instead of a result: help is needed now (its own check found crisis
@@ -19,9 +20,16 @@ import type {
 export type EngineProblem = 'crisis' | 'free-limit' | 'unavailable';
 
 export class EngineError extends Error {
-  constructor(readonly problem: EngineProblem) {
+  /** With "free-limit": the day the server says free sessions come back, as YYYY-MM-DD, if it said. */
+  readonly resetsOn: string | null;
+
+  constructor(
+    readonly problem: EngineProblem,
+    detail: { resetsOn?: string | null } = {},
+  ) {
     super(problem);
     this.name = 'EngineError';
+    this.resetsOn = detail.resetsOn ?? null;
   }
 }
 
@@ -29,9 +37,15 @@ export class EngineError extends Error {
 export const MAX_FOLLOW_UPS = 2;
 
 export type FollowUpsInput = { text: string };
-export type ConverseInput = { turns: ConversationTurn[] };
+/**
+ * How the person likes to be helped, sent with every request that's part of a session, from the
+ * session's own copy. It shapes how the AI answers; the safety rules always come first.
+ */
+type InSession = { supportMode: SupportMode };
+
+export type ConverseInput = { turns: ConversationTurn[] } & InSession;
 export type FollowUpsResult = { questions: { text: string; why: string }[] };
-export type ClarifyInput = { text: string; answers: Answer[] };
+export type ClarifyInput = { text: string; answers: Answer[] } & InSession;
 export type DraftInput = { style: MessageStyle; draft: string; nextStep: NextStep | null };
 export type UnderstandInput = {
   step: CheckStep;
@@ -40,7 +54,7 @@ export type UnderstandInput = {
   feelings: FeelingId[];
   needs: NeedId[];
   perspectives: string[];
-};
+} & InSession;
 
 /**
  * Everything the app asks of the AI. Screens only talk to this interface, so the demo engine

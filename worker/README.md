@@ -15,6 +15,26 @@ against Google's public keys for Firebase, so the Worker holds no Google secret,
 also needs a confirmed email (or Google). The only secrets are the Claude and Cartesia API keys.
 The voice endpoints have their own limit: 60 requests a minute and 1,500 a day for each person.
 
+## Support modes
+
+`converse`, `clarify` and `understand` take a `supportMode`: `listen`, `understand`, `decide` or
+`wording`, the session's copy of how the person likes to be helped. Anything else is refused as out
+of shape; an app from before support modes sends none, which counts as `understand`. The mode's
+instruction, word for word as the owner approved (`SUPPORT_MODE_INSTRUCTIONS` in `src/prompts.ts`),
+goes into the system prompt on every turn, after the tone and safety rules and before the task,
+followed by a reminder that it never outranks them: no labels or diagnoses, no therapy, no
+certainty about anyone else's intentions, no agreeing with every assumption, no reliance, the
+person decides, and safety first. It's never put in what the person said. Crisis words still stop
+everything before the AI is asked, whatever the mode. The tests are in
+`__tests__/worker-support-mode-test.ts` at the root.
+
+## Plans
+
+The app's Plus purchases are off (`ENABLE_PLUS_PURCHASES` in the app, `docs/plans.md`). The Worker
+keeps enforcing the three free sessions a month whatever the app says; its `free_limit_reached`
+error carries `resetsOn`, which the app shows as the day the free sessions come back. No payment
+webhook exists yet; connecting a store (RevenueCat) is described in `docs/plans.md`.
+
 ## What it keeps
 
 D1, Cloudflare's SQL database, holds ids, months and numbers only (`migrations/`): each

@@ -23,41 +23,36 @@ import { useTheme } from '@/presentation/hooks/use-theme';
 import type { ColorName } from '@/presentation/theme/colors';
 import { motion, radius, spacing } from '@/presentation/theme/tokens';
 
-/** The thoughts that bounce around a confusing moment. */
-const THOUGHTS: { text: string; tint: ColorName }[] = [
-  { text: 'Why just “k.”?', tint: 'surface' },
-  { text: 'They saw it hours ago', tint: 'peach' },
-  { text: 'Was that a joke?', tint: 'mint' },
-  { text: 'What did that mean?', tint: 'butter' },
-  { text: 'Should I say sorry?', tint: 'rose' },
-  { text: 'Do they even like me?', tint: 'lavender' },
-  { text: 'Is it me?', tint: 'peachSoft' },
+/**
+ * The three thoughts that circle a confusing moment, the kind anyone has had. The first looks
+ * like a reply in a chat.
+ */
+export const THOUGHTS: { text: string; tint: ColorName }[] = [
+  { text: 'They’re probably ignoring me.', tint: 'surface' },
+  { text: 'Maybe I said something wrong.', tint: 'peach' },
+  { text: 'What if things have changed?', tint: 'lavender' },
 ];
 
 /** Where each thought starts, as a share of the room, and which way it's heading. */
 const STARTS = [
-  { x: 0.05, y: 0.06, angle: 0.6 },
-  { x: 0.55, y: 0.12, angle: 2.4 },
-  { x: 0.2, y: 0.32, angle: -0.9 },
-  { x: 0.6, y: 0.42, angle: 3.6 },
-  { x: 0.08, y: 0.58, angle: 1.2 },
-  { x: 0.45, y: 0.7, angle: -2.2 },
-  { x: 0.7, y: 0.84, angle: 4.4 },
+  { x: 0.04, y: 0.06, angle: 0.6 },
+  { x: 0.7, y: 0.4, angle: 2.4 },
+  { x: 0.1, y: 0.86, angle: -0.9 },
 ];
 
-/** Slow enough to read, quick enough to feel restless. In points a second. */
-const SPEED = { min: 26, spread: 16 };
+/** Slow enough to read every word, calm enough not to distract. In points a second. */
+const SPEED = { min: 14, spread: 8 };
 
-/** The brain in the middle that the thoughts keep flying at. */
+/** The brain in the middle that the thoughts circle. */
 const BRAIN_SIZE = 110;
-/** How hard the thoughts are drawn toward the brain, in points a second, every second. */
-const PULL = 34;
+/** How gently the thoughts are drawn toward the brain, in points a second, every second. */
+const PULL = 14;
 
 /** How long each pop takes, and the gap before the next one goes. */
-export const POP_MS = 300;
-const POP_GAP_MS = 70;
+export const POP_MS = 280;
+const POP_GAP_MS = 90;
 /** After the last pop, "Clarity." lands and stays this long before moving on. */
-const CLARITY_HOLD_MS = 700;
+const CLARITY_HOLD_MS = 420;
 /** From the tap until the next screen opens. */
 export const CLEAR_MS = (THOUGHTS.length - 1) * POP_GAP_MS + POP_MS + CLARITY_HOLD_MS;
 
@@ -113,7 +108,7 @@ function Thought({
         tint === 'surface' && styles.reply,
         style,
       ]}>
-      <ThemedText variant="label" maxFontSizeMultiplier={1.15} numberOfLines={1}>
+      <ThemedText variant="label" maxFontSizeMultiplier={1.15} numberOfLines={2}>
         {text}
       </ThemedText>
     </Animated.View>
@@ -121,21 +116,23 @@ function Thought({
 }
 
 /**
- * The first screen's scene: worries keep flying at a brain in the middle of the panel, bounce
- * off it and each other, and the brain flinches at every hit. When `clearing` turns on, they pop
- * one after another, the brain settles with a soft glow, "Clarity." lands under it, and
- * `onCleared` runs so the next screen can open. With reduced motion nothing moves, and it clears
- * at once.
+ * The first screen's scene: three worries drift slowly around a brain in the middle of the panel,
+ * nudging off it and each other, and the brain blinks when one touches it. When `clearing` turns
+ * on, they pop one after another, the brain settles with a soft glow, "Clarity." lands under it,
+ * and `onCleared` runs so the next screen can open. With reduced motion nothing moves, and it
+ * clears at once. `besides` is the room the screen needs around it, so everything fits.
  */
 export function WelcomeScene({
   clearing,
   onCleared,
+  besides = 0,
 }: {
   clearing: boolean;
   onCleared: () => void;
+  besides?: number;
 }) {
   const { colors } = useTheme();
-  const height = useStageHeight();
+  const height = useStageHeight(besides);
   const reduceMotion = useReducedMotion();
   const focused = useIsFocused();
   const room = useSharedValue({ w: 0, h: 0 });
@@ -155,19 +152,11 @@ export function WelcomeScene({
       };
     }),
   );
-  const pops = [
-    useSharedValue(0),
-    useSharedValue(0),
-    useSharedValue(0),
-    useSharedValue(0),
-    useSharedValue(0),
-    useSharedValue(0),
-    useSharedValue(0),
-  ];
+  // One for each thought, made in a fixed order.
+  const pops = [useSharedValue(0), useSharedValue(0), useSharedValue(0)];
   const clarity = useSharedValue(0);
-  /** A hit makes the brain squeeze its eyes shut, and vibrate. */
+  /** A thought touching the brain makes it blink, briefly. Nothing shakes. */
   const hit = useSharedValue(0);
-  const shake = useSharedValue(0);
   /** A slow breath in and out while nothing is hitting it. */
   const breath = useSharedValue(0);
 
@@ -236,20 +225,8 @@ export function WelcomeScene({
             if (hit.get() < 0.3) {
               hit.set(
                 withSequence(
-                  withTiming(1, { duration: 80 }),
-                  withDelay(160, withTiming(0, { duration: 320, easing: Easing.out(Easing.quad) })),
-                ),
-              );
-              // A quick buzz from side to side that dies away.
-              shake.set(
-                withSequence(
-                  withTiming(-1, { duration: 35 }),
-                  withTiming(1, { duration: 35 }),
-                  withTiming(-0.8, { duration: 35 }),
-                  withTiming(0.8, { duration: 35 }),
-                  withTiming(-0.5, { duration: 35 }),
-                  withTiming(0.5, { duration: 35 }),
-                  withTiming(0, { duration: 35 }),
+                  withTiming(1, { duration: 120 }),
+                  withDelay(200, withTiming(0, { duration: 420, easing: Easing.out(Easing.quad) })),
                 ),
               );
             }
@@ -363,13 +340,9 @@ export function WelcomeScene({
     opacity: Math.min(1, clarity.get() * 1.4),
     transform: [{ translateY: (1 - clarity.get()) * 10 }],
   }));
-  // Breathing, buzzing at each hit, and calm and a little bigger once the thoughts are gone.
+  // Breathing, a small squeeze at each touch, and calm and a little bigger once they're gone.
   const brainStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: shake.get() * 5 },
-      { rotate: `${shake.get() * 5}deg` },
-      { scale: 1 + breath.get() * 0.035 - hit.get() * 0.06 + clarity.get() * 0.1 },
-    ],
+    transform: [{ scale: 1 + breath.get() * 0.035 - hit.get() * 0.03 + clarity.get() * 0.1 }],
   }));
   const haloStyle = useAnimatedStyle(() => ({
     opacity: clarity.get() * 0.9,
@@ -436,6 +409,8 @@ const styles = StyleSheet.create({
   thought: {
     borderRadius: radius.lg,
     left: 0,
+    // Two short lines at most, so each one has room to move around the brain.
+    maxWidth: '62%',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     position: 'absolute',

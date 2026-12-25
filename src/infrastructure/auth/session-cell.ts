@@ -27,6 +27,8 @@ export function createSessionCell() {
         next?.id === user?.id &&
         next?.email === user?.email &&
         next?.adultConfirmedAt === user?.adultConfirmedAt &&
+        next?.newAccount === user?.newAccount &&
+        JSON.stringify(next?.setup ?? null) === JSON.stringify(user?.setup ?? null) &&
         waiting === pending;
       if (!same) {
         user = next;

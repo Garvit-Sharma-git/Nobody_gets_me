@@ -2,13 +2,13 @@ import { useRouter } from 'expo-router';
 
 import type { OnboardingStep } from '@/domain/onboarding/steps';
 
-/** The screen for each step. */
+/** The screen for each step. The first step opens where onboarding starts. */
 export const STEP_HREF = {
-  welcome: '/onboarding',
-  try: '/onboarding/try',
-  promise: '/onboarding/promise',
+  promise: '/onboarding',
   preferences: '/onboarding/preferences',
-  habit: '/onboarding/habit',
+  support: '/onboarding/support',
+  preview: '/onboarding/preview',
+  evening: '/onboarding/evening',
   ready: '/onboarding/ready',
 } as const satisfies Record<OnboardingStep, string>;
 

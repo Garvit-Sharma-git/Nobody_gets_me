@@ -1,26 +1,42 @@
-import type { AppStatus, OnboardingData } from '@/domain/onboarding/types';
+import type { AccountSetup, AppStatus, OnboardingData } from '@/domain/onboarding/types';
 
 /**
- * After signing up or logging in, short and hands-on:
- * 1. welcome shows the problem and lets the person untangle it;
- * 2. try is a quick go at the app's one big idea: what you know and what you're guessing;
- * 3. promise sets expectations (not a therapist, not a companion, not a judge), and records
- *    the 18+ confirmation, privacy consent and the safety note in one tap;
- * 4. preferences asks, optionally, what the person would like help with;
- * 5. habit asks, optionally, what they usually do; it shapes the next screen and isn't saved;
- * 6. ready shows an example card that fits their answers, and opens the first session.
- * Nothing is asked about the person until they've agreed to the promise step.
+ * Before an account, on the way to signing up: the hook, the age check, and a quick exercise
+ * that shows the app's one big idea, what you know and what you're guessing, with made-up words.
+ *
+ * Then, signed in, onboarding's own six steps, which the progress bar counts:
+ * 1. promise says what the app does and doesn't do, and records consent to the privacy notice;
+ * 2. preferences asks, optionally, what tends to get stuck in their head (up to three);
+ * 3. support asks, optionally, what helps most, which shapes every turn of a session;
+ * 4. preview shows an example Clarity Card that fits their answers;
+ * 5. evening offers the evening call, at a time they pick; it stays off unless they say yes;
+ * 6. ready opens the first session, or Home.
+ * Nothing is asked about the person until they've agreed to the promise step. There are no plans
+ * in onboarding: Plus, once it launches, comes after a first real card (docs/plans.md).
  */
 export const ONBOARDING_STEPS = [
-  'welcome',
-  'try',
   'promise',
   'preferences',
-  'habit',
+  'support',
+  'preview',
+  'evening',
   'ready',
 ] as const;
 
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
+
+/** What the progress bar calls each step. */
+export const STEP_LABELS: Record<OnboardingStep, string> = {
+  promise: 'Consent',
+  preferences: 'Interests',
+  support: 'Support',
+  preview: 'Your Card',
+  evening: 'Evening',
+  ready: 'Start',
+};
+
+/** Picking a few keeps it personal; picking everything wouldn't say much. */
+export const MAX_INTERESTS = 3;
 
 /** What's on file before onboarding has begun. */
 export const initialOnboardingData: OnboardingData = {
@@ -30,6 +46,7 @@ export const initialOnboardingData: OnboardingData = {
   safetyAcknowledgedAt: null,
   completedAt: null,
   interests: [],
+  supportMode: null,
 };
 
 /** True once everything the promise step records is on file for the current notice. */
@@ -57,12 +74,39 @@ export function getAppStatus(
 
 /**
  * Where onboarding should open. Someone who finished before, for example before a new privacy
- * notice was published, goes straight to the promise step to agree again.
+ * notice was published, goes straight to the promise step to agree again; someone who agreed and
+ * then closed the app picks up at the questions.
  */
 export function resumeStep(data: OnboardingData, noticeVersion: string): OnboardingStep {
-  const kept = isPromiseKept(data, noticeVersion);
-  if (data.completedAt === null) {
-    return kept ? 'preferences' : 'welcome';
+  return data.completedAt === null && isPromiseKept(data, noticeVersion)
+    ? 'preferences'
+    : 'promise';
+}
+
+/**
+ * This phone's onboarding, joined with what the account remembers, when someone signs in. The
+ * account's record is the source of truth: whatever it says about consent, finishing onboarding,
+ * interests and support mode replaces the phone's copy, so a finished onboarding stays finished on
+ * any phone. Only an account that has never saved anything (from before accounts remembered it)
+ * leaves the phone's copy as it is. The age outcome is kept from either, and being under 18 is only
+ * ever the phone's to say.
+ */
+export function withAccountSetup(
+  local: OnboardingData,
+  account: { adultConfirmedAt: string | null; setup: AccountSetup | null },
+): OnboardingData {
+  const adultConfirmedAt = local.adultConfirmedAt ?? account.adultConfirmedAt;
+  const { setup } = account;
+  if (!setup) {
+    return { ...local, adultConfirmedAt };
   }
-  return kept ? 'welcome' : 'promise';
+  return {
+    ...local,
+    adultConfirmedAt,
+    privacyConsent: setup.privacyConsent,
+    safetyAcknowledgedAt: setup.safetyAcknowledgedAt,
+    completedAt: setup.completedAt,
+    interests: setup.interests,
+    supportMode: setup.supportMode,
+  };
 }

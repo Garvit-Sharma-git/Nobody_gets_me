@@ -11,6 +11,7 @@ import HomeScreen from '@/app/(app)/(tabs)/index';
 import AppLayout from '@/app/(app)/_layout';
 import AppLockScreen from '@/app/(app)/app-lock';
 import ChooseVoiceScreen from '@/app/(app)/call/index';
+import IncomingCallScreen from '@/app/(app)/call/incoming';
 import LiveCallScreen from '@/app/(app)/call/live';
 import CallVoiceScreen from '@/app/(app)/call/voice';
 import CallScreen from '@/app/(app)/calls/[id]';
@@ -30,18 +31,21 @@ import AuthWelcomeScreen from '@/app/auth/index';
 import HelpScreen from '@/app/help';
 import NotForYouScreen from '@/app/not-for-you';
 import OnboardingLayout from '@/app/onboarding/_layout';
-import HabitScreen from '@/app/onboarding/habit';
+import EveningScreen from '@/app/onboarding/evening';
 import WelcomeScreen from '@/app/onboarding/index';
 import PreferencesScreen from '@/app/onboarding/preferences';
 import PromiseScreen from '@/app/onboarding/promise';
 import ReadyScreen from '@/app/onboarding/ready';
-import TryScreen from '@/app/onboarding/try';
+import PlusScreen from '@/app/onboarding/plus';
+import PreviewScreen from '@/app/onboarding/preview';
+import SupportScreen from '@/app/onboarding/support';
 import PrivacyNoticeScreen from '@/app/privacy-notice';
 import { CALL_TIMING } from '@/application/calls/call-controller';
 import { DICTATION_TIMING } from '@/application/dictation/dictation';
 import {
   ACKNOWLEDGEMENTS,
   CONCERN,
+  EVENING_OPENER,
   OFFER_CARD,
   OPENER,
   SUPPORT,
@@ -84,10 +88,12 @@ const routes = {
   'not-for-you': NotForYouScreen,
   'onboarding/_layout': OnboardingLayout,
   'onboarding/index': WelcomeScreen,
-  'onboarding/try': TryScreen,
   'onboarding/promise': PromiseScreen,
   'onboarding/preferences': PreferencesScreen,
-  'onboarding/habit': HabitScreen,
+  'onboarding/support': SupportScreen,
+  'onboarding/preview': PreviewScreen,
+  'onboarding/evening': EveningScreen,
+  'onboarding/plus': PlusScreen,
   'onboarding/ready': ReadyScreen,
   '(app)/_layout': AppLayout,
   '(app)/(tabs)/_layout': TabsLayout,
@@ -106,6 +112,7 @@ const routes = {
   '(app)/app-lock': AppLockScreen,
   '(app)/call/index': ChooseVoiceScreen,
   '(app)/call/live': LiveCallScreen,
+  '(app)/call/incoming': IncomingCallScreen,
   '(app)/call/voice': CallVoiceScreen,
   '(app)/calls/[id]': CallScreen,
 };
@@ -173,7 +180,12 @@ async function reachCard(text = SEEN) {
 
 beforeEach(async () => {
   await AsyncStorage.clear();
-  // Everyone here has an account; signing up and logging in are tested in auth-flow-test.
+  // Everyone here has an account, which gave its age at sign-up; signing up and logging in are
+  // tested in auth-flow-test.
+  await AsyncStorage.setItem(
+    'ngm.demo-records',
+    JSON.stringify({ 'sam@example.com': { adultConfirmedAt: at } }),
+  );
   await auth.load();
   await auth.logIn('sam@example.com', 'a-good-password');
   await SecureStore.deleteItemAsync('ngm.lock');
@@ -395,23 +407,24 @@ describe('a clarity session in the chat', () => {
     ]);
   });
 
-  test('when the free sessions are used up, the plans say why, and saved cards stay open', async () => {
+  test('when the free sessions are used up, the chat says so, with saved cards a tap away and no way to pay', async () => {
     usePlansStore.setState({ used: 3 });
     useReflectionsStore.setState({ reflections: [saved('r1', 'Left on read')] });
     await renderRouter(routes, { initialUrl: '/' });
 
     await fireEvent.press(await screen.findByTestId('start-session'));
-    expect(await screen.findByText('You’ve used this month’s free sessions')).toBeTruthy();
-    expect(screen.getByText(/Your saved cards are always yours to open/)).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('choose-plus'));
-    expect(await screen.findByTestId('payments-note')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('plans-not-now'));
-
-    await fireEvent.press(screen.getByTestId('tab-chat'));
-    expect(await screen.findByTestId('chat-plans')).toBeTruthy();
+    expect(await screen.findByTestId('session-limit')).toBeTruthy();
+    expect(screen).toHavePathname('/chat');
+    expect(screen.getByText('You’ve used your free Clarity Sessions.')).toBeTruthy();
+    expect(screen.getByTestId('session-limit-body')).toHaveTextContent(
+      'Your three Clarity Sessions for this month have been used. Your free allowance will become available again when your next monthly cycle begins.',
+    );
     expect(screen.queryByTestId('chat-input')).toBeNull();
+    for (const word of [/plus/i, /upgrade/i, /subscribe/i, /plans/i]) {
+      expect(screen.queryByText(word)).toBeNull();
+    }
 
-    await fireEvent.press(screen.getByTestId('tab-history'));
+    await fireEvent.press(screen.getByTestId('limit-saved-cards'));
     await fireEvent.press(await screen.findByLabelText(/^Left on read/));
     expect(await screen.findByTestId('clarity-card')).toBeTruthy();
   });
@@ -759,7 +772,7 @@ describe('settings and privacy', () => {
     expect(useReflectionsStore.getState().reflections).toHaveLength(1);
     await tapAgain('delete-everything');
 
-    expect(await screen.findByTestId('welcome-untangle')).toBeTruthy();
+    expect(await screen.findByText('A space to figure things out.')).toBeTruthy();
     expect(screen).toHavePathname('/onboarding');
     expect(useReflectionsStore.getState().reflections).toHaveLength(0);
     expect(useCallsStore.getState().calls).toHaveLength(0);
@@ -1068,6 +1081,68 @@ describe('calls', () => {
     expect(await screen.findByText('LISTENING')).toBeTruthy();
     expect(screen.queryByText('Choose a voice')).toBeNull();
     expect(useCallsStore.getState().calls[0]).toMatchObject({ voice: 'warm', gender: 'male' });
+  });
+
+  test('the evening call rings from its notification, and answering asks how the day went', async () => {
+    const Notifications = jest.requireMock('expo-notifications');
+    const ring = (date: number) => ({
+      notification: {
+        date,
+        request: { identifier: 'evening-call', content: { data: { eveningCall: true } } },
+      },
+    });
+    Notifications.getLastNotificationResponse.mockReturnValueOnce(ring(1));
+    await renderRouter(routes, { initialUrl: '/' });
+
+    expect(await screen.findByText('How did today go?')).toBeTruthy();
+    expect(screen).toHavePathname('/call/incoming');
+    // Declining asks nothing more.
+    await fireEvent.press(screen.getByTestId('evening-decline'));
+    expect(await screen.findByTestId('call-button')).toBeTruthy();
+    expect(useCallsStore.getState().calls).toHaveLength(0);
+
+    // The next evening it rings again, and this time it's answered.
+    Notifications.getLastNotificationResponse.mockReturnValueOnce(ring(2));
+    await renderRouter(routes, { initialUrl: '/' });
+    await fireEvent.press(await screen.findByTestId('evening-answer'));
+    // The first call still asks for a voice.
+    expect(await screen.findByText('Choose a voice')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('call-start'));
+    expect(await screen.findByText('LISTENING')).toBeTruthy();
+    expect(speech().speak).toHaveBeenCalledWith(
+      EVENING_OPENER.spoken,
+      expect.objectContaining({ rate: expect.any(Number) }),
+    );
+    expect(useCallsStore.getState().calls[0]?.lines[0]?.text).toBe(EVENING_OPENER.spoken);
+  });
+
+  test('Settings turns the evening call on at a picked time, and off again', async () => {
+    const Notifications = jest.requireMock('expo-notifications');
+    await renderRouter(routes, { initialUrl: '/settings' });
+    // Off unless the person turns it on.
+    expect(usePreferencesStore.getState().eveningCall).toBeNull();
+    expect(screen.queryByTestId('evening-21-30')).toBeNull();
+
+    await fireEvent(await screen.findByTestId('evening-switch'), 'valueChange', true);
+    await waitFor(() =>
+      expect(usePreferencesStore.getState().eveningCall).toEqual({ hour: 20, minute: 0 }),
+    );
+    expect(Notifications.scheduleNotificationAsync).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        identifier: 'evening-call',
+        trigger: expect.objectContaining({ type: 'daily', hour: 20, minute: 0 }),
+      }),
+    );
+
+    await fireEvent.press(await screen.findByTestId('evening-21-30'));
+    await waitFor(() =>
+      expect(usePreferencesStore.getState().eveningCall).toEqual({ hour: 21, minute: 30 }),
+    );
+    expect(screen.getByText(/Rings at 9:30 pm/)).toBeTruthy();
+
+    await fireEvent(screen.getByTestId('evening-switch'), 'valueChange', false);
+    expect(usePreferencesStore.getState().eveningCall).toBeNull();
+    expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith('evening-call');
   });
 
   test('Settings changes the call voice', async () => {

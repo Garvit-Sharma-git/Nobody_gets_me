@@ -1,10 +1,11 @@
 import Constants from 'expo-constants';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { auth, deleteAccount, logOut } from '@/composition/auth';
 import { reflectionEngine } from '@/composition/backend';
+import { ENABLE_PLUS_PURCHASES } from '@/config/features';
 import { canUseBiometrics } from '@/composition/device';
 import {
   useCallsStore,
@@ -14,10 +15,13 @@ import {
   usePreferencesStore,
   useReflectionsStore,
 } from '@/composition/stores';
-import { deleteEverything, savedCards } from '@/composition/use-cases';
+import { deleteEverything, eveningCall, onboarding, savedCards } from '@/composition/use-cases';
 import { voiceLabel } from '@/domain/calls/voices';
 import { sampleReflections } from '@/domain/cards/samples';
+import { INTERESTS } from '@/domain/clarity/taxonomy';
+import { DEFAULT_SUPPORT_MODE } from '@/domain/onboarding/types';
 import { FREE_SESSIONS_PER_MONTH, freeSessionsLeft } from '@/domain/plans/plans';
+import { DEFAULT_EVENING_TIME, eveningLabel } from '@/domain/reminders/evening';
 import { AppScreen } from '@/presentation/components/app-screen';
 import { Button } from '@/presentation/components/button';
 import { ConfirmButton } from '@/presentation/components/confirm-button';
@@ -29,6 +33,10 @@ import { Toggle } from '@/presentation/components/toggle';
 import { AUTH_ERROR_TEXT } from '@/presentation/features/account/auth-errors';
 import { AuthNote } from '@/presentation/features/account/components/auth-note';
 import { CallButton } from '@/presentation/features/calls/components/call-button';
+import { EveningTimes } from '@/presentation/features/calls/components/evening-times';
+import { DELETE_PROBLEM } from '@/presentation/features/onboarding/components/save-problem';
+import { SUPPORT_OPTIONS } from '@/presentation/features/onboarding/content';
+import { useEntitlement } from '@/presentation/features/plans/use-entitlement';
 import { useAuthUser } from '@/presentation/hooks/use-auth';
 import { useTheme } from '@/presentation/hooks/use-theme';
 import { sound } from '@/presentation/lib/sounds';
@@ -129,10 +137,14 @@ export default function SettingsScreen() {
   const sounds = usePreferencesStore((state) => state.sounds);
   const setSounds = usePreferencesStore((state) => state.setSounds);
   const callVoice = usePreferencesStore((state) => state.callVoice);
+  const evening = usePreferencesStore((state) => state.eveningCall);
+  const [eveningBlocked, setEveningBlocked] = useState(false);
   const reflections = useReflectionsStore((state) => state.reflections);
   const callCount = useCallsStore((state) => state.calls.length);
   const left = usePlansStore((state) => freeSessionsLeft(state));
-  const withdrawPrivacy = useOnboardingStore((state) => state.withdrawPrivacy);
+  const plan = useEntitlement();
+  const interests = useOnboardingStore((state) => state.interests);
+  const supportMode = useOnboardingStore((state) => state.supportMode);
   const resetOnboarding = useOnboardingStore((state) => state.reset);
   const [hasBiometrics, setHasBiometrics] = useState(false);
   const [cleared, setCleared] = useState(false);
@@ -140,6 +152,8 @@ export default function SettingsScreen() {
   const user = useAuthUser();
   const { colors } = useTheme();
   const [accountProblem, setAccountProblem] = useState<string | null>(null);
+  // Deleting everything, or withdrawing consent, couldn't reach the account, so nothing changed.
+  const [dataProblem, setDataProblem] = useState<string | null>(null);
 
   // The tab stays mounted, so each visit starts fresh: no old "deleted" notes, and Face ID or a
   // fingerprint set up since the last visit is noticed.
@@ -148,6 +162,8 @@ export default function SettingsScreen() {
       setCleared(false);
       setCallsCleared(false);
       setAccountProblem(null);
+      setDataProblem(null);
+      setEveningBlocked(false);
       canUseBiometrics().then(setHasBiometrics);
     }, []),
   );
@@ -171,7 +187,8 @@ export default function SettingsScreen() {
           </View>
         </View>
         <ThemedText variant="caption" color="textMuted">
-          Your saved chats and calls stay only on this phone, so logging out deletes them here.
+          Your saved chats and calls stay only on this phone, so logging out deletes them here. How
+          you set up the app stays with your account.
         </ThemedText>
         <ConfirmButton
           testID="log-out"
@@ -237,6 +254,35 @@ export default function SettingsScreen() {
           }
           onPress={() => router.push('/call/voice')}
         />
+        <ToggleRow
+          testID="evening-switch"
+          icon="moon-outline"
+          label="Evening call"
+          detail={
+            evening
+              ? `Rings at ${eveningLabel(evening)} to ask how your day went. Answer only if you like.`
+              : 'A call at a time you pick, to talk over your day. Off unless you turn it on.'
+          }
+          value={evening !== null}
+          onChange={(on) => {
+            setEveningBlocked(false);
+            if (on) {
+              void eveningCall.turnOn(DEFAULT_EVENING_TIME).then((ok) => setEveningBlocked(!ok));
+            } else {
+              eveningCall.turnOff();
+            }
+          }}
+        />
+        {evening ? (
+          <EveningTimes value={evening} onChange={(at) => void eveningCall.turnOn(at)} />
+        ) : null}
+        {eveningBlocked ? (
+          <ThemedText variant="caption" color="textMuted">
+            {Platform.OS === 'web'
+              ? 'The evening call needs the app on your phone.'
+              : 'Notifications are off for this app. Turn them on in your phone’s settings first.'}
+          </ThemedText>
+        ) : null}
       </Section>
 
       <Section title="SOUNDS AND REMINDERS" order={4}>
@@ -267,17 +313,63 @@ export default function SettingsScreen() {
         />
       </Section>
 
-      <Section title="PLAN" order={5}>
+      <Section title="YOUR STARTING POINT" order={5}>
+        <ThemedText variant="caption" color="textMuted">
+          These preferences guide how new Clarity Sessions begin. They won’t change conversations
+          you’ve already started.
+        </ThemedText>
         <Row
-          testID="open-plans"
-          icon="sparkles-outline"
-          label="Free plan"
-          detail={`${left} of ${FREE_SESSIONS_PER_MONTH} sessions left this month`}
-          onPress={() => router.push('/plans')}
+          testID="open-interests"
+          icon="options-outline"
+          label="What gets stuck in your head"
+          detail={
+            interests.length > 0
+              ? interests.map((id) => INTERESTS[id].label).join(', ')
+              : 'Nothing picked'
+          }
+          onPress={() => router.push('/personalize')}
+        />
+        <Row
+          testID="open-support"
+          icon="compass-outline"
+          label="What helps most"
+          detail={
+            supportMode
+              ? SUPPORT_OPTIONS[supportMode].label
+              : `Nothing picked, so ${SUPPORT_OPTIONS[DEFAULT_SUPPORT_MODE].label.toLowerCase()}`
+          }
+          onPress={() => router.push('/personalize')}
         />
       </Section>
 
-      <Section title="HELP" order={6}>
+      <Section title="PLAN" order={6}>
+        {ENABLE_PLUS_PURCHASES ? (
+          <Row
+            testID="open-plans"
+            icon="sparkles-outline"
+            label={plan === 'plus' ? 'Plus' : 'Free plan'}
+            detail={
+              plan === 'plus'
+                ? 'Unlimited Clarity Sessions'
+                : `${left} of ${FREE_SESSIONS_PER_MONTH} sessions left this month`
+            }
+            onPress={() => router.push('/plans')}
+          />
+        ) : (
+          // Only the count while Plus can't be bought: nothing to tap, nothing to buy.
+          <View testID="plan-free-info" style={[styles.row, { backgroundColor: colors.surface }]}>
+            <Icon name="sparkles-outline" size={20} color="primary" />
+            <View style={styles.flex}>
+              <ThemedText variant="label">Free</ThemedText>
+              <ThemedText variant="caption" color="textMuted">
+                {`${left} of ${FREE_SESSIONS_PER_MONTH} Clarity Sessions left this month`}
+              </ThemedText>
+            </View>
+          </View>
+        )}
+      </Section>
+
+      <Section title="HELP" order={7}>
         <Row
           testID="open-help"
           icon="help-buoy-outline"
@@ -287,7 +379,7 @@ export default function SettingsScreen() {
         />
       </Section>
 
-      <Section title="YOUR DATA" order={7}>
+      <Section title="YOUR DATA" order={8}>
         <ThemedText variant="caption" color="textMuted">
           {cleared
             ? 'All saved chats deleted.'
@@ -315,22 +407,33 @@ export default function SettingsScreen() {
           testID="delete-everything"
           label="Delete everything"
           confirmLabel="Tap again to delete it all"
-          onConfirm={deleteEverything}
+          onConfirm={() => {
+            setDataProblem(null);
+            void deleteEverything().then((done) => setDataProblem(done ? null : DELETE_PROBLEM));
+          }}
         />
         <ThemedText variant="caption" color="textMuted">
           Delete everything removes your saved chats, calls, feedback, app lock and settings from
-          this phone.
+          this phone, and how you set up the app from your account.
         </ThemedText>
         <ConfirmButton
           testID="withdraw-consent"
           label="Withdraw consent"
           confirmLabel="Tap again to withdraw"
-          onConfirm={withdrawPrivacy}
+          onConfirm={() => {
+            setDataProblem(null);
+            void onboarding
+              .withdraw()
+              .then((done) =>
+                setDataProblem(done ? null : 'Couldn’t save your changes. Please try again.'),
+              );
+          }}
         />
+        {dataProblem ? <AuthNote text={dataProblem} /> : null}
       </Section>
 
       {__DEV__ ? (
-        <Section title="DEVELOPER" order={8}>
+        <Section title="DEVELOPER" order={9}>
           <Button
             variant="secondary"
             label="Add sample cards"
