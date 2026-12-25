@@ -3,7 +3,7 @@
  * Thought Field behind them all (field.js), told by one scroll story (story.js). In the order
  * they're written, each with its stretch of the story:
  *
- *   hero                 0–15%   one text, a hundred theories
+ *   hero, call           0–15%   one text, a hundred theories; or say it out loud
  *   meanings            15–30%   one moment, many possible meanings
  *   facts               30–45%   what you know, and what you might be assuming
  *   process             45–65%   the four stages of a Clarity Session
@@ -16,6 +16,7 @@
  * the screen); data-anchor what the thoughts gather around; data-story-* what else it measures.
  */
 import {
+  CALL_AFTER,
   clarityCard,
   clarityProcess,
   factDemo,
@@ -25,6 +26,7 @@ import {
   pause,
   perspectiveSelector,
   pricing,
+  voiceCall,
 } from '../components.mjs';
 import { startFree } from '../layout.mjs';
 
@@ -70,6 +72,21 @@ ${fieldLayer()}
   </div>
 </section>
 
+<section class="chapter chapter--call" aria-labelledby="call-title">
+  <div class="wrap">
+    <header class="chapter__head">
+      ${label('Talk it out loud')}
+      <h2 class="h-section chapter__title" id="call-title">Some things are easier to say than to type.</h2>
+      <p class="chapter__lead">When it keeps going round in your head, saying it out loud can slow it down. Start a call and talk it through: the same calm conversation as the chat, one question at a time.</p>
+    </header>
+    <div class="chapter__stage">${voiceCall()}</div>
+    <ol class="call-after">${CALL_AFTER.map(([title, text]) => `<li><h3>${title}</h3><p>${text}</p></li>`).join('')}</ol>
+    <div class="call-start">
+      ${startFree('btn btn--primary btn--lg')}
+      <p class="call-start__note">Calls are part of the free plan. Pick a calm, warm or clear voice.</p>
+    </div>
+  </div>
+</section>
 
 <section class="chapter" aria-labelledby="meanings-title" data-story-at="0.15">
   <div class="wrap">

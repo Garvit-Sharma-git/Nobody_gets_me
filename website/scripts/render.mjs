@@ -16,7 +16,7 @@ import { chromium } from '@playwright/test';
 
 import { COVER_WIDTHS, COVERS, momentChip } from '../src/components.mjs';
 import { FACTS } from '../src/facts.mjs';
-import { mark, ogKey } from '../src/layout.mjs';
+import { appIcon, mark, ogKey } from '../src/layout.mjs';
 import { escape } from '../src/markdown.mjs';
 import { THOUGHTS } from '../src/scripts/thoughts.mjs';
 import { allPages, build } from './build.mjs';
@@ -146,14 +146,7 @@ function ogPage({ eyebrow, title, sub, size }) {
 }
 
 function iconPage(size, { rounded }) {
-  const svg = mark()
-    .replace('viewBox="0 0 48 48"', `viewBox="4 4 40 40" width="${size}" height="${size}"`)
-    .replace(' aria-hidden="true" focusable="false"', '')
-    .replace(
-      '><path',
-      `><rect x="4" y="4" width="40" height="40" rx="${rounded ? 9 : 0}" fill="#405BFF" stroke="none"/><path`,
-    )
-    .replace('stroke="currentColor"', 'stroke="#FFFFFF"');
+  const svg = appIcon({ size, rounded });
   return `<!doctype html><html><head><style>html,body{margin:0;background:transparent}svg{display:block}</style></head><body>${svg}</body></html>`;
 }
 

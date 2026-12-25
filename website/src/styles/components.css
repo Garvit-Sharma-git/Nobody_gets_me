@@ -1097,6 +1097,418 @@ main > article,
 }
 
 /* ========================================================================================= */
+/* Chapter 2: talk it out loud. A call, and the Clarity Card it ends with                     */
+/* ========================================================================================= */
+
+.call {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  /* The captions move inside the screen; the browser must never hold the page by them. */
+  overflow-anchor: none;
+}
+
+.call__screen {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+  max-width: 400px;
+  padding: 22px 22px 26px;
+  border-radius: 36px;
+  background: var(--carbon);
+  text-align: left;
+  box-shadow:
+    inset 0 0 0 1px var(--divider-dark),
+    0 60px 90px -40px rgba(0, 0, 0, 0.8);
+}
+
+.call__top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.call__time {
+  color: var(--ice);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.call__tag {
+  margin-left: auto;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: var(--obsidian);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ice);
+}
+
+.call__wave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 88px;
+}
+
+.call__wave span {
+  width: 4px;
+  height: 64px;
+  border-radius: 2px;
+  background: var(--steel);
+  transform: scaleY(0.06);
+  transition:
+    background-color var(--t-ui) var(--ease-out),
+    transform var(--t-ui) var(--ease-out);
+}
+
+/* Whoever is talking moves the voice: the guide in white, you in lime. */
+[data-speaker='guide'] .call__wave span,
+[data-speaker='you'] .call__wave span {
+  background: var(--white);
+  animation: voice 0.84s var(--ease-in-out) infinite;
+  animation-delay: calc(var(--i) * -0.13s);
+}
+
+[data-speaker='you'] .call__wave span {
+  background: var(--lime);
+  animation-duration: 0.66s;
+}
+
+/* Between turns it's listening: the bars breathe, barely. */
+[data-speaker='none'] .call__wave span {
+  background: var(--ice);
+  transform: scaleY(calc(var(--a) * 0.14));
+}
+
+@keyframes voice {
+  0%,
+  100% {
+    transform: scaleY(calc(var(--a) * 0.2));
+  }
+
+  50% {
+    transform: scaleY(var(--a));
+  }
+}
+
+.call__status {
+  min-height: 1.3em;
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--ice);
+}
+
+.call__lines {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.call-line {
+  display: grid;
+  gap: 4px;
+}
+
+.call-line__who {
+  font-size: 12px;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ice);
+}
+
+.call-line--you .call-line__who {
+  color: var(--lime);
+}
+
+.call-line p {
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--white);
+}
+
+/*
+ * Playing, the captions are live: the newest line at the bottom, its words appearing as they're
+ * said, and the earlier ones moving up and out of a window that never changes size.
+ */
+.call.is-live .call__lines {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 228px;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, transparent, #000 34%);
+}
+
+.call.is-live .call-line:not(.is-on) {
+  display: none;
+}
+
+.call.is-live .call-line {
+  opacity: 0.5;
+  transition: opacity var(--t-reveal) var(--ease-out);
+}
+
+.call.is-live .call-line.is-current {
+  opacity: 1;
+}
+
+.call.is-live .call-word {
+  opacity: 0;
+  transition: opacity 180ms var(--ease-out);
+}
+
+.call.is-live .call-word.is-said {
+  opacity: 1;
+}
+
+.call__controls {
+  display: flex;
+  justify-content: space-around;
+  padding-top: 6px;
+  transition: opacity var(--t-reveal) var(--ease-out);
+}
+
+.call__control {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ice);
+}
+
+.call__control svg {
+  width: 56px;
+  height: 56px;
+  padding: 16px;
+  border-radius: 50%;
+  background: var(--obsidian);
+  fill: none;
+  stroke: var(--white);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.call__control--end svg {
+  padding: 14px;
+  background: var(--white);
+  fill: var(--obsidian);
+  stroke: none;
+}
+
+.call.is-ended .call__controls {
+  opacity: 0.4;
+}
+
+/* From the call to its card: a short line between them. */
+.call__arrow {
+  width: 2px;
+  height: 36px;
+  border-radius: 1px;
+  background: linear-gradient(var(--divider-dark), var(--steel));
+}
+
+.call-card {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  max-width: 380px;
+  padding: 22px;
+  border-radius: 24px;
+  background: var(--white);
+  color: var(--obsidian);
+  text-align: left;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.4),
+    0 60px 100px -50px rgba(64, 91, 255, 0.55);
+}
+
+.call-card__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 8px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 18px;
+  letter-spacing: -0.015em;
+}
+
+.call-card__head .mark {
+  width: 26px;
+  height: 26px;
+}
+
+.call-card__rows {
+  display: grid;
+  gap: 8px;
+}
+
+.call-card__row {
+  display: grid;
+  gap: 3px;
+  padding: 11px 15px;
+  border-radius: 14px;
+  background: var(--cloud);
+}
+
+.call-card__row dt {
+  font-size: 12px;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--signal);
+}
+
+.call-card__row dd {
+  font-size: 16px;
+  line-height: 1.45;
+  font-weight: 500;
+}
+
+.call-card__row--assume {
+  background: transparent;
+  outline: 2px dashed rgba(64, 91, 255, 0.55);
+  outline-offset: -2px;
+  margin-inline: 12px;
+}
+
+.call-card__next {
+  padding: 11px 15px;
+  border-radius: 14px;
+  background: var(--lime);
+  font-size: 16px;
+  line-height: 1.45;
+  font-weight: 600;
+}
+
+/* Until the call ends, its card waits, in its place, so nothing moves when it lands. */
+.call.is-live .call-card,
+.call.is-live [data-call-row],
+.call.is-live .call__arrow {
+  opacity: 0;
+  transform: translateY(18px) scale(0.97);
+}
+
+.call.is-live.is-carded .call-card,
+.call.is-live.is-carded [data-call-row],
+.call.is-live.is-carded .call__arrow {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--t-major) var(--ease-out),
+    transform var(--t-major) cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.call.is-live.is-carded [data-call-row] {
+  transition-delay: calc(240ms + var(--n) * 130ms);
+}
+
+.call__replay {
+  margin-top: 10px;
+}
+
+/* Its place is kept until the call ends, so the page never changes height under the story. */
+.call__replay.is-waiting {
+  visibility: hidden;
+}
+
+@media (min-width: 1024px) {
+  .call {
+    grid-template-columns: 400px 64px 380px;
+    justify-content: center;
+    align-items: center;
+    gap: 0;
+  }
+
+  .call__arrow {
+    width: 36px;
+    height: 2px;
+    background: linear-gradient(to right, var(--divider-dark), var(--steel));
+  }
+
+  .call__replay {
+    grid-column: 1 / -1;
+    margin-top: 32px;
+  }
+}
+
+/* What a call is like, and what's left when it ends. */
+.call-after {
+  display: grid;
+  gap: 28px;
+  max-width: 1040px;
+  margin: var(--gap-lg) auto 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+
+.call-after li {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding-top: 22px;
+  border-top: var(--line-dark);
+}
+
+.call-after h3 {
+  font-family: var(--font-display);
+  font-size: var(--fs-sub);
+  line-height: var(--lh-sub);
+  letter-spacing: var(--track-sub);
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.call-after p {
+  max-width: 34ch;
+  margin-inline: auto;
+  color: var(--ice);
+  text-wrap: pretty;
+}
+
+@media (min-width: 768px) {
+  .call-after {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.call-start {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  margin-top: var(--gap-lg);
+  text-align: center;
+}
+
+.call-start__note {
+  font-size: var(--fs-support);
+  line-height: var(--lh-support);
+  color: var(--ice);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .call__wave span {
+    animation: none !important;
+  }
+}
+
+/* ========================================================================================= */
 /* Chapter 4: the process, as one path                                                        */
 /* ========================================================================================= */
 

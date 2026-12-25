@@ -5,13 +5,26 @@
 import { FACTS } from './facts.mjs';
 import { escape } from './markdown.mjs';
 
-/** The Parallax Mark: two open 24 × 24 frames, the front one 8 units down and to the right. */
+/**
+ * The Untangle mark: one thread in a knot that pulls out into a straight line, the same as the
+ * app's icon (src/presentation/components/untangle-mark.tsx). It's the only logo.
+ */
+export const UNTANGLE =
+  'M21.93 12.93C21.13 11.82 19.94 11.04 18.64 10.64C16.76 10.07 14.77 10.27 12.95 10.94C10.45 11.85 7.55 13.94 6.1 16.18C5.22 17.53 4.71 19.11 4.83 20.72C5.01 23.04 6.5 24.96 8.82 25.43C11.59 25.99 14.17 24.29 15.4 21.87C16.36 19.99 16.52 17.84 16.16 15.79C15.72 13.22 14.44 10.25 12.52 8.45C10.55 6.61 7.55 5.73 5.11 7.22C3.1 8.45 2.4 10.87 3.02 13.07C3.44 14.57 4.4 15.84 5.62 16.77C6.46 17.41 7.41 17.89 8.41 18.23C10.52 18.94 12.53 18.98 14.73 18.98L29.2 18.98';
+
 export function mark({ className = 'mark', title = null } = {}) {
-  // Each frame is drawn from its bottom edge, around, and stops short of the bottom-right corner.
-  const frame = (x, y) => `M${x + 19} ${y + 24}H${x}V${y}H${x + 24}V${y + 19}`;
-  return `<svg class="${className}" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${
+  return `<svg class="${className}" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" ${
     title ? `role="img" aria-label="${escape(title)}"` : 'aria-hidden="true" focusable="false"'
-  }><path d="${frame(8, 8)}"/><path d="${frame(16, 16)}"/></svg>`;
+  }><path d="${UNTANGLE}"/></svg>`;
+}
+
+/**
+ * The app icon, as an SVG: the thread in its lilac-to-peach gradient on deep teal, as on the
+ * phone's home screen. The favicon and the touch icons are drawn from it.
+ */
+export function appIcon({ size = null, rounded = true } = {}) {
+  const dimensions = size ? ` width="${size}" height="${size}"` : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"${dimensions}><defs><linearGradient id="bg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#123A40"/><stop offset="0.55" stop-color="#1B4E53"/><stop offset="1" stop-color="#327E80"/></linearGradient><linearGradient id="thread" x1="2" y1="0" x2="30" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#D3C6F3"/><stop offset="0.5" stop-color="#F6C5D0"/><stop offset="1" stop-color="#FCD6A6"/></linearGradient></defs><rect width="32" height="32" rx="${rounded ? 7 : 0}" fill="url(#bg)"/><path d="${UNTANGLE}" transform="translate(0.6 0.3)" fill="none" stroke="url(#thread)" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
 /** Where a page's Open Graph image lives: home, vision, journal-<slug> and so on. */

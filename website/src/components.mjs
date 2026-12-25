@@ -49,6 +49,99 @@ export function heroField({ calmAt = 6.5, className = '' } = {}) {
 </div>`;
 }
 
+/**
+ * The example call: a talk spoken aloud, the same conversation as the chat, about the hero's
+ * own moment. The guide asks one thing at a time and offers the card; the person says yes.
+ */
+export const CALL_LINES = [
+  ['guide', 'What’s on your mind?'],
+  ['you', 'I asked if we’re still meeting today. It says seen, and nothing since.'],
+  ['guide', 'That silence sounds hard to sit with. What do you know for sure so far?'],
+  ['you', 'Just that they read it. That’s it, really.'],
+  [
+    'guide',
+    'So that’s the one thing you know. The rest might still be a guess. Would a Clarity Card help?',
+  ],
+  ['you', 'Yes. Make my card.'],
+];
+
+/** The card the example call ends with. The next step is left for the person to choose. */
+export const CALL_CARD = [
+  ['know', 'What I know', 'They read my message.'],
+  ['assume', 'What I am assuming', 'That they don’t want to meet.'],
+  ['perspective', 'Another perspective', 'They might be busy, and not have an answer yet.'],
+];
+
+/** What a call is like, and what's left when it ends. Each line is true of the app today. */
+export const CALL_AFTER = [
+  [
+    'You talk. It listens.',
+    'A pause ends your turn, like on any call. Quiet is fine. Nothing hurries you.',
+  ],
+  [
+    'One question at a time.',
+    'It reflects what it hears and asks only what helps. Ask for your card whenever you’re ready.',
+  ],
+  [
+    'You hang up with a Clarity Card.',
+    'What you know, what you might be guessing, and a step you choose. The transcript waits in History. The audio is never kept.',
+  ],
+];
+
+const CALL_ICONS = {
+  Speaker:
+    '<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4z" /><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5" /><path d="M18 7a7 7 0 0 1 0 10" />',
+  Mute: '<rect x="9" y="3.5" width="6" height="11" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5" />',
+  End: '<path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08a.96.96 0 0 1 0-1.36C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.72c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28a11.27 11.27 0 0 0-2.67-1.85.99.99 0 0 1-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z" />',
+};
+
+/**
+ * A call, played as an example: live captions as each side speaks, the voice moving with
+ * whoever is talking, and the call ending in a Clarity Card. Without scripts (or with reduced
+ * motion) it's simply the whole transcript and the finished card. Nothing plays a sound.
+ */
+export function voiceCall() {
+  // The voice: bars that rise and fall, tallest in the middle, like a voice's shape.
+  const bars = Array.from({ length: 28 }, (_, index) => {
+    const amplitude = 0.3 + 0.7 * Math.sin((Math.PI * (index + 0.5)) / 28) ** 1.5;
+    return `<span style="--i:${index};--a:${amplitude.toFixed(2)}"></span>`;
+  }).join('');
+  const lines = CALL_LINES.map(
+    ([who, text]) =>
+      `<li class="call-line call-line--${who}" data-call-line="${who}"><span class="call-line__who">${who === 'guide' ? 'Guide' : 'You'}</span><p>${escape(text)}</p></li>`,
+  ).join('');
+  const controls = Object.entries(CALL_ICONS)
+    .map(
+      ([name, icon]) =>
+        `<span class="call__control call__control--${name.toLowerCase()}"><svg viewBox="0 0 24 24">${icon}</svg>${name}</span>`,
+    )
+    .join('');
+  const rows = CALL_CARD.map(
+    ([kind, title, text], index) =>
+      `<div class="call-card__row call-card__row--${kind}" style="--n:${index}" data-call-row><dt>${title}</dt><dd>${escape(text)}</dd></div>`,
+  ).join('');
+  return `<div class="call" role="group" aria-label="Illustrative call" data-call>
+  <div class="call__screen">
+    <div class="call__top">
+      <span class="call__voice">Warm voice</span>
+      <span class="call__time" data-call-time aria-hidden="true">0:00</span>
+      <span class="call__tag">Illustrative example</span>
+    </div>
+    <div class="call__wave" aria-hidden="true">${bars}</div>
+    <p class="call__status" data-call-status aria-hidden="true">On a call</p>
+    <ol class="call__lines">${lines}</ol>
+    <div class="call__controls" aria-hidden="true">${controls}</div>
+  </div>
+  <div class="call__arrow" aria-hidden="true"></div>
+  <article class="call-card" aria-label="The Clarity Card this call ends with" data-call-card>
+    <header class="call-card__head">${mark()}<span>Clarity Card</span></header>
+    <dl class="call-card__rows">${rows}</dl>
+    <p class="call-card__next" style="--n:3" data-call-row>Your next step is yours to choose.</p>
+  </article>
+  <button type="button" class="btn btn--ghost btn--sm call__replay" data-call-replay hidden>Play the call again</button>
+</div>`;
+}
+
 /** The fact-or-assumption demonstration, with the scenario and statements used everywhere. */
 export const FACT_DEMO = {
   scenario: 'Someone has read your message but hasn’t replied.',

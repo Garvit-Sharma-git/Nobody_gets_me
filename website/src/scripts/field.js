@@ -1119,7 +1119,7 @@ export function stateAt(p) {
 
 /* What the thoughts keep clear of: the page's words, controls and cards, and the navigation. */
 const ZONE_BOXES =
-  'a, button, input, [role="tab"], .reading, .pstage__message, .pstage__next, .tile, .bin, .phone-msg, .fact-demo__choose, .clarity-card, .timer__dial, .plan, .sv, .process__n';
+  'a, button, input, [role="tab"], .reading, .pstage__message, .pstage__next, .tile, .bin, .phone-msg, .fact-demo__choose, .clarity-card, .timer__dial, .plan, .sv, .process__n, .call__screen, .call-card';
 const ZONE_TEXT = 'h1, h2, h3, h4, p, dt, dd, .label, .statements strong, .statements__n';
 const ZONE_SKIP =
   '.field, .hero__moment, .resolve__moment, .perspective__echo, .pstage__anchor, .visually-hidden, [hidden]';

@@ -281,6 +281,7 @@ test.describe('the homepage', () => {
     const headings = await page.locator('main h1, main h2').allTextContents();
     expect(headings.map((text) => text.replace(/\s+/g, ' ').trim())).toEqual([
       'One text.A hundred theories.',
+      'Some things are easier to say than to type.',
       'One moment. So many possible meanings.',
       'What happened isn’t always what you think happened.',
       'Less going in circles. More room to think.',
@@ -296,6 +297,7 @@ test.describe('the homepage', () => {
     );
     expect(sections).toEqual([
       'hero-title',
+      'call-title',
       'meanings-title',
       'facts-title',
       'process-title',
@@ -331,6 +333,66 @@ test.describe('the homepage', () => {
     await expect(page.locator('.resolve__line')).toHaveText(
       'One moment. Fewer theories. A step you chose.',
     );
+  });
+
+  test('a call plays out loud in captions, ends in a Clarity Card, and plays again', async ({
+    page,
+  }) => {
+    test.setTimeout(120000);
+    await page.goto('/');
+    const call = page.locator('[data-call]');
+    await expect(call).toHaveAttribute('role', 'group');
+    await expect(call).toHaveAttribute('aria-label', 'Illustrative call');
+    // The whole call is there for screen readers: six turns, and the card it ends with.
+    await expect(call.locator('.call-line')).toHaveCount(6);
+    await expect(call.locator('.call-line__who')).toHaveText([
+      'Guide',
+      'You',
+      'Guide',
+      'You',
+      'Guide',
+      'You',
+    ]);
+    await expect(call.locator('.call__control')).toHaveText(['Speaker', 'Mute', 'End']);
+    await expect(call.locator('.call-card dt')).toHaveText([
+      'What I know',
+      'What I am assuming',
+      'Another perspective',
+    ]);
+    // Nothing plays a sound, and the next step is left to the person.
+    await expect(page.locator('main audio, main video')).toHaveCount(0);
+    await expect(call.locator('.call-card__next')).toHaveText('Your next step is yours to choose.');
+    // It waits until it's seen, then plays: the card is hidden until the call ends.
+    await expect(call).toHaveClass(/is-live/);
+    await expect(call.locator('[data-call-time]')).toHaveText('0:00');
+    await call
+      .locator('.call__screen')
+      .evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    await expect(call.locator('.call-line.is-on').first()).toBeVisible();
+    await expect(call.locator('.call-card')).toHaveCSS('opacity', '0');
+    // The page keeps its height when the call ends (the replay's place is kept), so the story
+    // never moves under the reader.
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    await expect(call).toHaveAttribute('data-played', 'true', { timeout: 60000 });
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
+    await expect(call.locator('[data-call-status]')).toHaveText('Call ended');
+    await expect(call.locator('.call-card')).toHaveCSS('opacity', '1');
+    const events = await page.evaluate(() =>
+      window.nobodyGetsMeEvents.filter((event) => event.demo === 'voice-call').map((e) => e.name),
+    );
+    expect(events).toEqual(['demo_start', 'demo_completion']);
+    // Again, and the pause control holds it where it is.
+    await call.getByRole('button', { name: 'Play the call again' }).click();
+    await expect(call).toHaveAttribute('data-played', 'false');
+    await expect(call.locator('[data-call-status]')).not.toHaveText('Call ended');
+    await expect(call.locator('.call__screen')).toBeInViewport({ ratio: 0.45 });
+    await expect(call.locator('[data-call-time]')).not.toHaveText('0:00');
+    await page.locator('[data-motion-toggle]:visible').click();
+    const held = await call.locator('[data-call-time]').textContent();
+    await page.waitForTimeout(1500);
+    await expect(call.locator('[data-call-time]')).toHaveText(held);
+    await page.locator('[data-motion-toggle]:visible').click();
+    await expect(call.locator('[data-call-time]')).not.toHaveText(held);
   });
 
   test('facts and assumptions: sort, move, finish and replay, with no score', async ({ page }) => {
@@ -1439,6 +1501,10 @@ test.describe('the Thought Field', () => {
     await expect(page.locator('[data-clarity]').first()).not.toHaveClass(/is-ready/);
     await expect(page.locator('[data-clarity]').first()).toHaveAttribute('data-assembled', 'true');
     await expect(page.locator('[data-process-step].is-on')).toHaveCount(4);
+    // The call is simply the whole call, ended, with its card.
+    await expect(page.locator('[data-call]')).not.toHaveClass(/is-live/);
+    await expect(page.locator('[data-call-status]')).toHaveText('Call ended');
+    await expect(page.locator('.call-card')).toHaveCSS('opacity', '1');
     const demo = page.locator('#home-facts');
     await demo.getByRole('button', { name: '“They have read the message.”' }).click();
     await demo.getByRole('button', { name: 'What I know', exact: true }).click();

@@ -35,9 +35,11 @@ is what makes the site.
   object, and reads in Obsidian on Cloud.
 - **Type**: Space Grotesk 600 for headings and the thoughts, Inter for everything else, both
   variable and self-hosted in `website/fonts/` (from `@fontsource-variable`, OFL).
-- **The Parallax Mark**: two open 24 × 24 frames, the front one 8 units down and to the right, a
-  2-unit stroke, open at their bottom-right corners (`mark()` in `website/src/layout.mjs`). It is the
-  only logo, and the favicon. The footer sets the wordmark large in Signal Blue.
+- **The Untangle mark**: one thread in a knot that pulls out into a straight line, the app's own
+  icon (`mark()` in `website/src/layout.mjs`, the same path as
+  `src/presentation/components/untangle-mark.tsx`). It is the only logo. The favicon and touch
+  icons are the app icon itself, the thread in lilac to peach on deep teal (`appIcon()`). The
+  footer sets the wordmark large in Signal Blue.
 - **Motion**: the Thought Field's own engine for the field, GSAP and ScrollTrigger for the
   sequences, CSS transitions for everything else (160ms buttons, 240ms UI, 280ms the menu,
   500–800ms sections). Scroll is never hijacked. On the homepage one thing is held on screen
@@ -114,6 +116,7 @@ reached.
 | Progress | Chapter | The field |
 | --- | --- | --- |
 | 0–15% | One text. A hundred theories. | A quiet moment, then the thoughts arrive from the edges and from depth, crowd around the message as the camera drifts, and step back to frame the headline (about nine seconds); then they keep drifting. As the hero leaves they step back to the edges and wait there, quieter |
+| 0–15%, after the hero | Some things are easier to say than to type. (the call) | Still the hero's stretch: the thoughts wait at the edges, quiet, and keep clear of the call screen and its card |
 | 15–30% | One moment. So many possible meanings. | They gather beside the reading they feed; the situation's own three thoughts float just under the tabs and change with the situation; choosing a reading brings its thoughts forward |
 | 30–45% | What happened isn't always what you think happened. | The message becomes the demo's own message, the one thing known; the thoughts, every one a guess, line up beyond the assumptions' column |
 | 45–65% | Less going in circles. More room to think. | As each stage is reached, one thought steps out of the waiting crowd to rest beside it (beside its number from 1024px, in the gap after it on smaller screens); the path between the stages fills as you go |
@@ -154,6 +157,16 @@ The interactive demos are DOM, so they work everywhere and stay accessible:
   card comes into view. Once it's finished, "Assemble it again" plays it once more. It's labelled
   "Example Clarity Card" and nothing about it is kept.
 - **The one-minute pause**: sixty ticks around a dial; start, pause and reset are yours.
+- **The call** (`voiceCall()`), right after the hero: an example call about the hero's own
+  message, played when most of its screen is in view. Each line's words come up as they're
+  said, the voice's bars move with whoever is talking (the guide in white, you in lime), a pause
+  hands the turn over, and the call ends in a small Clarity Card whose next step is left open.
+  Three beats under it say what a call is like and what's left after it (a card, the transcript
+  in History, no audio kept). It has no chapter landmark of its own, so the story's bands are
+  unchanged. Its clock runs only while it's on screen, the tab is open and motion isn't held;
+  the captions move inside a window of fixed size and the replay button's place is kept, so the
+  page never changes height under the story, and the browser's scroll anchoring is off for it.
+  Nothing plays a sound. With reduced motion, or without scripts, it's the whole call, ended.
 
 ## How it's built
 

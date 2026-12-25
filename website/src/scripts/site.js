@@ -1156,6 +1156,159 @@
     watch.observe(stage);
   });
 
+  // The example call: each side's words come up as they're said, the voice moves with
+  // whoever is talking, a pause hands the turn over, and the call ends in a Clarity Card. Its
+  // clock only runs while the call is on screen, the tab is open and motion isn't held, so
+  // nothing is missed. With reduced motion, or without an observer, it's the whole call, ended.
+  document.querySelectorAll('[data-call]').forEach((call) => {
+    const lines = [...call.querySelectorAll('[data-call-line]')];
+    const status = call.querySelector('[data-call-status]');
+    const time = call.querySelector('[data-call-time]');
+    const replay = call.querySelector('[data-call-replay]');
+    const WORD = 0.26;
+    const TURN = 0.9;
+    const CARD = 1.1;
+
+    // The script, in seconds: when each line starts and how long it's spoken for.
+    let at = 0.6;
+    const script = lines.map((line) => {
+      const p = line.querySelector('p');
+      const words = p.textContent.trim().split(/\s+/);
+      p.innerHTML = '';
+      const spans = words.map((word, index) => {
+        const span = document.createElement('span');
+        span.className = 'call-word';
+        span.textContent = word;
+        p.append(span, index < words.length - 1 ? ' ' : '');
+        return span;
+      });
+      const entry = { line, spans, from: at, to: at + words.length * WORD };
+      at = entry.to + TURN;
+      return entry;
+    });
+    const ended = at - TURN + 0.5;
+    const total = ended + CARD;
+
+    const clock = (seconds) => {
+      const whole = Math.floor(seconds);
+      return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+    };
+
+    const render = (t) => {
+      let speaker = 'none';
+      for (const { line, spans, from, to } of script) {
+        line.classList.toggle('is-on', t >= from);
+        line.classList.toggle('is-current', t >= from && t < to + TURN);
+        const said = Math.ceil(((t - from) / (to - from)) * spans.length);
+        spans.forEach((span, index) => span.classList.toggle('is-said', index < said));
+        if (t >= from && t < to) {
+          speaker = line.dataset.callLine;
+        }
+      }
+      const over = t >= ended;
+      call.dataset.speaker = over ? 'ended' : speaker;
+      call.classList.toggle('is-ended', over);
+      call.classList.toggle('is-carded', t >= ended + 0.2);
+      time.textContent = clock(Math.min(t, ended));
+      status.textContent = over
+        ? 'Call ended'
+        : speaker === 'guide'
+          ? 'Speaking'
+          : speaker === 'you'
+            ? 'Listening'
+            : 'On a call';
+    };
+
+    if (reduceMotion.matches || !('IntersectionObserver' in window)) {
+      render(total);
+      return;
+    }
+    call.classList.add('is-live');
+    replay.hidden = false;
+    replay.classList.add('is-waiting');
+    replay.disabled = true;
+    render(0);
+
+    let t = 0;
+    let seen = false;
+    let started = false;
+    let frame = 0;
+    let last = 0;
+    const running = () =>
+      seen && !document.hidden && !root.classList.contains('motion-paused') && t < total;
+    const tick = (now) => {
+      frame = 0;
+      t = Math.min(total, t + Math.min(0.1, (now - last) / 1000));
+      last = now;
+      render(t);
+      if (t >= total) {
+        replay.classList.remove('is-waiting');
+        replay.disabled = false;
+        call.dataset.played = 'true';
+        track('demo_completion', { demo: 'voice-call' });
+        return;
+      }
+      if (running()) {
+        frame = requestAnimationFrame(tick);
+      }
+    };
+    const go = () => {
+      if (!frame && running()) {
+        if (!started) {
+          started = true;
+          track('demo_start', { demo: 'voice-call' });
+        }
+        last = performance.now();
+        frame = requestAnimationFrame(tick);
+      }
+    };
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    };
+    new IntersectionObserver(
+      ([entry]) => {
+        // Seen once most of the screen is: an observer says "intersecting" from the first pixel.
+        seen = entry.intersectionRatio >= 0.44;
+        call.classList.toggle('is-away', !entry.isIntersecting);
+        if (seen) {
+          go();
+        } else {
+          stop();
+        }
+      },
+      { threshold: [0, 0.45] },
+    ).observe(call.querySelector('.call__screen'));
+    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : go()));
+    window.addEventListener('nobodygetsme:motion', (event) =>
+      event.detail?.paused ? stop() : go(),
+    );
+    reduceMotion.addEventListener('change', (query) => {
+      if (query.matches) {
+        stop();
+        t = total;
+        render(t);
+      }
+    });
+    replay.addEventListener('click', () => {
+      replay.classList.add('is-waiting');
+      replay.disabled = true;
+      call.dataset.played = 'false';
+      started = false;
+      t = 0;
+      render(0);
+      // On a phone the button is below the card: bring the call back into view to play.
+      const screen = call.querySelector('.call__screen').getBoundingClientRect();
+      const shown = Math.min(screen.bottom, window.innerHeight) - Math.max(screen.top, 0);
+      if (shown < screen.height * 0.45) {
+        call
+          .querySelector('.call__screen')
+          .scrollIntoView({ block: 'center', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+      }
+      go();
+    });
+  });
+
   // Scroll-driven sequences, with GSAP ScrollTrigger where the page loads it.
   const scrollDriven = gsap && ScrollTrigger && !reduceMotion.matches;
 

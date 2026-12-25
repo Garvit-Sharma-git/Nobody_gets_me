@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { minify } from 'terser';
 
 import { FACTS } from '../src/facts.mjs';
-import { mark, ogKey, page } from '../src/layout.mjs';
+import { appIcon, ogKey, page } from '../src/layout.mjs';
 import { frontMatter, render } from '../src/markdown.mjs';
 import { THOUGHTS } from '../src/scripts/thoughts.mjs';
 import { about } from '../src/pages/about.mjs';
@@ -266,16 +266,8 @@ export async function build({ quiet = false } = {}) {
     }
   }
 
-  // The favicon: the Parallax Mark, framed tightly, white on Signal Blue.
-  const favicon = mark({ className: 'm' })
-    .replace('viewBox="0 0 48 48"', 'viewBox="4 4 40 40" xmlns="http://www.w3.org/2000/svg"')
-    .replace('stroke="currentColor"', 'stroke="#FFFFFF"')
-    .replace(' class="m"', '')
-    .replace(' aria-hidden="true" focusable="false"', '')
-    .replace(
-      '><path',
-      '><rect x="4" y="4" width="40" height="40" rx="9" fill="#405BFF" stroke="none"/><path',
-    );
+  // The favicon: the app's own icon, the Untangle mark on deep teal.
+  const favicon = appIcon();
   await write('favicon.svg', favicon);
 
   // Pages.

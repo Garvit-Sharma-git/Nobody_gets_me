@@ -10,7 +10,7 @@
  * the screen), and between landmarks the progress follows the scroll evenly. So the chapters
  * stay in the order they're written, and each one owns its stretch of the story:
  *
- *    0–15%  hero: the quiet message becomes surrounded by thoughts
+ *    0–15%  hero: the quiet message becomes surrounded by thoughts; then the call, as they wait
  *   15–30%  the clutter develops into possible interpretations
  *   30–45%  thoughts separate into facts and assumptions
  *   45–65%  thoughts move through the four stages of a Clarity Session
