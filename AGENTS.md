@@ -25,6 +25,7 @@ Nobody Gets Me is a personal clarity app for adults aged 18 to 30, in the US fir
 - Safety and thinking-habit patterns must accept curly apostrophes (’), which phone keyboards type by default.
 - Keep to the layers in `docs/architecture.md`; lint enforces them. `src/domain` and `src/application` never import React, Expo, storage or a store; they reach those through a port in `src/application/ports`, wired in `src/composition`. Screens import `@/composition`, never `@/infrastructure`.
 - Run `npm run check` (typecheck, lint, tests) before declaring a task done.
+- The website (`website/`) is generated from `website/src`; follow `docs/website.md`, and run `npm run website:test` after changing it.
 
 ## UI and design rules
 

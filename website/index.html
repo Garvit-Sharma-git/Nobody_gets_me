@@ -1,567 +1,342 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Nobody Gets Me · Clarity before you react</title>
-    <meta
-      name="description"
-      content="One text. A hundred theories. Talk it through, sort what you know from what you're guessing, and choose your next step." />
-    <meta name="theme-color" content="#123F43" />
-    <meta property="og:title" content="Nobody Gets Me" />
-    <meta
-      property="og:description"
-      content="One text. A hundred theories. Clarity before you react." />
-    <meta property="og:image" content="icon.png" />
-    <meta property="og:type" content="website" />
-    <!-- The web app's address. Every sign-up and log-in link on this page goes into it. -->
-    <meta name="app-url" content="https://nobody-gets-me-app.web.app" />
-    <link rel="icon" href="favicon.png" />
-    <link rel="apple-touch-icon" href="icon.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
-      rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=play1" />
-    <script>
-      document.documentElement.classList.add('js');
-    </script>
-  </head>
-  <body>
-    <!-- Shared artwork: a realistic brain, drawn once and used in "Your brain’s alarm rings first". -->
-    <svg class="sprite" aria-hidden="true" focusable="false">
-      <defs>
-        <radialGradient id="nb-tissue" cx="38%" cy="30%" r="80%">
-          <stop offset="0" stop-color="#f3d3cd" />
-          <stop offset="0.45" stop-color="#e2aba6" />
-          <stop offset="1" stop-color="#b9797a" />
-        </radialGradient>
-        <radialGradient id="nb-depth" cx="42%" cy="38%" r="62%">
-          <stop offset="0.55" stop-color="#5a2a33" stop-opacity="0" />
-          <stop offset="1" stop-color="#5a2a33" stop-opacity="0.38" />
-        </radialGradient>
-        <linearGradient id="nb-stem" x1="0" x2="1">
-          <stop offset="0" stop-color="#c78c89" />
-          <stop offset="0.5" stop-color="#e1b1ab" />
-          <stop offset="1" stop-color="#a86a6b" />
-        </linearGradient>
-        <radialGradient id="nb-cerebellum" cx="40%" cy="35%" r="75%">
-          <stop offset="0" stop-color="#e8b9b3" />
-          <stop offset="1" stop-color="#a96b6d" />
-        </radialGradient>
-        <!-- Folds: ridged noise, lit from the upper left, so the surface looks like real tissue. -->
-        <filter
-          id="nb-folds"
-          x="0"
-          y="0"
-          width="100%"
-          height="100%"
-          color-interpolation-filters="sRGB">
-          <feTurbulence
-            type="turbulence"
-            baseFrequency="0.05 0.065"
-            numOctaves="2"
-            seed="11"
-            result="noise" />
-          <feDiffuseLighting
-            in="noise"
-            surfaceScale="2.4"
-            diffuseConstant="1.25"
-            lighting-color="#ffffff"
-            result="lit">
-            <feDistantLight azimuth="225" elevation="52" />
-          </feDiffuseLighting>
-          <feComposite in="lit" in2="SourceAlpha" operator="in" result="relief" />
-          <feBlend in="SourceGraphic" in2="relief" mode="multiply" />
-        </filter>
-        <filter
-          id="nb-folia"
-          x="0"
-          y="0"
-          width="100%"
-          height="100%"
-          color-interpolation-filters="sRGB">
-          <feTurbulence
-            type="turbulence"
-            baseFrequency="0.03 0.2"
-            numOctaves="1"
-            seed="4"
-            result="noise" />
-          <feDiffuseLighting
-            in="noise"
-            surfaceScale="1.1"
-            diffuseConstant="1.2"
-            lighting-color="#ffffff"
-            result="lit">
-            <feDistantLight azimuth="240" elevation="50" />
-          </feDiffuseLighting>
-          <feComposite in="lit" in2="SourceAlpha" operator="in" result="relief" />
-          <feBlend in="SourceGraphic" in2="relief" mode="multiply" />
-        </filter>
-        <filter id="nb-soft" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="5" />
-        </filter>
-        <filter id="nb-glow" x="-100%" y="-100%" width="300%" height="300%">
-          <feGaussianBlur stdDeviation="2.2" result="blur" />
-          <feMerge>
-            <feMergeNode in="blur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Nobody Gets Me · Clarity before you react.</title>
+<meta name="description" content="One text. A hundred theories. Nobody Gets Me helps you separate what happened from what you think it means, see another perspective, and choose your next step. Clarity before you react." />
+<link rel="canonical" href="https://nobodygetsmee.com/" />
+<meta name="theme-color" content="#11151D" />
+<meta name="app-url" content="https://nobody-gets-me-app.web.app" />
+<meta property="og:site_name" content="Nobody Gets Me" />
+<meta property="og:title" content="Nobody Gets Me" />
+<meta property="og:description" content="One text. A hundred theories. Nobody Gets Me helps you separate what happened from what you think it means, see another perspective, and choose your next step. Clarity before you react." />
+<meta property="og:url" content="https://nobodygetsmee.com/" />
+<meta property="og:type" content="website" />
+<meta property="og:image" content="https://nobodygetsmee.com/assets/og/home.jpg" />
+<meta property="og:image:alt" content="Nobody Gets Me, Nobody Gets Me" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="/favicon.png" sizes="32x32" type="image/png" />
+<link rel="apple-touch-icon" href="/assets/brand/icon-180.png" />
+<link rel="preload" href="/fonts/space-grotesk-wght.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="/fonts/inter-wght.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="/assets/css/site.css?v=d93edbbe95" />
+<script type="importmap">{"imports":{"three":"/vendor/three/three.module.js?v=4ac07dcf78"}}</script>
+<script>document.documentElement.classList.add('js');</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Nobody Gets Me","url":"https://nobodygetsmee.com","logo":"https://nobodygetsmee.com/assets/brand/icon-512.png","slogan":"Clarity before you react."}</script>
+</head>
+<body class="page-home">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav" data-nav>
+  <div class="nav__inner">
+    <a class="brand" href="/" aria-label="Nobody Gets Me, home"><svg class="mark" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M27 32H8V8H32V27"/><path d="M35 40H16V16H40V35"/></svg><span class="brand__word">Nobody Gets Me</span></a>
+    <nav class="nav__links" aria-label="Main"><a href="/how-it-works" data-track="navigation_click">How It Works</a><a href="/vision" data-track="navigation_click">Vision</a><a href="/journal" data-track="navigation_click">Journal</a><a href="/pricing" data-track="navigation_click">Pricing</a></nav>
+    <div class="nav__actions"><button class="motion-toggle " type="button" aria-pressed="false" aria-label="Pause motion" data-motion-toggle>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="motion-toggle__pause" d="M9 6v12M15 6v12" /><path class="motion-toggle__play" d="M8 6l10 6-10 6z" /></svg>
+      <span class="motion-toggle__tip" aria-hidden="true" data-motion-tip>Pause motion</span>
+    </button><a class="nav__login" href="https://nobody-gets-me-app.web.app/auth/log-in" data-app-link data-path="/auth/log-in">Log in</a><a class="btn btn--primary btn--sm" href="https://nobody-gets-me-app.web.app/auth/age" data-app-link data-path="/auth/age" data-track="navigation_click">Start Free</a></div>
+    <button class="motion-toggle motion-toggle--compact" type="button" aria-pressed="false" aria-label="Pause motion" data-motion-toggle>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="motion-toggle__pause" d="M9 6v12M15 6v12" /><path class="motion-toggle__play" d="M8 6l10 6-10 6z" /></svg>
+      <span class="motion-toggle__tip" aria-hidden="true" data-motion-tip>Pause motion</span>
+    </button>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Open menu" data-menu-open>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16" /></svg>
+    </button>
+  </div>
+</header>
+<div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menu" hidden data-menu>
+  <div class="menu__top">
+    <a class="brand" href="/" aria-label="Nobody Gets Me, home"><svg class="mark" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M27 32H8V8H32V27"/><path d="M35 40H16V16H40V35"/></svg><span class="brand__word">Nobody Gets Me</span></a>
+    <button class="menu__close" type="button" aria-label="Close menu" data-menu-close>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
+  </div>
+  <nav class="menu__links" aria-label="Main"><a href="/how-it-works" data-track="navigation_click">How It Works</a><a href="/vision" data-track="navigation_click">Vision</a><a href="/journal" data-track="navigation_click">Journal</a><a href="/pricing" data-track="navigation_click">Pricing</a><a class="menu__login" href="https://nobody-gets-me-app.web.app/auth/log-in" data-app-link data-path="/auth/log-in">Log in</a></nav>
+  <div class="menu__cta"><a class="btn btn--primary btn--block" href="https://nobody-gets-me-app.web.app/auth/age" data-app-link data-path="/auth/age" data-track="navigation_click">Start Free</a></div>
+</div>
+<main id="main" data-story>
 
-        <symbol id="nb-brain" viewBox="0 0 200 160">
-          <ellipse
-            cx="104"
-            cy="140"
-            rx="70"
-            ry="6"
-            fill="#000"
-            opacity="0.18"
-            filter="url(#nb-soft)" />
-          <path
-            d="M115 104C118 114 116 126 111 138"
-            fill="none"
-            stroke="url(#nb-stem)"
-            stroke-width="15"
-            stroke-linecap="round" />
-          <g filter="url(#nb-folia)">
-            <path
-              d="M132 104C140 95 171 93 178 106C182 118 165 128 148 126C136 124 128 114 132 104Z"
-              fill="url(#nb-cerebellum)" />
-          </g>
-          <g filter="url(#nb-folds)">
-            <path
-              d="M22 78C10 58 18 30 48 18C72 8 110 6 140 14C166 21 186 40 188 64C190 80 182 92 170 96C160 99 150 98 140 101C128 105 118 108 104 110C88 112 70 110 60 102C52 96 50 88 44 86C36 86 28 86 22 78Z"
-              fill="url(#nb-tissue)" />
-          </g>
-          <path
-            d="M22 78C10 58 18 30 48 18C72 8 110 6 140 14C166 21 186 40 188 64C190 80 182 92 170 96C160 99 150 98 140 101C128 105 118 108 104 110C88 112 70 110 60 102C52 96 50 88 44 86C36 86 28 86 22 78Z"
-            fill="url(#nb-depth)" />
-          <g fill="none" stroke="#7d3f46" stroke-linecap="round" stroke-opacity="0.42">
-            <path d="M46 84C70 74 96 70 128 77" stroke-width="2.2" />
-            <path d="M106 10C99 30 109 46 97 70" stroke-width="1.8" />
-            <path d="M84 12C78 28 88 40 78 58" stroke-width="1.2" stroke-opacity="0.28" />
-            <path d="M128 16C122 34 134 48 124 70" stroke-width="1.2" stroke-opacity="0.28" />
-            <path d="M58 94C76 90 96 92 116 96" stroke-width="1.1" stroke-opacity="0.26" />
-            <path d="M150 30C146 46 160 58 154 80" stroke-width="1.1" stroke-opacity="0.24" />
-          </g>
-          <ellipse
-            cx="66"
-            cy="34"
-            rx="34"
-            ry="14"
-            fill="#fff"
-            opacity="0.22"
-            filter="url(#nb-soft)" />
-        </symbol>
-      </defs>
-    </svg>
-    <a class="skip" href="#main">Skip to content</a>
+<div class="field" data-field="page" aria-hidden="true">
+  <div class="field__glow" data-glow></div>
+  <canvas class="field__gl" data-field-gl></canvas>
+  <div class="field__moment" data-moment><div class="moment "><span class="moment__seen">Seen 8:42 PM</span><span class="moment__bubble"><b>You:</b> Hey, are we still meeting today?</span></div></div>
+  <span class="thought thought--t1 thought--lime" data-thought="0">Did I say something wrong?</span><span class="thought thought--t1 thought--white" data-thought="1">Maybe they’re busy.</span><span class="thought thought--t1 thought--white" data-thought="2">Was that weird?</span><span class="thought thought--t1 thought--blue" data-thought="3">Should I follow up?</span><span class="thought thought--t2 thought--ice" data-thought="4">Maybe I’m overthinking.</span><span class="thought thought--t2 thought--ice" data-thought="5">Why did they say it like that?</span><span class="thought thought--t1 thought--white" data-thought="6">Did something change?</span><span class="thought thought--t2 thought--ice" data-thought="7">What if I misunderstood?</span><span class="thought thought--t3 thought--steel" data-thought="8">I should have said something else.</span><span class="thought thought--t2 thought--ice" data-thought="9">Maybe it’s nothing.</span><span class="thought thought--t2 thought--white" data-thought="10">Do they still want to meet?</span><span class="thought thought--t1 thought--lime" data-thought="11">Should I ask?</span><span class="thought thought--t2 thought--ice" data-thought="12">Did I miss something?</span><span class="thought thought--t3 thought--steel" data-thought="13">What am I supposed to think?</span><span class="thought thought--t3 thought--steel" data-thought="14">Maybe there’s another explanation.</span><span class="thought thought--t2 thought--ice" data-thought="15">Why can’t I stop thinking about this?</span>
+  <span class="thought thought--t2 thought--scenario" data-scenario-thought="0">Are they ignoring me?</span><span class="thought thought--t2 thought--scenario" data-scenario-thought="1">Should I text again?</span><span class="thought thought--t2 thought--scenario" data-scenario-thought="2">Maybe they’re just busy.</span>
+</div>
 
-    <header class="nav" id="nav">
-      <div class="nav-inner">
-        <a class="brand" href="#" aria-label="Nobody Gets Me, home">
-          <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 32 32" width="18" height="18" fill="none">
-              <path
-                d="M21.93 12.93C21.13 11.82 19.94 11.04 18.64 10.64C16.76 10.07 14.77 10.27 12.95 10.94C10.45 11.85 7.55 13.94 6.1 16.18C5.22 17.53 4.71 19.11 4.83 20.72C5.01 23.04 6.5 24.96 8.82 25.43C11.59 25.99 14.17 24.29 15.4 21.87C16.36 19.99 16.52 17.84 16.16 15.79C15.72 13.22 14.44 10.25 12.52 8.45C10.55 6.61 7.55 5.73 5.11 7.22C3.1 8.45 2.4 10.87 3.02 13.07C3.44 14.57 4.4 15.84 5.62 16.77C6.46 17.41 7.41 17.89 8.41 18.23C10.52 18.94 12.53 18.98 14.73 18.98L29.2 18.98"
-                stroke="currentColor"
-                stroke-width="2.6"
-                stroke-linecap="round"
-                stroke-linejoin="round" />
-            </svg>
-          </span>
-          <span class="brand-name">Nobody Gets Me</span>
-        </a>
-        <div class="nav-actions">
-          <a
-            class="nav-login"
-            data-app-link
-            data-path="/auth/log-in"
-            href="https://nobody-gets-me-app.web.app/auth/log-in"
-            >Log in</a
-          >
-          <a
-            class="button button-small"
-            data-app-link
-            data-path="/auth/age"
-            href="https://nobody-gets-me-app.web.app/auth/age"
-            >Sign up</a
-          >
-        </div>
-      </div>
+<section class="chapter chapter--hero" aria-labelledby="hero-title">
+  <div class="wrap hero">
+    <h1 class="h-hero hero__title" id="hero-title" data-avoid>One text.<br /><span class="hero__accent">A hundred theories.</span></h1>
+    <div class="hero__moment" data-anchor="moment"><div class="moment moment--static"><span class="moment__seen">Seen 8:42 PM</span><span class="moment__bubble"><b>You:</b> Hey, are we still meeting today?</span></div></div>
+    <p class="hero__sub" data-avoid>Clarity before you react.</p>
+    <p class="hero__body" data-avoid>Sometimes the hardest part isn’t what happened. It’s everything your mind starts making of it. Nobody Gets Me helps you untangle the facts, explore another perspective, and figure out what feels right to do next.</p>
+    <div class="hero__ctas" data-avoid="boxes">
+      <a class="btn btn--primary btn--lg" href="https://nobody-gets-me-app.web.app/auth/age" data-app-link data-path="/auth/age" data-track="hero_cta_click">Start Free</a>
+      <a class="btn btn--ghost btn--lg" href="/how-it-works" data-track="hero_cta_click">See How It Works</a>
+    </div>
+    <p class="visually-hidden">Around the message, the thoughts it sets off: did I say something wrong, maybe they’re busy, should I follow up, maybe I’m overthinking, and many more.</p>
+  </div>
+</section>
+
+
+<section class="chapter" aria-labelledby="meanings-title" data-story-at="0.15">
+  <div class="wrap">
+    <header class="chapter__head">
+      <p class="label ">Your mind fills in the gaps</p>
+      <h2 class="h-section chapter__title" id="meanings-title">One moment. So many possible meanings.</h2>
+      <p class="chapter__lead">Pick a situation. Then pick a reading to look at it on its own.</p>
     </header>
-
-    <main id="main">
-      <!-- The hero: a hundred theories, literally piling up. Grab one and throw it. -->
-      <section class="hero" id="hero">
-        <div class="pile" id="pile" aria-hidden="true"></div>
-        <div class="hero-copy">
-          <h1>One text.<br /><span>A hundred theories.</span></h1>
-          <p class="lede">Clarity before you react.</p>
-          <div class="hero-actions">
-            <a class="button button-light button-large" data-app-link data-path="/auth/age" href="https://nobody-gets-me-app.web.app/auth/age">Start free</a>
-            <button class="button button-ghost button-large" id="untangle" type="button">
-              Untangle it
-            </button>
-          </div>
-          <p class="hero-note">In your browser now. iPhone and Android soon.</p>
-        </div>
-      </section>
-
-      <!-- One letter, a hundred theories: scrolling scatters them, sorts them, and lets them go. -->
-      <section class="sort" id="sort" aria-labelledby="sort-title">
-        <h2 class="visually-hidden" id="sort-title">
-          One letter. A hundred theories. You know one thing, and the rest are guesses. Now choose
-          what’s next.
-        </h2>
-        <div class="sort-pin" id="sort-pin" aria-hidden="true">
-          <div class="sort-lines">
-            <p class="sort-line">It’s one letter.</p>
-            <p class="sort-line">Then come the theories.</p>
-            <p class="sort-line">Know it, or guessing it?</p>
-            <p class="sort-line">Now, what’s next?</p>
-          </div>
-          <div class="theories" id="theories"></div>
-          <div class="tally" id="tally-know"><b>1</b><span>thing you know</span></div>
-          <div class="tally" id="tally-guess"><b>100</b><span>guesses</span></div>
-          <div class="kay" id="kay">k.</div>
-          <div class="sort-choices" id="sort-choices">
-            <span>Ask</span><span>Wait</span><span>Let it go</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- The demo: pick a situation and watch it become a Clarity Card. Scripted, never what a
-           visitor types. -->
-      <section class="demo" id="demo" aria-labelledby="demo-title">
-        <div class="block">
-          <div class="demo-head" data-reveal>
-            <h2 id="demo-title">Pick one.<br />Watch it get clear.</h2>
-            <div class="demo-tabs" role="tablist" aria-label="Example situations">
-              <button class="demo-tab" role="tab" type="button" data-case="0" aria-selected="true">
-                Left on read
-              </button>
-              <button class="demo-tab" role="tab" type="button" data-case="1" aria-selected="false">
-                Cancelled last minute
-              </button>
-              <button class="demo-tab" role="tab" type="button" data-case="2" aria-selected="false">
-                Mixed signals
-              </button>
-            </div>
-          </div>
-          <div class="demo-grid" role="tabpanel" aria-live="polite">
-            <div class="thread" aria-label="The messages">
-              <p class="thread-name" id="demo-name">Sam</p>
-              <div class="thread-body" id="demo-thread"></div>
-            </div>
-            <article class="clarity-card" aria-label="An example Clarity Card">
-              <p class="card-tag">Example · Clarity Card</p>
-              <h3 class="card-title" id="demo-title-line"></h3>
-              <div class="card-rows" id="demo-card"></div>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <!-- What's inside, one idea a tile. -->
-      <section class="tiles" aria-labelledby="tiles-title">
-        <div class="wrap">
-          <h2 id="tiles-title" data-reveal>For the minute before you hit send.</h2>
-          <div class="tile-grid">
-            <article class="tile tile-brain" data-play data-reveal>
-              <div class="tile-words">
-                <h3>Your brain’s alarm rings first.</h3>
-                <p>Clear thinking takes a little longer. Give it a minute.</p>
-              </div>
-              <div class="tile-art" aria-hidden="true">
-                <svg class="anatomy" viewBox="0 0 320 240">
-                    <use href="#nb-brain" x="40" y="26" width="240" height="192" />
-                    <g class="leaders">
-                      <path d="M76 86V28" />
-                      <path d="M114 141L102 196" />
-                    </g>
-                    <path class="pathway" d="M114 141C104 124 92 106 76 86" />
-                    <path class="signal" pathLength="100" d="M114 141C104 124 92 106 76 86" />
-                    <circle class="alarm-ring" cx="114" cy="141" r="8" />
-                    <circle class="alarm" cx="114" cy="141" r="4.5" filter="url(#nb-glow)" />
-                    <circle class="think-glow" cx="76" cy="86" r="22" />
-                    <circle class="think" cx="76" cy="86" r="4.5" filter="url(#nb-glow)" />
-                    <text class="anatomy-label" x="48" y="20" text-anchor="start">
-                      Prefrontal cortex · thinking
-                    </text>
-                    <text class="anatomy-label" x="102" y="210" text-anchor="middle">
-                      Amygdala · alarm
-                    </text>
-                  </svg>
-              </div>
-            </article>
-            <article class="tile tile-breath" data-play data-reveal>
-              <div class="tile-art" aria-hidden="true">
-                <div class="breath">
-                  <i></i><i></i><i></i>
-                  <span class="breath-in">in</span><span class="breath-out">out</span>
-                </div>
-              </div>
-              <div class="tile-words">
-                <h3>Breathe first, if you need to.</h3>
-                <p>A one-minute pause is always there.</p>
-              </div>
-            </article>
-            <article class="tile tile-photo" data-play data-reveal>
-              <div class="tile-art" aria-hidden="true">
-                <div class="shot">
-                  <p class="shot-them">we should hang out sometime</p>
-                  <p class="shot-you">yes! for sure</p>
-                  <p class="shot-them">haha ok</p>
-                  <span class="shot-scan"></span>
-                </div>
-              </div>
-              <div class="tile-words">
-                <h3>Drop in the screenshot.</h3>
-                <p>Your phone reads the words. The photo never leaves it.</p>
-              </div>
-            </article>
-            <article class="tile tile-private" data-reveal>
-              <div class="tile-art" aria-hidden="true">
-                <p class="cipher" id="cipher">i really thought we were good</p>
-              </div>
-              <div class="tile-words">
-                <h3>Saved for your eyes only.</h3>
-                <p>
-                  Saved chats stay encrypted on your phone. No ads, never sold.
-                  <a class="" data-app-link data-path="/privacy-notice" href="https://nobody-gets-me-app.web.app/privacy-notice">Privacy notice</a>
-                </p>
-              </div>
-            </article>
-            <article class="tile tile-next" data-reveal>
-              <div class="tile-art">
-                <div class="next" id="next" role="group" aria-label="Try a next step">
-                  <button type="button" aria-pressed="false" data-say="“Hey, are we good?”">Ask</button>
-                  <button type="button" aria-pressed="false" data-say="It can still be there tomorrow.">Wait</button>
-                  <button type="button" aria-pressed="false" data-say="That’s a choice too.">Let it go</button>
-                </div>
-                <p class="next-say" id="next-say" aria-live="polite">Go on, tap one.</p>
-              </div>
-              <div class="tile-words">
-                <h3>Your next step is always yours.</h3>
-                <p>You see the options. You choose.</p>
-              </div>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <!-- The call: the same conversation, spoken. A live call plays on a phone beside the line. -->
-      <section class="call" id="call" aria-labelledby="call-title">
-        <div class="block call-grid">
-          <div class="call-words" data-reveal>
-                        <h2 id="call-title">Rather say it out loud? Call.</h2>
-            <p class="call-lede">
-              A calm voice, one question at a time. Hang up with a Clarity Card.
-            </p>
-            <ul class="call-points">
-              <li>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M4 12h2m3-5v10m3-13v16m3-11v6m3-3h2" />
-                </svg>
-                Pick a voice by how it sounds: soft, gentle or light.
-              </li>
-              <li>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12m6-12v12" /></svg>
-                Just pause when you’re done. No buttons to hold.
-              </li>
-              <li>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M6 4h9l3 3v13H6zM9 11h6m-6 4h4" />
-                </svg>
-                It always ends on a Clarity Card, never an endless call.
-              </li>
-              <li>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M7 11V8a5 5 0 0 1 10 0v3m-11 0h12v9H6z" />
-                </svg>
-                The words stay on your phone, encrypted. The audio is never kept.
-              </li>
-            </ul>
-            <a
-              class="button"
-              data-app-link
-              data-path="/auth/age"
-              href="https://nobody-gets-me-app.web.app/auth/age"
-              >Try a call</a
-            >
-          </div>
-
-          <div class="phone-wrap" aria-hidden="true">
-            <div class="phone" id="phone">
-              <div class="phone-island"></div>
-              <div class="phone-screen">
-                <div class="call-top">
-                  <p class="call-status" id="call-status">Speaking</p>
-                  <p class="call-time" id="call-time">00:00</p>
-                </div>
-                <div class="voice-wave" id="voice-wave"></div>
-                <div class="caption">
-                  <p class="caption-who" id="caption-who">Nobody Gets Me</p>
-                  <p class="caption-line" id="caption-line">What’s on your mind?</p>
-                </div>
-                <p class="call-ready" id="call-ready">Your Clarity Card is ready</p>
-                <div class="call-controls">
-                  <span class="control on">
-                    <svg viewBox="0 0 24 24">
-                      <path d="M4 10v4h4l5 4V6L8 10zm12-1a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12" />
-                    </svg>
-                    <small>Speaker</small>
-                  </span>
-                  <span class="control">
-                    <svg viewBox="0 0 24 24">
-                      <path
-                        d="M12 4a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3zm-6 8a6 6 0 0 0 12 0m-6 6v3" />
-                    </svg>
-                    <small>Mute</small>
-                  </span>
-                  <span class="control end">
-                    <svg viewBox="0 0 24 24">
-                      <path
-                        d="M3 13c5-5 13-5 18 0l-2.5 2.5-3-1.5v-2.5a10 10 0 0 0-7 0V14l-3 1.5z" />
-                    </svg>
-                    <small>End</small>
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Why this, and not another AI to talk to. -->
-      <section class="compare" aria-labelledby="compare-title">
-        <div class="wrap">
-          <h2 id="compare-title" data-reveal>Not another AI to talk to forever.</h2>
-          <div
-            class="compare-table"
-            role="table"
-            aria-label="Most AI chat apps compared with Nobody Gets Me"
-            data-reveal>
-            <div class="compare-row compare-heads" role="row">
-              <span role="columnheader"></span>
-              <span role="columnheader">Most AI chat apps</span>
-              <span role="columnheader">Nobody Gets Me</span>
-            </div>
-            <div class="compare-row" role="row">
-              <span role="rowheader">It ends with</span>
-              <span role="cell">More chatting</span>
-              <span role="cell">A card you can read in a minute</span>
-            </div>
-            <div class="compare-row" role="row">
-              <span role="rowheader">Who you talk to</span>
-              <span role="cell">A named AI friend</span>
-              <span role="cell">No name, no persona. Your own thinking, clearer</span>
-            </div>
-            <div class="compare-row" role="row">
-              <span role="rowheader">Your story</span>
-              <span role="cell">Remembered on their servers</span>
-              <span role="cell">Kept on your phone, encrypted</span>
-            </div>
-            <div class="compare-row" role="row">
-              <span role="rowheader">What to do next</span>
-              <span role="cell">Advice</span>
-              <span role="cell">Your options. You choose.</span>
-            </div>
-          </div>
-          <p class="compare-note" data-reveal>
-            Built on a well-studied idea from cognitive behavioral therapy: telling what you know
-            from what you’re guessing. Not therapy, and never a stand-in for it.
-          </p>
-        </div>
-      </section>
-
-      <section class="price" aria-labelledby="price-title">
-        <div class="wrap">
-          <h2 id="price-title" data-reveal>Start free. Stay free, if that’s enough.</h2>
-          <div class="price-grid" data-reveal>
-            <article class="price-card">
-              <h3>Free</h3>
-              <p class="price-figure">$0</p>
-              <ul>
-                <li>3 clarity sessions a month</li>
-                <li>Your saved cards, always</li>
-                <li>Help in a crisis, always free</li>
-              </ul>
-              <a class="button" data-app-link data-path="/auth/age" href="https://nobody-gets-me-app.web.app/auth/age">Start free</a>
-            </article>
-            <article class="price-card price-plus">
-              <h3>Plus</h3>
-              <p class="price-figure">$5.99 <small>a month, or $39.99 a year</small></p>
-              <ul>
-                <li>Unlimited clarity sessions</li>
-                <li>Everything in Free</li>
-              </ul>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section class="closing">
-        <div class="wrap">
-          <h2 data-reveal>Clarity<br />before you react.</h2>
-          <div class="closing-actions" data-reveal>
-            <a class="button button-light button-large" data-app-link data-path="/auth/age" href="https://nobody-gets-me-app.web.app/auth/age">Start free</a>
-            <button class="store" type="button" data-soon="iPhone">
-                <svg class="store-icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    fill="currentColor"
-                    d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.3 1.2 9.7.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.5-1-2.5-3.8ZM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4Z" />
-                </svg>
-                <span class="store-words"><small>Coming soon to the</small>App Store</span>
-              </button>
-            <button class="store" type="button" data-soon="Android">
-                <svg class="store-icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    fill="currentColor"
-                    d="M4.6 2.6c-.3.3-.4.7-.4 1.2v16.4c0 .5.1.9.4 1.2l9.2-9.4-9.2-9.4Z"
-                    opacity=".85" />
-                  <path
-                    fill="currentColor"
-                    d="m17 8.8-3.2 3.2 3.2 3.2 3.6-2c1-.6 1-1.8 0-2.4l-3.6-2Z" />
-                  <path
-                    fill="currentColor"
-                    d="M13.8 12 4.6 21.4c.4.4 1 .4 1.7.1L17 15.2 13.8 12Z"
-                    opacity=".7" />
-                  <path
-                    fill="currentColor"
-                    d="M17 8.8 6.3 2.5c-.7-.4-1.3-.3-1.7.1l9.2 9.4L17 8.8Z"
-                    opacity=".55" />
-                </svg>
-                <span class="store-words"><small>Coming soon to</small>Google Play</span>
-              </button>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <footer class="footer">
-      <div class="wrap footer-inner">
-        <p class="footer-brand">© 2026 Nobody Gets Me</p>
-        <p class="footer-help">
-          Not therapy or emergency help. In the US, call or text <a href="tel:988">988</a>. In the
-          UK, Samaritans: <a href="tel:116123">116 123</a>.
-        </p>
-        <a
-          class="footer-link"
-          data-app-link
-          data-path="/privacy-notice"
-          href="https://nobody-gets-me-app.web.app/privacy-notice"
-          >Privacy</a
-        >
+    <div class="chapter__stage"><div class="perspective" data-perspective>
+  <div class="perspective__tabs" role="tablist" aria-label="Choose a situation"><button type="button" role="tab" id="tab-read" aria-controls="panel-read" aria-selected="true" tabindex="0" data-scenario="read">Left on read</button><button type="button" role="tab" id="tab-cancelled" aria-controls="panel-cancelled" aria-selected="false" tabindex="-1" data-scenario="cancelled">Cancelled last minute</button><button type="button" role="tab" id="tab-mixed" aria-controls="panel-mixed" aria-selected="false" tabindex="-1" data-scenario="mixed">Mixed signals</button><button type="button" role="tab" id="tab-left-out" aria-controls="panel-left-out" aria-selected="false" tabindex="-1" data-scenario="left-out">Feeling left out</button></div><div class="perspective__echo" data-anchor="echo" aria-hidden="true"></div>
+  <div class="perspective__stage" data-pstage><span class="pstage__anchor pstage__anchor--message" data-anchor="scenario" aria-hidden="true"></span><span class="pstage__anchor pstage__anchor--0" data-anchor="reading-0" aria-hidden="true"></span><span class="pstage__anchor pstage__anchor--1" data-anchor="reading-1" aria-hidden="true"></span><span class="pstage__anchor pstage__anchor--2" data-anchor="reading-2" aria-hidden="true"></span><div class="perspective__panel" role="tabpanel" id="panel-read" aria-labelledby="tab-read" tabindex="0" data-panel="read">
+      <div class="pstage__message" data-part="message">
+        <p class="pslab__label">What happened</p>
+        <p class="pslab__text">They have seen your message and haven’t replied yet.</p>
       </div>
-    </footer>
+      <ol class="perspective__readings"><li class="reading-slot reading-slot--0"><button type="button" class="reading" data-part="reading" aria-pressed="false"><span class="pslab__label">Possible interpretation A</span><span class="reading__text">They may be busy or unable to respond right now.</span></button></li><li class="reading-slot reading-slot--1"><button type="button" class="reading" data-part="reading" aria-pressed="false"><span class="pslab__label">Possible interpretation B</span><span class="reading__text">They may not know how to respond.</span></button></li><li class="reading-slot reading-slot--2"><button type="button" class="reading" data-part="reading" aria-pressed="false"><span class="pslab__label">Possible interpretation C</span><span class="reading__text">They may need some space.</span></button></li></ol>
+      <div class="pstage__next" data-part="next">
+        <p class="pslab__label">Possible next step</p>
+        <p>Wait, check in later, or consider whether you need to communicate something.</p>
+      </div>
+    </div><div class="perspective__panel" role="tabpanel" id="panel-cancelled" aria-labelledby="tab-cancelled" tabindex="0" hidden data-panel="cancelled">
+      <div class="pstage__message" data-part="message">
+        <p class="pslab__label">What happened</p>
+        <p class="pslab__text">They cancelled plans shortly before you were supposed to meet.</p>
+      </div>
+      <ol class="perspective__readings"><li class="reading-slot reading-slot--0"><button type="button" class="reading" data-part="reading" aria-pressed="false"><span class="pslab__label">Possible interpretation A</span><span class="reading__text">Something may have come up unexpectedly.</span></button></li><li class="reading-slot reading-slot--1"><button type="button" class="reading" data-part="reading" aria-pressed="false"><span class="pslab__label">Possible interpretation B</span><span class="reading__text">They may be struggling to make time.</span></button></li><li class="reading-slot reading-slot--2"><button type="button" class="reading" data-part="reading" aria-pressed="false"><span class="pslab__label">Possible interpretation C</span><span class="reading__text">They may not understand how disappointing the cancellation felt.</span></button></li></ol>
+      <div class="pstage__next" data-part="next">
+        <p class="pslab__label">Possible next step</p>
+        <p>Explain how it affected you and decide what you need going forward.</p>
+      </div>
+    </div><div class="perspective__panel" role="tabpanel" id="panel-mixed" aria-labelledby="tab-mixed" tabindex="0" hidden data-panel="mixed">
+      <div class="pstage__message" data-part="message">
+        <p class="pslab__label">What happened</p>
+        <p class="pslab__text">Someone’s words and behavior seem inconsistent.</p>
+      </div>
+      <ol class="perspective__readings"><li class="reading-slot reading-slot--0"><button type="button" class="reading" data-part="reading" aria-pressed="false"><span class="pslab__label">Possible interpretation A</span><span class="reading__text">They may be uncertain about what they want.</span></button></li><li class="reading-slot reading-slot--1"><button type="button" class="reading" data-part="reading" aria-pressed="false"><span class="pslab__label">Possible interpretation B</span><span class="reading__text">They may communicate differently from you.</span></button></li><li class="reading-slot reading-slot--2"><button type="button" class="reading" data-part="reading" aria-pressed="false"><span class="pslab__label">Possible interpretation C</span><span class="reading__text">Their expectations may not match yours.</span></button></li></ol>
+      <div class="pstage__next" data-part="next">
+        <p class="pslab__label">Possible next step</p>
+        <p>Clarify what you need rather than relying only on interpretation.</p>
+      </div>
+    </div><div class="perspective__panel" role="tabpanel" id="panel-left-out" aria-labelledby="tab-left-out" tabindex="0" hidden data-panel="left-out">
+      <div class="pstage__message" data-part="message">
+        <p class="pslab__label">What happened</p>
+        <p class="pslab__text">You discovered that friends met without you.</p>
+      </div>
+      <ol class="perspective__readings"><li class="reading-slot reading-slot--0"><button type="button" class="reading" data-part="reading" aria-pressed="false"><span class="pslab__label">Possible interpretation A</span><span class="reading__text">It may have been an unplanned gathering.</span></button></li><li class="reading-slot reading-slot--1"><button type="button" class="reading" data-part="reading" aria-pressed="false"><span class="pslab__label">Possible interpretation B</span><span class="reading__text">You may not have been considered.</span></button></li><li class="reading-slot reading-slot--2"><button type="button" class="reading" data-part="reading" aria-pressed="false"><span class="pslab__label">Possible interpretation C</span><span class="reading__text">There may be context you haven’t heard.</span></button></li></ol>
+      <div class="pstage__next" data-part="next">
+        <p class="pslab__label">Possible next step</p>
+        <p>Decide whether you want to ask about it or explain how it felt.</p>
+      </div>
+    </div></div>
+  <p class="perspective__focus" data-focus-note aria-live="polite"></p>
+  <p class="perspective__note">Every reading here is a possibility, not an answer.</p>
+</div></div>
+  </div>
+</section>
 
-    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<section class="chapter" aria-labelledby="facts-title" data-story-at="0.3">
+  <div class="wrap">
+    <header class="chapter__head">
+      <p class="label ">What do you actually know?</p>
+      <h2 class="h-section chapter__title" id="facts-title">What happened isn’t always what you think happened.</h2>
+      <p class="chapter__lead">Sort five thoughts about one moment. What you know settles. What you’re assuming stays a possibility. There’s no score, and nothing you choose is saved.</p>
+    </header>
+    <div class="chapter__stage"><div class="fact-demo" id="home-facts" data-fact-demo>
+  <div class="fact-demo__scene">
+    <div class="phone-msg" data-anchor="fact-message" aria-hidden="true">
+      <span class="phone-msg__bubble">Are we still on for tonight?</span>
+      <span class="phone-msg__status">Read 9:14 PM</span>
+    </div>
+    <p class="fact-demo__scenario">Someone has read your message but hasn’t replied.</p>
+  </div>
+  <p class="fact-demo__hint" data-hint>Pick a thought, then choose where it belongs.</p>
+  <ul class="fact-demo__pool" data-pool aria-label="Thoughts to place"><li style="--i:0"><button type="button" class="tile" data-statement="read" data-kind="fact" aria-pressed="false"><span class="tile__face">“They have read the message.”</span></button></li><li style="--i:1"><button type="button" class="tile" data-statement="ignoring" data-kind="interpretation" aria-pressed="false"><span class="tile__face">“They are ignoring me.”</span></button></li><li style="--i:2"><button type="button" class="tile" data-statement="busy" data-kind="interpretation" aria-pressed="false"><span class="tile__face">“They are busy.”</span></button></li><li style="--i:3"><button type="button" class="tile" data-statement="words" data-kind="interpretation" aria-pressed="false"><span class="tile__face">“They don’t know what to say.”</span></button></li><li style="--i:4"><button type="button" class="tile" data-statement="interest" data-kind="interpretation" aria-pressed="false"><span class="tile__face">“They have lost interest.”</span></button></li></ul>
+  <div class="fact-demo__choose" data-choose hidden>
+    <p class="fact-demo__selected" data-selected aria-live="polite"></p>
+    <div class="fact-demo__buttons">
+      <button type="button" class="btn btn--light btn--sm" data-place="know">What I know</button>
+      <button type="button" class="btn btn--primary btn--sm" data-place="assume">What I’m assuming</button>
+    </div>
+  </div>
+  <div class="fact-demo__bins">
+    <section class="bin bin--know" data-bin="know" data-anchor="bin-know" aria-labelledby="home-facts-know">
+      <header class="bin__head"><h3 id="home-facts-know">What I know</h3><span class="bin__count" data-count aria-hidden="true">0</span></header>
+      <p class="bin__hint">Things you can see. They stay put.</p>
+      <ul data-list></ul>
+    </section>
+    <section class="bin bin--assume" data-bin="assume" data-anchor="bin-assume" aria-labelledby="home-facts-assume">
+      <header class="bin__head"><h3 id="home-facts-assume">What I’m assuming</h3><span class="bin__count" data-count aria-hidden="true">0</span></header>
+      <p class="bin__hint">Possible readings. They might be true.</p>
+      <ul data-list></ul>
+    </section>
+  </div>
+  <p class="fact-demo__feedback" data-feedback aria-live="polite"></p>
+  <div class="fact-demo__end" data-end hidden>
+    <p class="fact-demo__closing">Knowing what happened and knowing what it means are two different things.</p>
+    <button type="button" class="btn btn--ghost btn--sm" data-reset>Try it again</button>
+  </div>
+</div></div>
+  </div>
+</section>
 
-    <script src="matter.min.js" defer></script>
-    <script src="main.js?v=play1" defer></script>
-  </body>
+<section class="chapter" aria-labelledby="process-title" data-story-at="0.45">
+  <div class="wrap">
+    <p class="label ">Finding a different perspective</p>
+    <div class="process" data-process>
+    <h2 class="h-section chapter__title" id="process-title">Less going in circles. More room to think.</h2>
+    <p class="chapter__lead">One conversation, from a tangle of thoughts to a step you choose.</p>
+    <div class="process__body">
+      <ol class="process__steps"><li class="process__step" data-process-step="0" data-story-mark="step-0">
+        <span class="process__n" data-anchor="step-0">01</span>
+        <h3>Tell the story</h3>
+        <p>Describe what happened naturally.</p>
+        <div class="sv sv--story" aria-hidden="true"><span class="sv__bubble">I texted her on Tuesday. She read it and hasn’t said anything.</span><span class="sv__typing"><i></i><i></i><i></i></span></div>
+      </li><li class="process__step" data-process-step="1" data-story-mark="step-1">
+        <span class="process__n" data-anchor="step-1">02</span>
+        <h3>Untangle your thoughts</h3>
+        <p>Identify feelings, facts and assumptions.</p>
+        <div class="sv sv--untangle" aria-hidden="true"><span class="sv__chip sv__chip--know">Known: she read it</span><span class="sv__chip sv__chip--guess">Guessing: she’s annoyed</span></div>
+      </li><li class="process__step" data-process-step="2" data-story-mark="step-2">
+        <span class="process__n" data-anchor="step-2">03</span>
+        <h3>Consider another perspective</h3>
+        <p>Explore plausible interpretations.</p>
+        <div class="sv sv--flip" aria-hidden="true"><span class="sv__card"><span class="sv__face sv__face--front">“She’s ignoring me.”</span><span class="sv__face sv__face--back">“She might be busy.”</span></span></div>
+      </li><li class="process__step" data-process-step="3" data-story-mark="step-3">
+        <span class="process__n" data-anchor="step-3">04</span>
+        <h3>Find your next step</h3>
+        <p>Ask, wait, express, set a boundary, let go or reflect.</p>
+        <div class="sv sv--next" aria-hidden="true"><span>Ask</span><span>Wait</span><span>Express</span><span>Set a boundary</span><span>Let go</span><span>Reflect</span></div>
+      </li></ol>
+    </div>
+  </div>
+  </div>
+</section>
+
+<section class="chapter" aria-labelledby="card-title" data-story-at="0.65">
+  <div class="wrap">
+    <header class="chapter__head">
+      <p class="label ">The Clarity Card</p>
+      <h2 class="h-section chapter__title" id="card-title">Leave with a clearer picture.</h2>
+      <p class="chapter__lead">Every session ends with a Clarity Card: what happened, what you feel, what you know, what you might be assuming, and the step you choose. It’s yours to save and come back to.</p>
+    </header>
+    <div class="chapter__stage"><div class="clarity clarity--story" data-clarity>
+  <div class="runway" data-story-runway><div class="runway__pin" data-story-pin><article class="clarity-card" data-anchor="card" aria-label="Example Clarity Card">
+    <header class="clarity-card__head"><svg class="mark" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M27 32H8V8H32V27"/><path d="M35 40H16V16H40V35"/></svg><span>Clarity Card</span><span class="clarity-card__tag">Example Clarity Card</span></header>
+    <dl class="clarity-card__rows"><div class="card-row card-row--situation" data-card-row><dt>Situation</dt><dd>They cancelled plans at the last minute.</dd></div><div class="card-row card-row--feel" data-card-row><dt>What I feel</dt><dd>Disappointed and a little unimportant.</dd></div><div class="card-row card-row--know" data-card-row><dt>What I know</dt><dd>They cancelled shortly before we were supposed to meet.</dd></div><div class="card-row card-row--assume" data-card-row><dt>What I am assuming</dt><dd>They don’t value my time.</dd></div><div class="card-row card-row--perspective" data-card-row><dt>Another perspective</dt><dd>Something might genuinely have come up, but I can still communicate how it affected me.</dd></div><div class="card-row card-row--matters" data-card-row><dt>What matters to me</dt><dd>Reliability and consideration.</dd></div><div class="card-row card-row--next" data-card-row><dt>My next step</dt><dd>Tell them I was disappointed and ask to plan another time.</dd></div></dl>
+  </article></div><div class="runway__space" data-story-space aria-hidden="true"></div></div>
+  <button type="button" class="btn btn--ghost btn--sm clarity__replay" data-card-replay hidden>Assemble it again</button>
+</div></div>
+  </div>
+</section>
+
+<section class="chapter chapter--pause" aria-labelledby="pause-title">
+  <div class="wrap">
+    <div class="pause">
+      <h2 class="h-sub pause__title" id="pause-title">You don’t have to react right now.</h2>
+      <p class="chapter__lead">You don’t have to respond immediately. You don’t have to solve everything in one conversation. Sometimes a little space is the most useful thing you can give yourself.</p>
+      <div class="timer" data-timer aria-label="A one-minute pause" role="group">
+  <div class="timer__dial">
+    <svg class="timer__ring" viewBox="0 0 280 280" aria-hidden="true">
+      <circle cx="140" cy="140" r="96" class="timer__track" />
+      <circle cx="140" cy="140" r="96" class="timer__progress" data-timer-progress />
+      <g class="timer__ticks"><line x1="140.00" y1="28.00" x2="140.00" y2="10.00" data-tick="0" /><line x1="152.33" y1="22.65" x2="153.59" y2="10.71" data-tick="1" /><line x1="164.53" y1="24.58" x2="167.03" y2="12.84" data-tick="2" /><line x1="176.46" y1="27.78" x2="180.17" y2="16.36" data-tick="3" /><line x1="187.99" y1="32.20" x2="192.88" y2="21.24" data-tick="4" /><line x1="196.00" y1="43.01" x2="205.00" y2="27.42" data-tick="5" /><line x1="209.36" y1="44.54" x2="216.41" y2="34.83" data-tick="6" /><line x1="218.96" y1="52.31" x2="226.99" y2="43.39" data-tick="7" /><line x1="227.69" y1="61.04" x2="236.61" y2="53.01" data-tick="8" /><line x1="235.46" y1="70.64" x2="245.17" y2="63.59" data-tick="9" /><line x1="236.99" y1="84.00" x2="252.58" y2="75.00" data-tick="10" /><line x1="247.80" y1="92.01" x2="258.76" y2="87.12" data-tick="11" /><line x1="252.22" y1="103.54" x2="263.64" y2="99.83" data-tick="12" /><line x1="255.42" y1="115.47" x2="267.16" y2="112.97" data-tick="13" /><line x1="257.35" y1="127.67" x2="269.29" y2="126.41" data-tick="14" /><line x1="252.00" y1="140.00" x2="270.00" y2="140.00" data-tick="15" /><line x1="257.35" y1="152.33" x2="269.29" y2="153.59" data-tick="16" /><line x1="255.42" y1="164.53" x2="267.16" y2="167.03" data-tick="17" /><line x1="252.22" y1="176.46" x2="263.64" y2="180.17" data-tick="18" /><line x1="247.80" y1="187.99" x2="258.76" y2="192.88" data-tick="19" /><line x1="236.99" y1="196.00" x2="252.58" y2="205.00" data-tick="20" /><line x1="235.46" y1="209.36" x2="245.17" y2="216.41" data-tick="21" /><line x1="227.69" y1="218.96" x2="236.61" y2="226.99" data-tick="22" /><line x1="218.96" y1="227.69" x2="226.99" y2="236.61" data-tick="23" /><line x1="209.36" y1="235.46" x2="216.41" y2="245.17" data-tick="24" /><line x1="196.00" y1="236.99" x2="205.00" y2="252.58" data-tick="25" /><line x1="187.99" y1="247.80" x2="192.88" y2="258.76" data-tick="26" /><line x1="176.46" y1="252.22" x2="180.17" y2="263.64" data-tick="27" /><line x1="164.53" y1="255.42" x2="167.03" y2="267.16" data-tick="28" /><line x1="152.33" y1="257.35" x2="153.59" y2="269.29" data-tick="29" /><line x1="140.00" y1="252.00" x2="140.00" y2="270.00" data-tick="30" /><line x1="127.67" y1="257.35" x2="126.41" y2="269.29" data-tick="31" /><line x1="115.47" y1="255.42" x2="112.97" y2="267.16" data-tick="32" /><line x1="103.54" y1="252.22" x2="99.83" y2="263.64" data-tick="33" /><line x1="92.01" y1="247.80" x2="87.12" y2="258.76" data-tick="34" /><line x1="84.00" y1="236.99" x2="75.00" y2="252.58" data-tick="35" /><line x1="70.64" y1="235.46" x2="63.59" y2="245.17" data-tick="36" /><line x1="61.04" y1="227.69" x2="53.01" y2="236.61" data-tick="37" /><line x1="52.31" y1="218.96" x2="43.39" y2="226.99" data-tick="38" /><line x1="44.54" y1="209.36" x2="34.83" y2="216.41" data-tick="39" /><line x1="43.01" y1="196.00" x2="27.42" y2="205.00" data-tick="40" /><line x1="32.20" y1="187.99" x2="21.24" y2="192.88" data-tick="41" /><line x1="27.78" y1="176.46" x2="16.36" y2="180.17" data-tick="42" /><line x1="24.58" y1="164.53" x2="12.84" y2="167.03" data-tick="43" /><line x1="22.65" y1="152.33" x2="10.71" y2="153.59" data-tick="44" /><line x1="28.00" y1="140.00" x2="10.00" y2="140.00" data-tick="45" /><line x1="22.65" y1="127.67" x2="10.71" y2="126.41" data-tick="46" /><line x1="24.58" y1="115.47" x2="12.84" y2="112.97" data-tick="47" /><line x1="27.78" y1="103.54" x2="16.36" y2="99.83" data-tick="48" /><line x1="32.20" y1="92.01" x2="21.24" y2="87.12" data-tick="49" /><line x1="43.01" y1="84.00" x2="27.42" y2="75.00" data-tick="50" /><line x1="44.54" y1="70.64" x2="34.83" y2="63.59" data-tick="51" /><line x1="52.31" y1="61.04" x2="43.39" y2="53.01" data-tick="52" /><line x1="61.04" y1="52.31" x2="53.01" y2="43.39" data-tick="53" /><line x1="70.64" y1="44.54" x2="63.59" y2="34.83" data-tick="54" /><line x1="84.00" y1="43.01" x2="75.00" y2="27.42" data-tick="55" /><line x1="92.01" y1="32.20" x2="87.12" y2="21.24" data-tick="56" /><line x1="103.54" y1="27.78" x2="99.83" y2="16.36" data-tick="57" /><line x1="115.47" y1="24.58" x2="112.97" y2="12.84" data-tick="58" /><line x1="127.67" y1="22.65" x2="126.41" y2="10.71" data-tick="59" /></g>
+    </svg>
+    <p class="timer__time" data-timer-time role="timer" aria-live="off">1:00</p>
+  </div>
+  <p class="timer__status" data-timer-status aria-live="polite">Nothing to do here but let a little time pass.</p>
+  <div class="timer__controls">
+    <button type="button" class="btn btn--primary" data-timer-start>Start</button>
+    <button type="button" class="btn btn--ghost" data-timer-pause disabled>Pause</button>
+    <button type="button" class="btn btn--ghost" data-timer-reset>Reset</button>
+  </div>
+</div>
+    </div>
+  </div>
+</section>
+
+<section class="chapter chapter--philosophy" aria-labelledby="philosophy-title">
+  <div class="wrap">
+    <div class="philosophy">
+      <h2 class="h-statement philosophy__title" id="philosophy-title"><span>An AI that helps you think.</span> <span class="h-statement__accent">Not one that thinks for you.</span></h2>
+      <ol class="statements"><li data-reveal="0" data-story-mark="statement-0" data-story-line="0.92"><span class="statements__n">01</span><div><strong>Not therapy.</strong><p>It doesn’t diagnose, treat or assess anyone.</p></div></li><li data-reveal="1" data-story-mark="statement-1" data-story-line="0.92"><span class="statements__n">02</span><div><strong>Not a replacement for professional support.</strong><p>If things feel heavy, a trained person can help in ways an app can’t.</p></div></li><li data-reveal="2" data-story-mark="statement-2" data-story-line="0.92"><span class="statements__n">03</span><div><strong>It doesn’t know what someone else intends.</strong><p>It helps you see what you know, and what you might be guessing.</p></div></li><li data-reveal="3" data-story-mark="statement-3" data-story-line="0.92"><span class="statements__n">04</span><div><strong>It doesn’t decide for you.</strong><p>Every next step is yours to choose, or to leave for later.</p></div></li><li data-reveal="4" data-story-mark="statement-4" data-story-line="0.92"><span class="statements__n">05</span><div><strong>It supports clearer reflection.</strong><p>The goal is that you trust your own judgment more, not that you need the app more.</p></div></li></ol>
+    </div>
+  </div>
+</section>
+
+<section class="chapter chapter--close" aria-labelledby="final-title" data-story-at="0.92">
+  <div class="wrap">
+    <div class="resolve" data-anchor="resolve" data-story-end>
+      <div class="resolve__moment" data-anchor="resolve-moment" aria-hidden="true"></div>
+      <header class="chapter__head resolve__copy">
+        <p class="resolve__line">One moment. Fewer theories. A step you chose.</p>
+        <h2 class="h-page chapter__title" id="final-title">Before you react, see it from another perspective.</h2>
+        <p class="chapter__lead">Start with what’s on your mind. Find a little more room to think.</p>
+        <div class="chapter__actions"><a class="btn btn--primary btn--xl" href="https://nobody-gets-me-app.web.app/auth/age" data-app-link data-path="/auth/age">Start Free</a></div>
+      </header>
+    </div>
+  </div>
+</section>
+
+<section class="chapter chapter--pricing" aria-labelledby="pricing-title">
+  <div class="wrap">
+    <div class="pricing-preview" data-track-view="pricing_view">
+      <p class="label ">Start with a little clarity</p>
+      <h2 class="h-section pricing-preview__title" id="pricing-title">Start with what you need.</h2>
+      <div class="plans">
+  <article class="plan">
+    <h3 class="plan__name">Free</h3>
+    <p class="plan__price"><span>$0</span></p>
+    <ul class="plan__list">
+      <li>3 Clarity Sessions per month.</li>
+      <li>Saved Clarity Cards.</li>
+      <li>Access to crisis resources.</li>
+    </ul>
+    <a class="btn btn--primary btn--block" href="https://nobody-gets-me-app.web.app/auth/age" data-app-link data-path="/auth/age" data-track="pricing_cta_click">Start Free</a>
+  </article>
+  <article class="plan plan--plus">
+    <h3 class="plan__name">Plus</h3>
+    <p class="plan__price"><span>$5.99</span><small>/month</small></p>
+    <p class="plan__alt">$39.99<small>/year</small></p>
+    <ul class="plan__list">
+      <li>Everything in Free.</li>
+      <li>More Clarity Sessions.</li>
+    </ul>
+    <p class="plan__status" role="note">Plus isn’t available to buy yet. Start with Free; it’s all you need to begin.</p>
+  </article>
+</div>
+      <p class="pricing__more"><a class="text-link" href="/pricing">See pricing details</a></p>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer class="footer">
+  <div class="wrap footer__inner">
+    <div class="footer__brand">
+      <a class="brand" href="/" aria-label="Nobody Gets Me, home"><svg class="mark" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M27 32H8V8H32V27"/><path d="M35 40H16V16H40V35"/></svg><span class="brand__word">Nobody Gets Me</span></a>
+      <p>Clarity before you react.</p>
+      <div class="footer__ctas"><a class="btn btn--ghost btn--sm" href="https://nobody-gets-me-app.web.app/auth/log-in" data-app-link data-path="/auth/log-in">Log in</a><a class="btn btn--primary btn--sm" href="https://nobody-gets-me-app.web.app/auth/age" data-app-link data-path="/auth/age">Start Free</a></div>
+    </div>
+    <nav class="footer__cols" aria-label="Footer">
+      <div><h2>Product</h2><a href="/how-it-works">How It Works</a><a href="/pricing">Pricing</a><a href="/faq">FAQ</a></div>
+      <div><h2>Explore</h2><a href="/vision">Vision</a><a href="/about">About</a><a href="/journal">Journal</a></div>
+      <div><h2>Trust</h2><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/contact">Contact</a></div>
+    </nav>
+  </div>
+  <div class="wrap footer__word" aria-hidden="true">Nobody Gets Me</div>
+  <div class="wrap footer__base">
+    <p>© 2026 Nobody Gets Me</p>
+    <p>Not therapy, and not for emergencies. If you might be in danger, contact your local emergency number.</p>
+  </div>
+</footer>
+<script src="/vendor/gsap/gsap.min.js?v=3d1bea374a" defer></script>
+<script src="/vendor/gsap/ScrollTrigger.min.js?v=b5bb360661" defer></script>
+<script src="/assets/js/story.js?v=12fc16ae44" defer></script>
+<script src="/assets/js/site.js?v=1a3d411218" defer></script>
+<script type="module" src="/assets/js/field.js?v=c1459e83ec" async></script>
+</body>
 </html>

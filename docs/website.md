@@ -4,24 +4,231 @@ Two sites, both on Firebase Hosting from `firebase.json`:
 
 | Site | Hosting target | Folder | Address |
 | --- | --- | --- | --- |
-| Landing page | `site` | `website/`: plain HTML, CSS and JavaScript, nothing to build | `nobodygetsmee.com` and `www` |
+| Website | `site` | `website/`, built by `npm run website:build` | `nobodygetsmee.com` and `www` |
 | Web app | `app` | `dist/`, from `npm run build:web` (run before each deploy) | `app.nobodygetsmee.com` |
 
-The landing page never opens the app itself: its buttons go to the app's sign-up (`/auth/age`)
-and log-in (`/auth/log-in`) screens, at the address in the `app-url` meta tag in
-`website/index.html`. Someone already signed in who follows one is taken on into the app. While
-you preview the page on `localhost`, the links go to the dev server at `http://localhost:8081`.
+The website never opens the app itself: its buttons go to the app's sign-up (`/auth/age`) and
+log-in (`/auth/log-in`) screens, at the address in `appUrl` in `website/src/facts.mjs` (the
+`app-url` meta tag on every page). While you preview on `localhost`, those links go to the app's dev
+server at `http://localhost:8081`.
 
-"Start free" opens sign-up. The App Store and Google Play buttons at the foot of the page say "Coming
-soon", and tapping one shows a short note that points to the browser instead. Give them their
-store links once the apps are published.
+## The design: one continuous story, from a clutter of thoughts to clarity
 
-## Preview
+The site tells one idea: one small moment sets off a crowd of thoughts, and they gradually become
+a clearer picture. The palette and fonts are fixed by the owner's brief; the way they're applied
+is what makes the site.
+
+- **One continuous background.** Every page is Obsidian from top to bottom, footer included. No
+  section paints a background of its own (no light, Carbon or blue bands); depth comes only from
+  the Thought Field's light, particles and lines. A test checks that nothing under `main` paints
+  one.
+- **One centre line.** Content sits in a 1240px container (60px side padding on desktop, 36px on
+  tablets, 22px on phones). Headings are centred and at most 900px wide, supporting text at most
+  720px, and every demo and visual is centred under them. There is no split hero.
+- **Colours**, exactly, in `website/src/styles/tokens.css`: Obsidian `#11151D`, Carbon `#202734`,
+  Cloud `#F2F4F5`, Pure White, Signal Blue `#405BFF`, Voltage Lime `#D9F36A`, Ice `#C7DCEC`,
+  Steel `#778391`, Divider `#D5DAE0`, Dark Divider `#343E4B`. Carbon is for solid surfaces (cards,
+  bins, plans, questions); they're opaque, so the field passes behind them, never through them.
+  Signal Blue is every primary button and every "possible reading"; Voltage Lime marks the few
+  things that matter most (a label, a next step, a known fact). Text on Obsidian is white or Ice;
+  Steel is only for the faintest, furthest thoughts and borders. The Clarity Card is the one white
+  object, and reads in Obsidian on Cloud.
+- **Type**: Space Grotesk 600 for headings and the thoughts, Inter for everything else, both
+  variable and self-hosted in `website/fonts/` (from `@fontsource-variable`, OFL).
+- **The Parallax Mark**: two open 24 × 24 frames, the front one 8 units down and to the right, a
+  2-unit stroke, open at their bottom-right corners (`mark()` in `website/src/layout.mjs`). It is the
+  only logo, and the favicon. The footer sets the wordmark large in Signal Blue.
+- **Motion**: the Thought Field's own engine for the field, GSAP and ScrollTrigger for the
+  sequences, CSS transitions for everything else (160ms buttons, 240ms UI, 280ms the menu,
+  500–800ms sections). Scroll is never hijacked. On the homepage one thing is held on screen
+  (CSS sticky) while the story plays it: the Clarity Card, while it assembles. Reduced motion
+  turns every sequence off; every demo still works.
+
+## The Thought Field
+
+The field is the site's central visual: the message "Seen 8:42 PM · You: Hey, are we still
+meeting today?" and the sixteen thoughts it sets off, from "Did I say something wrong?" to "Why
+can't I stop thinking about this?". The words, their tier (prominent, supporting, a detail further
+back), colour and place live in `website/src/scripts/thoughts.mjs`, shared by the browser, the
+build, the rendered images and the tests.
+
+`website/src/scripts/field.js` draws it. Every thought is real text, placed in a shallow 3D space
+and drawn through one pinhole camera, so depth gives it size, light and parallax, and it stays
+sharp at any size. On larger screens `field-gl.js` adds a Three.js layer through the same camera:
+about 460 drifting particles and fine lines from each thought to the moment. It loads after the
+thoughts are already moving, compiles its shaders before its first frame, and comes and goes as
+the window crosses 768px. Phones get the same sixteen thoughts and motion without WebGL (and never
+download Three.js).
+
+In the hero the thoughts step aside, by the smallest move that keeps them on screen, from the
+headline, the copy and the buttons (marked `data-avoid`), and they're always kept whole on
+screen. Under 1024px wide, where there's no room beside the words, they're packed from their real
+sizes into rows above and below the message, as many to a row as fit, so no prominent thought
+covers another; if the band is short, the smaller thoughts are drawn a little smaller first.
+
+Thoughts never cover what you read or use. On the homepage the field measures the page's words
+(line by line), controls, cards, the timer and the navigation, and a thought fades out before it
+would touch any of them (by 14px), then back once it's clear; the hero's thoughts step aside
+first. The Clarity Card, held on screen while it assembles, and its rows are measured live, so a
+thought waiting beside a row gives way the moment the row can be seen. The field is drawn behind
+the page, and never takes a tap.
+
+On a phone the hero's first screen holds the headline, the message with its thoughts, the
+tagline and both buttons (checked at 390 × 844 and 360 × 800): the band of thoughts takes what the
+screen has left (never less than 300px), and the longer copy follows the buttons. The opening starts on the first frame anyone sees, so a page opened in a
+background tab still plays it. With reduced motion the field is a still composition in the hero,
+the closing fields are calm, and nothing moves.
+
+Every page with a field has a pause control in the navigation (WCAG 2.2.2). Its accessible name
+is always "Pause motion" and `aria-pressed` says whether motion is held (a screen reader hears
+"Pause motion, toggle button, pressed" while it is). A small visible tip, shown on hover and
+keyboard focus and hidden from screen readers, reads "Pause motion" or, while held, "Resume
+motion"; Escape puts it away. It holds every thought, the particles, every looping animation, and
+everything the scroll moves (the homepage's story, Vision's stories) where it is; links and demos
+keep working; on the homepage the held field scrolls away with the page, so nothing it holds ends
+up over what you scroll to. Let go, everything eases on from where it was to where the page now
+is. Looping animations also rest while they're off screen. With reduced motion there's nothing to
+pause, so it isn't shown. The field reads the page's layout only after a scroll or resize
+(and every half second), and once the opening is over and nothing is changing it draws every
+other frame.
+
+On the homepage the field is one fixed layer behind the whole page (`aria-hidden`, never taking a
+tap), and the whole page tells one story with **one master controller**,
+`website/src/scripts/story.js`: a single GSAP ScrollTrigger and a single progress value, 0 at the
+top of the page and 1 when the final call to action is centred under the navigation. The Thought
+Field, the process path, the Clarity Card and the philosophy's statements all read that one value
+(`window.nobodyGetsMeStory`); nothing else on the homepage makes a ScrollTrigger or watches the
+scroll to drive what you see.
+
+The progress is the story's own timeline, not a share of the page's height. Each chapter is a
+landmark on it (`data-story-at`: the progress when the chapter's top reaches the middle of the
+screen), the card adds two (its hold starts at 67.5%, and its assembly is done at 85%), and
+between landmarks the progress follows the scroll evenly. So the chapters keep the order they're
+written in, and each owns its stretch of the story, whatever the screen. The value follows the
+scroll, eased a little (the same both ways), and a load, refresh, link to a section or back and
+forward sets it straight to where the page is. Each band moves the field to its state over its
+first stretch and holds it there (`stateAt()` in `field.js`); `data-anchor` marks what the
+thoughts gather around, and `data-story-mark` the points the process and the statements are
+reached.
+
+| Progress | Chapter | The field |
+| --- | --- | --- |
+| 0–15% | One text. A hundred theories. | A quiet moment, then the thoughts arrive from the edges and from depth, crowd around the message as the camera drifts, and step back to frame the headline (about nine seconds); then they keep drifting. As the hero leaves they step back to the edges and wait there, quieter |
+| 15–30% | One moment. So many possible meanings. | They gather beside the reading they feed; the situation's own three thoughts float just under the tabs and change with the situation; choosing a reading brings its thoughts forward |
+| 30–45% | What happened isn't always what you think happened. | The message becomes the demo's own message, the one thing known; the thoughts, every one a guess, line up beyond the assumptions' column |
+| 45–65% | Less going in circles. More room to think. | As each stage is reached, one thought steps out of the waiting crowd to rest beside it (beside its number from 1024px, in the gap after it on smaller screens); the path between the stages fills as you go |
+| 65–85% | Leave with a clearer picture. | The card is held on screen. 65–68% the thoughts gather beside it, each by the row it will become, and the message comes back into the empty card; 68–71% its outline; 71–74% the situation and the feeling; 74–77% what's known, and the assumption, apart and still floating; 77–80% another perspective and what matters; 80–83% the next step, last, from below; 83–85% it settles into the finished white card. Each row's thoughts go into the card with it |
+| 85–92% | You don't have to react right now (the one-minute pause). An AI that helps you think. Not one that thinks for you. | The finished card stays a moment to be read; the thoughts come back out of it and wait at the edges, far back and quiet, while you take the pause and read what the app is (its statements rise in as you reach them) |
+| 92–100% | Before you react, see it from another perspective. | Six calm thoughts, in order, either side of the message, around the last call to action; pricing follows, after the story has ended |
+
+The card's hold is a runway (`clarityCard({ story: true })`): the card is `position: sticky` for
+just what it needs, about 1.3 screen-heights of scroll to assemble and 0.6 more to be read, so on
+every screen it's held from 67.5% to about 86% of the story. With reduced motion, or without
+scripts, there's no runway.
+
+The other pages' heroes (Vision, How It Works) and closing calls to action have a field of their
+own (`heroField()`), the clutter turning calm on its own clock; it stops while it's off screen.
+Nothing is drawn while the tab is hidden, and the WebGL drawing buffer is capped at 1.5× the CSS
+size. When the screen's density changes (a window moved to another monitor, a browser zoom), the
+buffer is made again at the new density and drawn at once, even while held, from wherever the
+story already is; nothing restarts.
+
+The interactive demos are DOM, so they work everywhere and stay accessible:
+
+- **The perspective selector.** Changing the situation folds its readings back into the message and
+  the next situation's readings branch out of its message, while the field stirs and its three
+  thoughts change; a change made mid-move settles cleanly into the newest one. A reading can be
+  looked at on its own (it comes forward; the others step back onto a deeper, still solid blue,
+  well above AA); Escape lets it go.
+- **The fact board.** The thoughts float loosely (each button holds still; only its face moves, and
+  it rests while you point at it). The chosen one becomes the focus and flies into its column; known
+  facts sit flat and still, possible readings keep floating, dashed. Escape, or choosing it again,
+  lets go of a thought; after the last one, focus moves to "Try it again". No score.
+- **The process.** One path, in segments between the four stages, fills as you read down it; each
+  stage lights as you reach it and its small demonstration plays. On the homepage it follows the
+  story's progress; where each stage is reached is measured from the page (`data-story-mark`).
+- **The Clarity Card.** Its outline appears, then each section arrives as a dark fragment from
+  beside the card and becomes a row, in order (the assumption floats in and stays a little apart;
+  the next step settles in last, from below), and the whole card resolves to white. On the
+  homepage that follows the story, in its band; elsewhere it plays in about four seconds when the
+  card comes into view. Once it's finished, "Assemble it again" plays it once more. It's labelled
+  "Example Clarity Card" and nothing about it is kept.
+- **The one-minute pause**: sixty ticks around a dial; start, pause and reset are yours.
+
+## How it's built
+
+There's no framework: the pages are templates in plain JavaScript, built into static files.
+
+```
+website/src/facts.mjs       What the site may say, checked against the app (see "Keeping it true")
+website/src/layout.mjs      The head (SEO, social tags, structured data), navigation, menu, footer
+website/src/components.mjs  Thought Field, fact demo, perspective selector, Clarity Card, process, plans, pause, FAQ
+website/src/pages/*.mjs     The pages
+website/src/content/journal/*.md   The journal's articles (front matter + Markdown)
+website/src/styles/          tokens.css, base.css, components.css
+website/src/scripts/         story.js (the homepage's one scroll story), site.js (interactions), thoughts.mjs,
+                             field.js and field-gl.js (the Thought Field)
+website/scripts/build.mjs    Writes the pages, CSS, scripts, vendored Three.js and GSAP, fonts,
+                             sitemap.xml and robots.txt into website/
+website/scripts/render.mjs   Renders the journal covers, Open Graph images and icons
+website/scripts/review.mjs   Screenshots of the pages for judging the design (website/review/)
+website/scripts/sequences.mjs  The eight motion experiences, each at several moments
+website/scripts/scroll-review.mjs  The homepage at 0, 15, 30, 45, 65, 75, 85, 89 and 100% of its story; with --chapters, each chapter in order
+website/scripts/compress-video.mjs  Shrinks a review recording (Playwright's own ffmpeg, VP9)
+website/scripts/serve.mjs    Serves website/ the way Firebase Hosting does (cleanUrls)
+website/tests/site.e2e.mjs   Playwright tests at 1440, 1280, 768, 390 and 360 wide
+```
 
 ```bash
-python3 -m http.server 4792 --directory website   # the landing page, at localhost:4792
-npx expo start --web                              # the web app, at localhost:8081
+npm run website:build    # after editing anything in website/src
+npm run website:render   # after changing the thoughts, a page title, or the mark
+npm run website:serve    # preview at http://127.0.0.1:4317
+npm run website:test     # build, then the browser tests in your installed Chrome (port 4327)
+npm run website:review -- after --sections      # screenshots into website/review/after
+npm run website:sequences -- after             # the motion sequences, same folder
 ```
+
+The built files in `website/` are kept in git, so a deploy needs no build step. Firebase Hosting
+skips `src/`, `scripts/`, `tests/` and `review/` (`ignore` in `firebase.json`); `review/` (the
+screenshots and recordings) is also ignored by git, so it's never deployed or committed. HTML, CSS and JavaScript are sent
+with `Cache-Control: no-cache`, and every page asks for its CSS and scripts with a content hash, so a
+deploy shows at once.
+
+The routes are fixed: `/`, `/vision`, `/about`, `/how-it-works`, `/journal`, `/journal/<slug>`,
+`/pricing`, `/faq`, `/privacy`, `/terms` and `/contact`, plus an unlisted `404.html`.
+
+## The journal
+
+Articles are Markdown files in `website/src/content/journal/`, published by "Nobody Gets Me", in one
+of five categories: Overthinking, Friendships, Dating & Relationships, Communication,
+Self-reflection. Each has a title, slug (the file name), category, date, description, three related
+slugs and a link to a product page; the build checks them. List a new one in `ARTICLE_ORDER` in
+`build.mjs` (the first is featured), then build and render (for its Open Graph image).
+
+Write them like the app talks: no labels for anyone, no diagnosis, no invented research or
+statistics, and a plain pointer to help when someone describes being hurt, threatened or controlled.
+Use the real publication date.
+
+## Keeping it true
+
+The site says only what the product does today. `website/src/facts.mjs` records what was checked:
+
+- **Pricing** is read from `src/domain/plans/plans.ts` at build time: 3 free Clarity Sessions a month,
+  Plus at $5.99 a month or $39.99 a year. The build stops if the app and the site disagree.
+- **Plus can't be bought**: no payment provider is connected, so the site shows its prices with
+  "isn't available to buy yet" and no buy button. It says "More Clarity Sessions", not
+  "unlimited"; the app's own list says unlimited, so settle that before Plus goes on sale.
+- **No approved privacy policy, terms or contact address exist.** `/privacy` says the policy is being
+  prepared and lists only what the code does; `/terms` says the terms need legal review; `/contact`
+  says there's no contact address yet. Replace them once the real documents and address exist.
+- **Not claimed**: encryption on the web (saved cards in the browser use plain storage; only phone
+  builds encrypt them), screenshot reading (phone builds only, not released), and whether providers
+  train on what's sent (unconfirmed until the policy is written).
+- **No store badges** until the apps are in the App Store and Google Play.
+- **No analytics.** `window.nobodyGetsMe.track()` in `site.js` records a fixed list of event names
+  (page view, hero and navigation clicks, the demo starting and finishing, pricing views and clicks,
+  journal opens, sign-up starts) on the page only, with the path and never anything a visitor typed
+  or chose. Connect it to a provider only after the owner chooses one and the privacy notice says so.
 
 ## Publish
 
@@ -34,63 +241,10 @@ npx expo start --web                              # the web app, at localhost:80
    firebase target:apply hosting app nobodygetsme-app
    ```
 
-3. Put the Firebase values in `.env.local` first: the web app's build bakes them in, and without
-   them it runs the demo sign-in and demo AI.
-4. `firebase deploy --only hosting` builds the web app and publishes both sites.
+3. Put the Firebase values in `.env.local` first: the web app's build bakes them in.
+4. `npm run website:build`, then `firebase deploy --only hosting` (the app target builds itself).
 5. In **Hosting → Add custom domain**, connect `nobodygetsmee.com` and `www.nobodygetsmee.com` to
-   the landing site, and `app.nobodygetsmee.com` to the app site. Add the DNS records Firebase
-   shows at your domain registrar; Firebase issues the HTTPS certificates itself.
+   the website, and `app.nobodygetsmee.com` to the app. Add the DNS records Firebase shows at your
+   domain registrar; Firebase issues the HTTPS certificates itself.
 6. In **Authentication → Settings → Authorized domains**, add `app.nobodygetsmee.com`, so Google
    sign-in works on it.
-
-## Caching
-
-The site's page, styles and script are sent with `Cache-Control: no-cache` (in `firebase.json`), so
-a deploy shows at once and a browser never mixes a new page with old styles. Images keep a day. The
-page also asks for `styles.css?v=…` and `main.js?v=…`; change that tag when a deploy must reach
-browsers that cached files before these headers existed.
-
-## Bold, but still kind
-
-The page is colorful and playful where the app is quiet: it has a few seconds to show someone what
-this is. It uses the app's own deep teal and pastels, very large Plus Jakarta Sans headings, and
-short lines. No walls of text, no FAQ. In order:
-
-- **The hero.** Theories drop in and pile up under "A hundred theories." With a mouse each can be
-  picked up and thrown; a tap makes one hop. "Untangle it" pops them all. The physics is
-  [matter.js](https://brm.io/matter-js/) 0.20.0 (MIT), kept in `website/matter.min.js` so nothing
-  loads from another company. Always step it by the same amount: uneven steps fling everything away.
-- **One letter, a hundred theories.** A tall section whose scene stays put while the scroll moves it:
-  "k.", then the theories around it, then "1 thing you know, 100 guesses", then the choices. The list
-  in `main.js` holds exactly 100, so keep it at 100. It mixes worried, hopeful and boring ones,
-  because any could be true. Never add one that insults or labels anybody.
-- **The tiles.** The brain, a breath, a screenshot being read, words being encrypted, and next steps
-  to try. Each says one true thing about the app.
-
-Everything rests when it's off screen or has settled. With reduced motion the pile is already
-there, and the scroll scene stands still, sorted.
-
-## Standing apart
-
-AI companion apps sell a named AI that is always there and remembers your story. This page sells
-the opposite, on purpose: one confusing moment made clear, ending in a card, with no persona and
-nothing about you on our servers. So it shows rather than claims:
-
-- **"Pick one. Watch it get clear."** Three scripted situations (left on read, a cancelled plan,
-  mixed signals) play as a real-looking thread and build an example Clarity Card. It never reads
-  what a visitor types.
-- **"Rather say it out loud? Call."** A phone on a live call: a ticking timer, a voice wave,
-  captions said word by word, the three controls (Speaker, Mute, End), and "Your Clarity Card is
-  ready" when it hangs up. The voice is described by how it sounds ("Calm voice"), never named.
-  Keep its four promises true to the app: voices picked by sound, a pause ends your turn, it ends
-  on a card, and the words stay encrypted on the phone while the audio is never kept.
-- **"Not another AI to talk to forever."** Four quiet rows against most AI chat apps. Never name a
-  competitor on the page.
-- **No borrowed trust.** No ratings, testimonials, user counts or logos until they're real.
-
-## Keeping it true
-
-The landing page states what the app does: the free sessions and prices in
-`src/domain/plans/plans.ts`, the privacy promises in `src/domain/privacy/notice.ts`, and the help
-lines in `src/domain/safety/helplines.ts`. Change the page when those change. The same tone rules
-apply as in the app: warm, calm, no labels, and never anything that plays on insecurity.

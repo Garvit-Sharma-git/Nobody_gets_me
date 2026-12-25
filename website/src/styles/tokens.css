@@ -1,0 +1,117 @@
+/*
+ * Nobody Gets Me, website design tokens. The one place colours, type, spacing, radii, borders,
+ * surfaces, shadows and motion are defined; the 3D scene and site.js read them from here too.
+ */
+:root {
+  /* The ten brand colours, exactly. Nothing else is added. */
+  --obsidian: #11151d;
+  --carbon: #202734;
+  --cloud: #f2f4f5;
+  --white: #ffffff;
+  --signal: #405bff;
+  --lime: #d9f36a;
+  --ice: #c7dcec;
+  --steel: #778391;
+  --divider: #d5dae0;
+  --divider-dark: #343e4b;
+
+  /*
+   * Text on each surface, each pairing checked for WCAG AA:
+   * white on obsidian 18.9:1, steel on obsidian 4.7:1, ice on carbon 10.6:1,
+   * obsidian on cloud 17.2:1, signal on cloud 4.6:1, white on signal 5.1:1.
+   * Steel is 3.5:1 on cloud, so small muted text on light surfaces uses a carbon tint (6.5:1),
+   * and steel stays for large text, icons and borders there.
+   */
+  --ink: var(--obsidian);
+  --ink-muted: color-mix(in srgb, var(--carbon) 76%, var(--cloud));
+  --on-dark: var(--white);
+  --on-dark-muted: var(--steel);
+  --on-carbon-muted: var(--ice);
+
+  /* Type: Space Grotesk for display and headings, Inter for everything else. */
+  --font-display: 'Space Grotesk', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Mobile sizes, growing to the tablet sizes at 768px. */
+  --fs-hero: clamp(48px, calc(19.111px + 7.4074vw), 76px);
+  --fs-page: clamp(44px, calc(27.492px + 4.2328vw), 60px);
+  --fs-section: clamp(36px, calc(27.746px + 2.1164vw), 44px);
+  --fs-sub: clamp(22px, calc(19.771px + 0.5714vw), 28px);
+  --fs-body: clamp(16px, calc(15.257px + 0.1905vw), 18px);
+  --fs-support: 15px;
+  --fs-label: 12px;
+
+  --lh-hero: 0.98;
+  --lh-page: 1.02;
+  --lh-section: 1.08;
+  --lh-sub: 1.25;
+  --lh-body: 1.6;
+  --lh-support: 1.5;
+  --lh-label: 1.3;
+
+  --track-hero: -0.04em;
+  --track-page: -0.035em;
+  --track-section: -0.03em;
+  --track-sub: -0.015em;
+  --track-label: 0.12em;
+
+  /* Layout */
+  --wrap-max: 1240px;
+  --pad: 22px;
+  --nav-h: 64px;
+  --section-y: 72px;
+  --gap: 24px;
+  --gap-lg: 48px;
+
+  /* Radii */
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 24px;
+  --r-pill: 999px;
+
+  /* Borders */
+  --line: 1px solid var(--divider);
+  --line-dark: 1px solid var(--divider-dark);
+
+  /* Surfaces: glass, only for the navigation. */
+  --glass: rgba(32, 39, 52, 0.64);
+  --glass-nav: rgba(17, 21, 29, 0.86);
+  --glass-edge: rgba(255, 255, 255, 0.1);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --glass-blur: blur(18px) saturate(140%);
+
+  /* Shadows */
+  --shadow-soft: 0 10px 30px -14px rgba(17, 21, 29, 0.28);
+  --shadow-lift: 0 30px 70px -30px rgba(17, 21, 29, 0.6);
+
+  /* Motion */
+  --t-button: 160ms;
+  --t-nav: 180ms;
+  --t-ui: 240ms;
+  --t-modal: 280ms;
+  --t-reveal: 550ms;
+  --t-major: 800ms;
+  --t-hero: 1800ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --fs-hero: clamp(76px, calc(44px + 4.1667vw), 104px);
+    --fs-page: clamp(60px, calc(41.714px + 2.381vw), 76px);
+    --fs-section: clamp(44px, calc(30.286px + 1.7857vw), 56px);
+    --pad: 36px;
+    --section-y: 96px;
+    --gap-lg: 56px;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --pad: 60px;
+    --nav-h: 76px;
+    --section-y: 144px;
+    --gap-lg: 64px;
+  }
+}

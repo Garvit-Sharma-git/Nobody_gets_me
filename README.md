@@ -60,7 +60,7 @@ src/
 __tests__/       Tests, named *-test.ts or *-test.tsx
 docs/            Architecture, and product and design notes: onboarding and the core app
 worker/          The AI Worker on Cloudflare: the AI behind a session, and free-session counts
-website/         The landing page at nobodygetsmee.com
+website/         The website at nobodygetsmee.com, built from website/src (npm run website:build)
 ```
 
 ## Backend setup
@@ -71,7 +71,7 @@ website/         The landing page at nobodygetsmee.com
    never in `EXPO_PUBLIC_*` variables, which anyone with the app can read.
 4. Set `EXPO_PUBLIC_AI_URL` to the Worker's address and `EXPO_PUBLIC_USE_REMOTE_AI=1` to switch
    from the demo AI to the real one.
-5. Publish the landing page and the web app with Firebase Hosting, as in `docs/website.md`.
+5. Publish the website and the web app with Firebase Hosting, as in `docs/website.md`.
 
 ## Builds and the Play Store
 
