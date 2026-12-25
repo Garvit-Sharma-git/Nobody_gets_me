@@ -27,6 +27,8 @@ export type Port<State> = { getState: () => State };
 export type CardsState = {
   reflections: Reflection[];
   add: (reflection: Reflection) => void;
+  /** Adds a card from another phone, or replaces this phone's copy of it. */
+  put: (reflection: Reflection) => void;
   update: (id: string, changes: Partial<Omit<Reflection, 'id'>>) => void;
   /** Records a look back, which also settles any reminder that asked for it. */
   addRevisit: (id: string, revisit: Revisit, resolved: boolean) => void;
@@ -39,6 +41,8 @@ export type CardsState = {
 export type CallsState = {
   calls: Call[];
   begin: (call: Call) => void;
+  /** Adds a call from another phone, or replaces this phone's copy of it. */
+  put: (call: Call) => void;
   addLine: (callId: string, line: Pick<TranscriptLine, 'speaker' | 'text'>) => void;
   update: (callId: string, changes: Partial<Omit<Call, 'id'>>) => void;
   finish: (callId: string) => void;

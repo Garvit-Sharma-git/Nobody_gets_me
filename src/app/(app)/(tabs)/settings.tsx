@@ -37,6 +37,8 @@ import { EveningTimes } from '@/presentation/features/calls/components/evening-t
 import { DELETE_PROBLEM } from '@/presentation/features/onboarding/components/save-problem';
 import { SUPPORT_OPTIONS } from '@/presentation/features/onboarding/content';
 import { useEntitlement } from '@/presentation/features/plans/use-entitlement';
+import { HistoryRow } from '@/presentation/features/sync/components/history-row';
+import { useHistoryStatus } from '@/presentation/features/sync/use-history-sync';
 import { useAuthUser } from '@/presentation/hooks/use-auth';
 import { useTheme } from '@/presentation/hooks/use-theme';
 import { sound } from '@/presentation/lib/sounds';
@@ -150,6 +152,7 @@ export default function SettingsScreen() {
   const [cleared, setCleared] = useState(false);
   const [callsCleared, setCallsCleared] = useState(false);
   const user = useAuthUser();
+  const historyOn = useHistoryStatus() === 'on';
   const { colors } = useTheme();
   const [accountProblem, setAccountProblem] = useState<string | null>(null);
   // Deleting everything, or withdrawing consent, couldn't reach the account, so nothing changed.
@@ -186,9 +189,11 @@ export default function SettingsScreen() {
             </ThemedText>
           </View>
         </View>
+        <HistoryRow />
         <ThemedText variant="caption" color="textMuted">
-          Your saved chats and calls stay only on this phone, so logging out deletes them here. How
-          you set up the app stays with your account.
+          {historyOn
+            ? 'Logging out clears this phone. Your history, settings and setup stay with your account.'
+            : 'Logging out clears this phone. Your settings and setup stay with your account.'}
         </ThemedText>
         <ConfirmButton
           testID="log-out"
@@ -383,7 +388,7 @@ export default function SettingsScreen() {
         <ThemedText variant="caption" color="textMuted">
           {cleared
             ? 'All saved chats deleted.'
-            : `${reflections.length} saved ${reflections.length === 1 ? 'chat' : 'chats'} and ${callCount} ${callCount === 1 ? 'call' : 'calls'}, encrypted on this phone.`}
+            : `${reflections.length} saved ${reflections.length === 1 ? 'chat' : 'chats'} and ${callCount} ${callCount === 1 ? 'call' : 'calls'}, encrypted${historyOn ? ' so only you can read them, on every device' : ' on this phone'}.`}
         </ThemedText>
         <ConfirmButton
           testID="delete-all"
@@ -414,7 +419,7 @@ export default function SettingsScreen() {
         />
         <ThemedText variant="caption" color="textMuted">
           Delete everything removes your saved chats, calls, feedback, app lock and settings from
-          this phone, and how you set up the app from your account.
+          this phone, and your history, settings and setup from your account.
         </ThemedText>
         <ConfirmButton
           testID="withdraw-consent"

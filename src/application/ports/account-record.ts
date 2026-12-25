@@ -1,9 +1,12 @@
 import type { AccountSetup } from '@/domain/onboarding/types';
+import type { SyncedPreferences } from '@/domain/preferences/preferences';
 
 /** What can change in the signed-in account's record. */
 export type AccountRecordChanges = Partial<AccountSetup> & {
   /** Written only while the account doesn't say yet; the age outcome never changes after that. */
   adultConfirmedAt?: string;
+  /** The settings that follow the account to every device. */
+  preferences?: SyncedPreferences | null;
 };
 
 /**
@@ -18,6 +21,6 @@ export type AccountRecordChanges = Partial<AccountSetup> & {
 export interface AccountRecord {
   /** Merges the changes into the record. Nothing happens when nobody is signed in. */
   save(changes: AccountRecordChanges): Promise<void>;
-  /** Clears how the app was set up, as "Delete everything" does. The age outcome stays. */
+  /** Clears how the app was set up and its settings, as "Delete everything" does. The age outcome stays. */
   clearSetup(): Promise<void>;
 }

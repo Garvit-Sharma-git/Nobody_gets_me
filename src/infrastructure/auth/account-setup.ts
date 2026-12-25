@@ -3,6 +3,7 @@ import type { Interest } from '@/domain/clarity/taxonomy';
 import { INTERESTS } from '@/domain/clarity/taxonomy';
 import { MAX_INTERESTS } from '@/domain/onboarding/steps';
 import { type AccountSetup, SUPPORT_MODES, type SupportMode } from '@/domain/onboarding/types';
+import { type SyncedPreferences, syncedPreferencesOf } from '@/domain/preferences/preferences';
 
 /**
  * The account's record, as it's stored: in Firestore's `users/{uid}` for real accounts, and in
@@ -15,6 +16,7 @@ export type StoredRecord = {
   onboardingCompletedAt?: unknown;
   interests?: unknown;
   supportMode?: unknown;
+  preferences?: unknown;
 };
 
 const text = (value: unknown, max = 40): string | null =>
@@ -59,6 +61,10 @@ export function setupOf(record: StoredRecord | undefined): AccountSetup | null {
   return empty ? null : setup;
 }
 
+/** The settings the account keeps for every device, or null when it has none. */
+export const preferencesOf = (record: StoredRecord | undefined): SyncedPreferences | null =>
+  syncedPreferencesOf(record?.preferences);
+
 /** The changes, in the record's own field names. Fields not being changed are left out. */
 export function storedChanges(changes: AccountRecordChanges): StoredRecord {
   const stored: StoredRecord = {};
@@ -80,14 +86,18 @@ export function storedChanges(changes: AccountRecordChanges): StoredRecord {
   if (changes.supportMode !== undefined) {
     stored.supportMode = changes.supportMode;
   }
+  if (changes.preferences !== undefined) {
+    stored.preferences = changes.preferences;
+  }
   return stored;
 }
 
-/** Everything "Delete everything" clears from the record. The age outcome stays with the account. */
+/** Everything "Delete everything" clears from the record, settings included. The age outcome stays with the account. */
 export const CLEARED_SETUP: StoredRecord = {
   privacyConsent: null,
   safetyAcknowledgedAt: null,
   onboardingCompletedAt: null,
   interests: [],
   supportMode: null,
+  preferences: null,
 };

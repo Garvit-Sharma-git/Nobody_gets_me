@@ -203,7 +203,7 @@ export function VoiceSheet({
           <View style={styles.note}>
             <Icon name="lock-closed-outline" size={16} color="textMuted" />
             <ThemedText variant="caption" color="textMuted" style={styles.flex}>
-              Each call is saved to History with a transcript, encrypted on this phone.
+              Each call is saved to History with a transcript, encrypted so only you can read it.
             </ThemedText>
           </View>
           {listening === false ? (

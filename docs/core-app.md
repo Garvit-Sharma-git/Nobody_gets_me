@@ -115,7 +115,7 @@ the call:
   in the Chat tab to look over and save. A call ended early picks up in the chat where it left
   off. A call has its own conversation, so it never disturbs a chat in progress until the person
   chooses to open the call there.
-- Every call is saved to **History → Calls** with its transcript, encrypted on the phone, and can
+- Every call is saved to **History → Calls** with its transcript, encrypted on the phone (and with the account, end to end, if the history on every device is on), and can
   be turned into a card later or deleted. The audio is never kept.
 
 With the AI Worker on, the voice is Cartesia's (`src/infrastructure/voice/`), which also works

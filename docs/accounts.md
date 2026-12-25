@@ -57,6 +57,7 @@ refresh, going back, other sign-in or logging out gets past it.
 | `onboardingCompletedAt` | When they finished onboarding. |
 | `interests` | Up to three of the six situation ids. |
 | `supportMode` | `listen`, `understand`, `decide`, `wording`, or null. |
+| `preferences` | The settings that follow the account: `revisitReminders`, `callVoice`, `sounds`, `pauseAnimal`, or null. |
 
 The record is the source of truth for these. It's read once, with the account, as they sign in
 (`setupOf` in `src/infrastructure/auth/account-setup.ts`, which ignores anything out of shape), and
@@ -71,6 +72,10 @@ A write that fails, or isn't confirmed within 12 seconds, changes nothing, and t
 with a way to try again. Writes go one at a time, in order, and each states the whole value, so
 trying again is harmless and two quick changes can't overwrite each other.
 
+Settings are different: a change shows on the phone at once and goes to the account straight
+after (`src/application/preferences/preference-sync.ts`); if that fails, the next change tries
+again. Signing in takes the account's. The evening call and the app lock stay with each phone.
+
 Logging out clears this phone but leaves the record, so logging back in skips onboarding.
 "Delete everything" and "Delete my data" clear the record's setup fields first (the age outcome
 stays), then this phone; if the account can't be reached, nothing is deleted, and it says so.
@@ -79,12 +84,50 @@ Deleting the account deletes the record.
 The plan isn't in this record, and nothing in it can unlock anything: the AI Worker keeps the
 session counts and plans (see `docs/plans.md`).
 
-Settings → Account shows the email, **Log out** and **Delete my account**. Saved chats and calls
-live only on the phone and aren't tied to the account, so both clear this phone; that way the
-next person to log in on it never sees them. Deleting happens in the app: it asks the AI Worker
-to forget the account's free-session counts, deletes the Firestore record, then deletes the
-Firebase account. Firebase allows that only soon after a log-in, so the app checks first; if the
+Settings → Account shows the email, **Your history on every device**, **Log out** and **Delete my
+account**. Both clear this phone, so the next person to log in on it never sees what was there.
+Deleting happens in the app: once the log-in is recent enough, it removes the account's history,
+asks the AI Worker to forget the account's free-session counts, deletes the Firestore record, then
+deletes the Firebase account. Firebase allows that only soon after a log-in, so the app checks first; if the
 log-in is old, it asks the person to log out and back in, and nothing is deleted.
+
+## Your history on every device
+
+Saved chats (each card with its conversation) and calls stay on the phone unless the person turns
+this on, in Settings → Account or from History. Then they follow the account, end to end
+encrypted (`src/application/sync/history-sync.ts`, `src/domain/sync/`, `src/infrastructure/sync/`):
+
+- **Turning it on** makes a random AES-256 history key on the phone and a recovery key: 120
+  random bits, shown once as `XXXX-XXXX-XXXX-XXXX-XXXX-XXXX` (Crockford base 32), with Copy. The
+  account keeps the history key only sealed (AES-256-GCM) with a key worked out from the recovery
+  key, in `users/{uid}/vault/key`. Nothing is saved until the person taps **I've saved it**; if
+  another device turned it on first, this one asks for that key instead.
+- **Each entry** is sealed with the history key, bound to the account and its name, and stored
+  as `users/{uid}/history/{name}`, where the name is a keyed hash that says nothing about it. The
+  server sees only names, sealed data, sizes and times. A deleted entry stays as its name with no
+  data, so other devices learn it's gone. A call is sent only once it ends, and a reminder goes
+  without its phone's notification, which stays with that phone.
+- **On a new device**, signing in asks once for the recovery key ("Bring your history here").
+  "Not now" leaves it in Settings and History. A wrong key changes nothing. **I can't find my
+  key** starts over: the old history, which nothing can open any more, is deleted, a new key is
+  made, and what's on this device goes up. Other devices notice the new key and ask for it,
+  keeping their own copy meanwhile.
+- **Syncing**: a change on the phone is sent two seconds later; changes from other devices are
+  looked for when the app opens and when it comes back (at most every 30 seconds). A change made
+  here since the last sync wins over the account's; a deletion here stays deleted. The phone keeps
+  a ledger of what it sent, encrypted with the same device key as the cards, so an empty phone
+  after a reinstall is never mistaken for one where everything was deleted, and nothing is
+  compared until the saved cards and calls have been read.
+- **Logging out** stops syncing before the phone is cleared, then forgets the key here. **Turn it
+  off**, **Delete everything** and **Delete my account** remove the key, then every entry, from
+  the account; Turn it off keeps everything on this device.
+- The key is kept in the platform keystore (`expo-secure-store`), with the recovery key so
+  Settings can show it again; the web app keeps it in the browser's storage, like its other data.
+- Without Firebase, the demo keeps the account's side in this phone's storage, so the flow can
+  be tried.
+
+Firestore's free plan allows 50,000 reads and 20,000 writes a day: each look costs two reads plus
+one per changed entry, and each sync one write per changed entry.
 
 ## Code
 
@@ -100,10 +143,10 @@ log-in is old, it asks the person to log out and back in, and nothing is deleted
   whenever someone signs in.
 - `src/application/ports/account-record.ts`: writing the account's record;
   `src/infrastructure/auth/firebase-account-record.ts` (real) and `demo-auth.ts` (demo).
-- `firestore.rules`: each account may read and change only its own record, with only the fields
-  above, each checked for type and size, and `adultConfirmedAt` never changed once set; nothing
+- `firestore.rules`: each account may read and change only its own record, key and history, with
+  only the fields above, each checked for type and size, and `adultConfirmedAt` never changed once set; nothing
   else can be read or written. Times must be ISO timestamps, the notice version must look like
-  `2026-12-24.1-draft`, and an age outcome being added must be from this year or last, so it can
+  `2026-12-25.1-draft`, and an age outcome being added must be from this year or last, so it can
   never hold a birth date.
 - `firestore-tests/rules.spec.js`: every rule, against the Firebase Emulator Suite. Run
   `npm run test:rules` after any change to the rules; it needs Java 25 or later on the computer

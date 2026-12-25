@@ -2,11 +2,15 @@ rules_version = '2';
 
 // Each account may read and change only its own record, and delete it with the account. The
 // record holds when the person confirmed they're 18 or older (never their birthday), which can't
-// change once it's there, and how they set the app up: when they agreed to the privacy notice and
+// change once it's there, how they set the app up: when they agreed to the privacy notice and
 // which version, when they finished onboarding, up to three kinds of situation, and what helps
-// them most. Free-session counts, request limits and plans are kept by the AI Worker, not here, so
-// nothing in this record can unlock anything. Nothing anyone writes is stored here: saved chats
-// and calls stay on their phone. Tested against the emulator in firestore-tests/.
+// them most, and a few settings. Free-session counts, request limits and plans are kept by the AI
+// Worker, not here, so nothing in this record can unlock anything.
+//
+// If the person turns on their history on every device, their saved chats and calls are kept
+// beside the record, end to end encrypted: `vault/key` holds the history's key sealed with their
+// recovery key, and `history/{name}` one sealed entry each. Nothing here can be read without the
+// recovery key, which only the person holds. Tested against the emulator in firestore-tests/.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /users/{uid} {
@@ -36,7 +40,8 @@ service cloud.firestore {
             'safetyAcknowledgedAt',
             'onboardingCompletedAt',
             'interests',
-            'supportMode'
+            'supportMode',
+            'preferences'
           ])
           && optionalMoment(data, 'adultConfirmedAt')
           && optionalMoment(data, 'safetyAcknowledgedAt')
@@ -60,7 +65,24 @@ service cloud.firestore {
               ])))
           && (!('supportMode' in data)
             || data.supportMode == null
-            || data.supportMode in ['listen', 'understand', 'decide', 'wording']);
+            || data.supportMode in ['listen', 'understand', 'decide', 'wording'])
+          && (!('preferences' in data) || data.preferences == null || validPreferences(data.preferences));
+      }
+
+      // The settings that follow the account: choices only.
+      function validPreferences(prefs) {
+        return prefs is map
+          && prefs.keys().hasOnly(['revisitReminders', 'callVoice', 'sounds', 'pauseAnimal'])
+          && (!('revisitReminders' in prefs) || prefs.revisitReminders is bool)
+          && (!('sounds' in prefs) || prefs.sounds is bool)
+          && (!('pauseAnimal' in prefs)
+            || prefs.pauseAnimal in ['cat', 'puppy', 'bunny', 'panda', 'fox', 'penguin'])
+          && (!('callVoice' in prefs)
+            || prefs.callVoice == null
+            || (prefs.callVoice is map
+              && prefs.callVoice.keys().hasOnly(['gender', 'style'])
+              && prefs.callVoice.gender in ['female', 'male']
+              && prefs.callVoice.style in ['calm', 'warm', 'clear']));
       }
 
       // The age outcome is the moment it was confirmed, so when it's first written it must be this
@@ -91,6 +113,32 @@ service cloud.firestore {
         && (!addsAgeOutcome(resource.data, request.resource.data)
           || isRecentConfirmation(request.resource.data.adultConfirmedAt));
       allow delete: if isOwner();
+
+      // The history's key, sealed with the recovery key. Replaced only when the person starts
+      // over without their old key.
+      match /vault/key {
+        allow read, delete: if isOwner();
+        allow create, update: if isOwner()
+          && request.resource.data.keys().hasOnly(['keyId', 'sealed', 'createdAt'])
+          && request.resource.data.keyId is string
+          && request.resource.data.keyId.matches('^[0-9a-f]{32}$')
+          && request.resource.data.sealed is string
+          && request.resource.data.sealed.size() <= 200
+          && request.resource.data.createdAt == request.time;
+      }
+
+      // One sealed entry each, named by a hash that says nothing about it. A deleted entry keeps
+      // its name with no data, so the person's other devices learn it's gone.
+      match /history/{name} {
+        allow read, delete: if isOwner();
+        allow create, update: if isOwner()
+          && name.matches('^[0-9a-f]{64}$')
+          && request.resource.data.keys().hasOnly(['data', 'syncedAt'])
+          && request.resource.data.syncedAt == request.time
+          && (request.resource.data.data == null
+            || (request.resource.data.data is string
+              && request.resource.data.data.size() <= 900000));
+      }
     }
 
     match /{document=**} {

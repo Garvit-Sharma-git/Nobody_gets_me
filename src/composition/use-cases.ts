@@ -4,9 +4,11 @@ import { createSavedCards } from '@/application/cards/saved-cards';
 import { createDictation } from '@/application/dictation/dictation';
 import { createGuide } from '@/application/guide/guide';
 import { createOnboarding } from '@/application/onboarding/onboarding';
+import { createPreferenceSync } from '@/application/preferences/preference-sync';
 import { createDeleteEverything } from '@/application/privacy/delete-everything';
 import { createEveningCall } from '@/application/reminders/evening-call';
-import { accountRecord, auth } from '@/composition/account';
+import { createHistorySync } from '@/application/sync/history-sync';
+import { accountRecord, auth, historyRemote } from '@/composition/account';
 import { reflectionEngine } from '@/composition/backend';
 import { speechListener, speechVoice } from '@/composition/device';
 import {
@@ -22,6 +24,26 @@ import {
 } from '@/composition/stores';
 import type { CallOpening, CallVoice } from '@/domain/calls/types';
 import { reminderScheduler } from '@/infrastructure/device/reminders';
+import { historyKeys } from '@/infrastructure/sync/history-keys';
+import { historyLedger } from '@/infrastructure/sync/history-ledger';
+
+type Persisted = {
+  persist: { hasHydrated: () => boolean; onFinishHydration: (listener: () => void) => () => void };
+};
+
+/** Resolves once a saved store has been read from the phone. */
+function hydrated(store: Persisted): Promise<void> {
+  return new Promise((resolve) => {
+    if (store.persist.hasHydrated()) {
+      resolve();
+      return;
+    }
+    const stop = store.persist.onFinishHydration(() => {
+      stop();
+      resolve();
+    });
+  });
+}
 
 const guideDeps = {
   engine: reflectionEngine,
@@ -67,6 +89,26 @@ export const savedCards = createSavedCards({
   scheduler: reminderScheduler,
 });
 
+/** Saved chats and calls on every device the person logs in on, end to end encrypted. */
+export const historySync = createHistorySync({
+  remote: historyRemote,
+  keys: historyKeys,
+  ledger: historyLedger,
+  cards: useReflectionsStore,
+  calls: useCallsStore,
+  scheduler: reminderScheduler,
+  // Never before both are read: an empty phone would look like one where everything was deleted.
+  loaded: () =>
+    Promise.all([hydrated(useReflectionsStore), hydrated(useCallsStore)]).then(() => {}),
+});
+
+/** The settings that follow the account to every device. */
+export const preferenceSync = createPreferenceSync({
+  store: usePreferencesStore,
+  account: accountRecord,
+  user: auth.user,
+});
+
 /** The evening call, turned on and off from onboarding and Settings. */
 export const eveningCall = createEveningCall({
   scheduler: reminderScheduler,
@@ -101,15 +143,23 @@ export function clearThisPhone(): void {
 }
 
 /**
- * "Delete everything" and "Delete my data": how the account set the app up, then this phone. The
- * account has to confirm first; if it can't be reached, nothing is deleted, and the caller says so
- * (false), so nothing is left half done. The account itself stays; Settings → Delete my account
- * removes that.
+ * "Delete everything" and "Delete my data": the history the account keeps, then how it set the
+ * app up, then this phone. The account has to confirm first; if it can't be reached, nothing is
+ * deleted from this phone, and the caller says so (false). The account itself stays; Settings →
+ * Delete my account removes that.
  */
 export async function deleteEverything(): Promise<boolean> {
+  if (auth.user()) {
+    try {
+      await historySync.wipe();
+    } catch {
+      return false;
+    }
+  }
   if (!(await onboarding.forgetSetup())) {
     return false;
   }
+  preferenceSync.cleared();
   clearThisPhone();
   return true;
 }

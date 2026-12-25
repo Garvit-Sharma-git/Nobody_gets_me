@@ -17,6 +17,7 @@ import { useStartCall } from '@/presentation/features/calls/use-start-call';
 import { useStartSession } from '@/presentation/features/reflect/use-start-session';
 import { ProgressCounts } from '@/presentation/features/reflections/components/progress-counts';
 import { ReflectionRow } from '@/presentation/features/reflections/components/reflection-row';
+import { HistoryRow } from '@/presentation/features/sync/components/history-row';
 import { useTheme } from '@/presentation/hooks/use-theme';
 import { timeGroup } from '@/presentation/lib/dates';
 import { radius, spacing, typography } from '@/presentation/theme/tokens';
@@ -72,6 +73,10 @@ export default function HistoryScreen() {
             { id: 'chats', label: `Chats · ${reflections.length}`, testID: 'history-chats' },
             { id: 'calls', label: `Calls · ${calls.length}`, testID: 'history-calls' },
           ]}
+        />
+        {/* Only when there's something to do: a key to enter, or history that could follow them. */}
+        <HistoryRow
+          only={reflections.length + calls.length > 0 ? ['needs-key', 'off'] : ['needs-key']}
         />
       </FadeIn>
 

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 import type { CardsState } from '@/application/ports/state';
+import { placed } from '@/domain/sync/history';
 import { secureJSONStorage } from '@/infrastructure/storage/secure-json-storage';
 import { migrateReflections } from '@/infrastructure/stores/reflection-migrations';
 
@@ -11,6 +12,10 @@ export const useReflectionsStore = create<CardsState>()(
     (set) => ({
       reflections: [],
       add: (reflection) => set((state) => ({ reflections: [reflection, ...state.reflections] })),
+      put: (reflection) =>
+        set((state) => ({
+          reflections: placed(state.reflections, reflection, (item) => item.savedAt),
+        })),
       update: (id, changes) =>
         set((state) => ({
           reflections: state.reflections.map((reflection) =>
