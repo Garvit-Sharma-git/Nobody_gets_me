@@ -19,7 +19,12 @@ import {
   googleReauthenticate,
   googleSignIn,
 } from '@/infrastructure/auth/google-credential';
-import { adultOf, setupOf, type StoredRecord } from '@/infrastructure/auth/account-setup';
+import {
+  adultOf,
+  preferencesOf,
+  setupOf,
+  type StoredRecord,
+} from '@/infrastructure/auth/account-setup';
 import { createSessionCell } from '@/infrastructure/auth/session-cell';
 import { env } from '@/infrastructure/backend/env';
 import { requireFirebase } from '@/infrastructure/backend/firebase';
@@ -125,6 +130,7 @@ async function publish(user: User | null): Promise<void> {
       email: user.email ?? '',
       adultConfirmedAt: adultOf(record),
       setup: setupOf(record),
+      preferences: preferencesOf(record),
       newAccount: missing && madeJustNow(user),
     });
   }
@@ -283,7 +289,7 @@ export const firebaseAuth: AuthService = {
     return deleted ? 'deleted' : 'not-deleted';
   },
 
-  async deleteAccount() {
+  async deleteAccount(first) {
     try {
       const { auth } = requireFirebase();
       const user = auth.currentUser;
@@ -295,6 +301,7 @@ export const firebaseAuth: AuthService = {
       if (!(Date.now() - lastLogIn < RECENT_LOGIN_MS)) {
         return { ok: false, error: 'needs-recent-login' };
       }
+      await first?.();
       // The free-session counts on the AI Worker, if it's set up. They're only numbers, so the
       // account is deleted even if the Worker can't be reached.
       await callWorker('/forget', {}).catch(() => null);

@@ -6,7 +6,7 @@
  * before launch. Bump PRIVACY_NOTICE_VERSION whenever the meaning changes: everyone is then
  * asked to agree again.
  */
-export const PRIVACY_NOTICE_VERSION = '2026-12-24.1-draft';
+export const PRIVACY_NOTICE_VERSION = '2026-12-25.1-draft';
 
 export type NoticeSection = { title: string; paragraphs: string[] };
 
@@ -14,7 +14,7 @@ export const PRIVACY_NOTICE: NoticeSection[] = [
   {
     title: 'The short version',
     paragraphs: [
-      'What you write is used only to help you think it through. Cards you save stay on this phone, encrypted. You can delete them, or everything, at any time.',
+      'What you write is used only to help you think it through. Cards you save stay on this phone, encrypted. If you turn on your history on every device, they’re also kept with your account, encrypted so only you can read them. You can delete them, or everything, at any time.',
     ],
   },
   {
@@ -23,8 +23,9 @@ export const PRIVACY_NOTICE: NoticeSection[] = [
       'To use the app you create an account with your email and a password, or with Google. Accounts are run by Google Firebase, our backend provider, which stores your email, a scrambled form of your password that can’t be read back, and when you confirmed you’re 18 or older.',
       'If you sign in with Google, Google shares your email address with us, along with your name and profile picture, which we don’t use.',
       'We ask for your birth month and year once, at sign-up, to check that the app fits your age. Only the outcome is kept, never the date itself.',
-      'Your account also keeps how you set up the app, so you don’t have to do it again after logging out or on another phone: which version of this notice you agreed to and when, whether and when you finished setting up, the kinds of situations you picked, and how you said you like to be helped. You can change the last two in Settings, and Delete everything removes them. This record never holds anything you write in a session.',
-      'Your account isn’t linked to what you write: your saved chats and calls stay only on this phone, so logging out deletes them from it. You can delete your account at any time in Settings.',
+      'Your account also keeps how you set up the app, so you don’t have to do it again after logging out or on another phone: which version of this notice you agreed to and when, whether and when you finished setting up, the kinds of situations you picked, how you said you like to be helped, and a few settings (the call voice, soft sounds, the pause animal, and whether to offer revisit reminders). You can change these in Settings, and Delete everything removes them. This record never holds anything you write in a session.',
+      'Your saved chats and calls stay only on this phone, unless you turn on your history on every device in Settings. Then they’re encrypted on your phone, with a key only you hold, before they’re stored with your account in Google Firebase. We can’t read them, and neither can Google. To open them on another device you enter your recovery key; if you lose it, nobody can recover them, so you can start over without them. Turning it off, or Delete everything, removes them from your account.',
+      'Logging out deletes your saved chats and calls from this phone. You can delete your account, and everything it keeps, at any time in Settings.',
     ],
   },
   {
@@ -51,7 +52,8 @@ export const PRIVACY_NOTICE: NoticeSection[] = [
     paragraphs: [
       'Sessions you don’t save are kept only in memory and disappear when you close them.',
       'Calls are different: each call’s transcript is saved to History, encrypted on this phone.',
-      'Cards you save, and the chats they came from, are encrypted and stored only on this phone. You can add an app lock in Settings.',
+      'Cards you save, and the chats they came from, are encrypted and stored on this phone. You can add an app lock in Settings.',
+      'With your history on every device turned on, your saved chats and calls are also stored with your account, encrypted end to end: only your devices, with your recovery key, can open them.',
       'We never sell your information or use it for advertising.',
     ],
   },

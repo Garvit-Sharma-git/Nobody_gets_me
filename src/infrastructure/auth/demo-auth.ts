@@ -5,6 +5,7 @@ import type { AuthResult, AuthService, AuthUser } from '@/application/ports/auth
 import {
   adultOf,
   CLEARED_SETUP,
+  preferencesOf,
   setupOf,
   type StoredRecord,
   storedChanges,
@@ -72,6 +73,7 @@ async function signIn(
     email,
     adultConfirmedAt: adultOf(record),
     setup: setupOf(record),
+    preferences: preferencesOf(record),
     newAccount,
   };
   cell.set(user);
@@ -128,7 +130,12 @@ export const demoAuth: AuthService = {
     cell.set(null);
     await AsyncStorage.removeItem(KEY).catch(() => {});
   },
-  async deleteAccount() {
+  async deleteAccount(first) {
+    try {
+      await first?.();
+    } catch {
+      return { ok: false, error: 'offline' };
+    }
     const email = cell.user()?.email;
     if (email) {
       await writeRecord(email, null).catch(() => {});

@@ -8,6 +8,7 @@ import { useOnboardingStore } from '@/composition/stores';
 import { ENABLE_PLUS_PURCHASES } from '@/config/features';
 import { VOICE_SHEET_OPTIONS } from '@/presentation/features/calls/components/voice-sheet';
 import { useStartSession } from '@/presentation/features/reflect/use-start-session';
+import { useHistorySync } from '@/presentation/features/sync/use-history-sync';
 import { useTheme } from '@/presentation/hooks/use-theme';
 
 /**
@@ -50,6 +51,7 @@ export default function AppLayout() {
   const reduceMotion = useReducedMotion();
   useReminderTaps();
   useFirstSession();
+  useHistorySync();
   const sheet = { presentation: 'modal' } as const;
   return (
     <Stack
@@ -74,6 +76,7 @@ export default function AppLayout() {
       </Stack.Protected>
       <Stack.Screen name="personalize" options={sheet} />
       <Stack.Screen name="app-lock" options={sheet} />
+      <Stack.Screen name="history-sync" options={sheet} />
     </Stack>
   );
 }

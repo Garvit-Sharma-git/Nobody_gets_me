@@ -54,6 +54,8 @@ export const typography = {
   label: { fontSize: 15, lineHeight: 22, fontWeight: 600 },
   caption: { fontSize: 14, lineHeight: 20, fontWeight: 400, letterSpacing: 0.1 },
   overline: { fontSize: 12, lineHeight: 16, fontWeight: 600, letterSpacing: 0.4 },
+  /** A recovery key, to read and copy down character by character. */
+  code: { fontFamily: fontFamily.mono, fontSize: 20, lineHeight: 30, letterSpacing: 1 },
 } as const satisfies Record<string, TextStyle>;
 
 export type TypographyVariant = keyof typeof typography;
@@ -73,6 +75,7 @@ export const maxFontScale: Record<TypographyVariant, number> = {
   label: 2,
   caption: 2,
   overline: 1.8,
+  code: 1.6,
 };
 
 /**
