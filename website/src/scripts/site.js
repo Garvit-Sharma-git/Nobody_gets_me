@@ -312,6 +312,13 @@
       tag.className = 'placed__tag';
       tag.textContent = TAGS[chip.dataset.kind];
       text.append(tag);
+      // A guess can carry a thinking habit: a way of reading the moment, never a label for anyone.
+      if (chip.dataset.habit) {
+        const habit = document.createElement('small');
+        habit.className = 'placed__habit';
+        habit.textContent = `Thinking habit: ${chip.dataset.habit}`;
+        text.append(habit);
+      }
       const move = document.createElement('button');
       move.type = 'button';
       move.className = 'placed__move';
@@ -1162,6 +1169,8 @@
   // nothing is missed. With reduced motion, or without an observer, it's the whole call, ended.
   document.querySelectorAll('[data-call]').forEach((call) => {
     const lines = [...call.querySelectorAll('[data-call-line]')];
+    const rows = [...call.querySelectorAll('[data-call-row]')];
+    const cardState = call.querySelector('[data-call-card-state]');
     const status = call.querySelector('[data-call-status]');
     const time = call.querySelector('[data-call-time]');
     const replay = call.querySelector('[data-call-replay]');
@@ -1205,10 +1214,15 @@
           speaker = line.dataset.callLine;
         }
       }
+      // The card fills in as the talk goes: each row once the line it comes from is said.
+      for (const row of rows) {
+        row.classList.toggle('is-in', t >= script[Number(row.dataset.callRow)].to);
+      }
       const over = t >= ended;
       call.dataset.speaker = over ? 'ended' : speaker;
       call.classList.toggle('is-ended', over);
       call.classList.toggle('is-carded', t >= ended + 0.2);
+      cardState.textContent = t >= ended + 0.2 ? 'Ready' : 'Filling in';
       time.textContent = clock(Math.min(t, ended));
       status.textContent = over
         ? 'Call ended'

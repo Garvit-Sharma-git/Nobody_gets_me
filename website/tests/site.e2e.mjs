@@ -369,14 +369,26 @@ test.describe('the homepage', () => {
       .locator('.call__screen')
       .evaluate((element) => element.scrollIntoView({ block: 'center' }));
     await expect(call.locator('.call-line.is-on').first()).toBeVisible();
-    await expect(call.locator('.call-card')).toHaveCSS('opacity', '0');
+    // The card is there from the start, an outline that fills in as the talk reaches each row,
+    // so nothing beside the call is ever empty.
+    await expect(call.locator('.call-card')).toBeVisible();
+    await expect(call.locator('.call-card')).toHaveCSS('opacity', '1');
+    await expect(call).not.toHaveClass(/is-carded/);
+    await expect(call.locator('[data-call-card-state]')).toHaveText('Filling in');
+    await expect(call.locator('.call-card__row--know')).toHaveClass(/is-in/, { timeout: 30000 });
+    await expect(call.locator('.call-card__row--perspective')).not.toHaveClass(/is-in/);
+    await expect(call.locator('.call-card__habit')).toHaveText(
+      'Thinking habit: Guessing their thoughts',
+    );
     // The page keeps its height when the call ends (the replay's place is kept), so the story
     // never moves under the reader.
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
     await expect(call).toHaveAttribute('data-played', 'true', { timeout: 60000 });
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
     await expect(call.locator('[data-call-status]')).toHaveText('Call ended');
-    await expect(call.locator('.call-card')).toHaveCSS('opacity', '1');
+    await expect(call).toHaveClass(/is-carded/);
+    await expect(call.locator('[data-call-card-state]')).toHaveText('Ready');
+    await expect(call.locator('[data-call-row].is-in')).toHaveCount(4);
     const events = await page.evaluate(() =>
       window.nobodyGetsMeEvents.filter((event) => event.demo === 'voice-call').map((e) => e.name),
     );
@@ -425,6 +437,12 @@ test.describe('the homepage', () => {
     }
     await expect(demo.locator('[data-bin="assume"] .placed')).toHaveCount(4);
     await expect(demo.locator('[data-bin="assume"] [data-count]')).toHaveText('4');
+    // A guess shows the thinking habit behind it: a way of reading it, never a label for anyone.
+    await expect(demo.locator('.placed__habit')).toHaveText([
+      'Thinking habit: Taking it personally',
+      'Thinking habit: Guessing their thoughts',
+      'Thinking habit: Jumping to the worst',
+    ]);
     await expect(demo.locator('[data-end]')).toBeVisible();
     await expect(demo.locator('.fact-demo__closing')).toHaveText(
       'Knowing what happened and knowing what it means are two different things.',
@@ -1729,6 +1747,17 @@ test.describe('other pages', () => {
     ]);
     await expect(page.locator('.page-hero [data-field="hero"] [data-thought]')).toHaveCount(16);
     await expect(page.locator('[data-stories] li')).toHaveCount(4);
+    // The thinking habits the app can name, word for word from its own list.
+    await expect(page.locator('.habits strong')).toHaveText([
+      'Guessing their thoughts',
+      'Predicting the ending',
+      'Jumping to the worst',
+      'Always or never',
+      'Taking it personally',
+      'All or nothing',
+      'Feelings as facts',
+      'Should rules',
+    ]);
   });
 
   test('Pricing: Free and Plus, the app’s prices, and nothing to buy', async ({ page }) => {

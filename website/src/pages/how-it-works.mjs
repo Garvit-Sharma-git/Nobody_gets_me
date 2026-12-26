@@ -19,7 +19,7 @@ export const howItWorks = {
   <div class="wrap">
     ${label('How it works')}
     <h1 class="h-page" id="how-title">From a complicated moment to a clearer next step.</h1>
-    <p class="hero__body">A simple process for making sense of situations that feel harder than they should.</p>
+    <p class="hero__body">From a tangle of thoughts to a step you choose.</p>
   </div>
   ${heroField({ calmAt: 6.8 })}
 </section>
@@ -29,8 +29,7 @@ export const howItWorks = {
     <div class="step__copy">
       <p class="step__n" aria-hidden="true">01</p>
       <h2 class="h-section chapter__title" id="s1">Tell the story.</h2>
-      <p class="lead">Start with whatever’s on your mind, however it comes out. There are no categories to pick and no form to fill in.</p>
-      <p>The guide reads what you wrote and replies like a calm, thoughtful person would: one gentle question at a time, and only when a question helps. You can write a lot or a little, and you can talk instead of typing.</p>
+      <p class="lead">Type it, or say it out loud. No forms, no categories.</p>
     </div>
     <div class="device" role="group" aria-label="Illustrative conversation" data-stage>
       <div class="device__bar">${mark()}<span>Clarity Session</span><span class="device__tag">Illustrative example</span></div>
@@ -49,8 +48,7 @@ export const howItWorks = {
     <div class="step__copy">
       <p class="step__n" aria-hidden="true">02</p>
       <h2 class="h-section chapter__title" id="s2">Identify feelings and needs.</h2>
-      <p class="lead">The guide reflects what you might be feeling, tentatively, and what seems to matter to you here.</p>
-      <p>These are suggestions, never a verdict. If “anxious” is really “frustrated”, say so, and it changes. Naming the feeling often makes the next part easier.</p>
+      <p class="lead">Suggestions, never a verdict. Change any of them.</p>
     </div>
     <div class="feelings" role="group" aria-label="Illustrative feelings and needs" data-stage>
       <p class="feelings__label" data-stage-item>It sounds like you might be feeling</p>
@@ -66,7 +64,7 @@ export const howItWorks = {
     <div class="step__copy">
       <p class="step__n" aria-hidden="true">03</p>
       <h2 class="h-section chapter__title" id="s3">Separate facts from assumptions.</h2>
-      <p class="lead">What you know, and what you might be guessing, side by side. Try it with a made-up moment.</p>
+      <p class="lead">What you know, what you’re guessing, and the habit behind it.</p>
     </div>
     ${factDemo('how-facts')}
   </div>
@@ -77,7 +75,7 @@ export const howItWorks = {
     <div class="step__copy">
       <p class="step__n" aria-hidden="true">04</p>
       <h2 class="h-section chapter__title" id="s4">Explore other perspectives.</h2>
-      <p class="lead">A few other ways to read the same moment. None of them is the answer, and your first worry may still be right.</p>
+      <p class="lead">Other ways to read the same moment. None is the answer.</p>
     </div>
     ${perspectiveSelector()}
   </div>
@@ -88,8 +86,7 @@ export const howItWorks = {
     <div class="step__copy">
       <p class="step__n" aria-hidden="true">05</p>
       <h2 class="h-section chapter__title" id="s5">Consider a next step.</h2>
-      <p class="lead">When you’re ready, you can choose what you might do, or decide not to do anything yet.</p>
-      <p>The options are simple: ask, wait, say how it affected you, set a boundary, let it go, or reflect more. The guide never picks one for you. If your step involves saying something, it can help you find words that sound like you.</p>
+      <p class="lead">Six options. You pick, or pick nothing yet.</p>
     </div>
     <ul class="next-steps" aria-label="Possible next steps" data-stage>
       <li data-stage-item>Ask</li><li data-stage-item>Wait</li><li data-stage-item>Express how it felt</li><li data-stage-item>Set a boundary</li><li data-stage-item>Let it go</li><li data-stage-item>Reflect more</li>
@@ -102,7 +99,7 @@ export const howItWorks = {
     <div class="step__copy">
       <p class="step__n" aria-hidden="true">06</p>
       <h2 class="h-section chapter__title" id="s6">Create a Clarity Card.</h2>
-      <p class="lead">The whole conversation, laid out on one card you can read in under a minute. Change anything that doesn’t fit, then save it.</p>
+      <p class="lead">The whole talk on one card. Read it in a minute.</p>
     </div>
     ${clarityCard()}
   </div>
@@ -110,7 +107,7 @@ export const howItWorks = {
 
 ${finalCta({
   headline: 'Before you react, see it from another perspective.',
-  body: 'Start with what’s on your mind. Find a little more room to think.',
+  body: 'Start with what’s on your mind.',
 })}
 `,
 };

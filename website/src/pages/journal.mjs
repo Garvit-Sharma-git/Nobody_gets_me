@@ -32,7 +32,7 @@ export function journalPage(articles) {
   <div class="wrap">
     ${label('Journal')}
     <h1 class="h-page" id="journal-title">Thoughts worth taking a moment with.</h1>
-    <p class="hero__body">Perspectives on communication, relationships, overthinking, and the moments that leave us thinking.</p>
+    <p class="hero__body">Short reads on overthinking and the moments that stay with you.</p>
     <div class="journal__featured">
       <h2 class="label">Featured</h2>
       ${articleCard(featured, { featured: true })}
@@ -66,7 +66,7 @@ export function journalPage(articles) {
 <section class="chapter journal-cta" aria-labelledby="journal-cta-title">
   <div class="wrap journal-cta__inner">
     <h2 class="h-section chapter__title" id="journal-cta-title">Something on your mind right now?</h2>
-    <p class="chapter__lead">Talk it through, separate what you know from what you’re guessing, and leave with a Clarity Card.</p>
+    <p class="chapter__lead">See what’s a guess. Leave with a Clarity Card.</p>
     ${startFree('btn btn--primary btn--lg')}
   </div>
 </section>`,

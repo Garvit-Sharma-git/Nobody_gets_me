@@ -31,6 +31,24 @@ const usd = (amount) => `$${Number(amount).toFixed(2)}`;
 const monthly = usd(read(/PLUS_MONTHLY_USD = ([\d.]+)/, 'the monthly price'));
 const yearly = usd(read(/PLUS_YEARLY_USD = ([\d.]+)/, 'the yearly price'));
 
+// The thinking habits the app can name beside an assumption, from its own list, so the site
+// shows exactly those words.
+const taxonomyFile = fileURLToPath(
+  new URL('../../src/domain/clarity/taxonomy.ts', import.meta.url),
+);
+const taxonomy = readFileSync(taxonomyFile, 'utf8');
+const trapsBlock = taxonomy.slice(taxonomy.indexOf('export const TRAPS'));
+const habits = [
+  ...trapsBlock
+    .slice(0, trapsBlock.indexOf('\n};'))
+    .matchAll(/label: '([^']+)',\s*meaning: '([^']+)'/g),
+].map(([, name, meaning]) => [name, meaning]);
+if (habits.length !== 8) {
+  throw new Error(
+    `website/src/facts.mjs: expected 8 thinking habits in src/domain/clarity/taxonomy.ts, found ${habits.length}`,
+  );
+}
+
 // The published pricing. If the app changes, the website must be changed with it, on purpose.
 const PUBLISHED = { freeSessions: 3, monthly: '$5.99', yearly: '$39.99' };
 for (const [key, value] of Object.entries({ freeSessions, monthly, yearly })) {
@@ -53,6 +71,8 @@ export const FACTS = {
   freeSessions,
   monthly,
   yearly,
+  /** The thinking habits, [name, meaning], as the app names them. */
+  habits,
   /** No payment provider is connected, so Plus can't be bought yet. */
   plusPurchasable: false,
   /** No approved privacy policy, terms of service or contact address exists yet. */

@@ -22,16 +22,16 @@ export const pricingPage = {
   <div class="wrap">
     ${label('Pricing')}
     <h1 class="h-page" id="pricing-page-title">Make room for a little more clarity.</h1>
-    <p class="hero__body">Start for free. Continue with more room to reflect when you need it.</p>
+    <p class="hero__body">Start free. Add more when you need it.</p>
   </div>
 </section>
 <section class="chapter section--flush-top" aria-label="Plans" data-track-view="pricing_view">
   <div class="wrap">
     ${pricing({ headingLevel: 2 })}
     <div class="pricing-notes">
-      <p>Your free Clarity Sessions come back at the start of each month. A session counts once its Clarity Card is made.</p>
-      <p>Saved Clarity Cards and help in a crisis are never locked, on any plan.</p>
-      <p>Prices are in US dollars. Plus can’t be bought yet, so nothing is charged anywhere in the app.</p>
+      <p>Free sessions come back every month.</p>
+      <p>Saved cards and crisis help are never locked.</p>
+      <p>US dollars. Plus can’t be bought yet.</p>
     </div>
   </div>
 </section>`,

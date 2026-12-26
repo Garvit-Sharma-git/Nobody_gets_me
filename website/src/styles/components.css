@@ -1042,6 +1042,19 @@ main > article,
   color: var(--white);
 }
 
+/* The thinking habit behind a guess, under it. */
+.placed__habit {
+  display: block;
+  width: fit-content;
+  margin-top: 6px;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  background: var(--obsidian);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ice);
+}
+
 .placed__move {
   flex: none;
   min-height: 44px;
@@ -1396,26 +1409,105 @@ main > article,
   font-weight: 600;
 }
 
-/* Until the call ends, its card waits, in its place, so nothing moves when it lands. */
+.call-card__state {
+  margin-left: auto;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: var(--cloud);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--carbon);
+}
+
+/* The thinking habit in an assumption: a way of reading it, never a label for anyone. */
+.call-card__habit {
+  display: block;
+  width: fit-content;
+  margin-top: 8px;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  background: rgba(64, 91, 255, 0.12);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--signal);
+}
+
+/*
+ * Playing, the card is there from the start, an outline with an empty slot for each row. Each
+ * row lands, dark like a thought, as the talk reaches it; when the call ends the card settles
+ * into the clear white card.
+ */
 .call.is-live .call-card,
-.call.is-live [data-call-row],
-.call.is-live .call__arrow {
-  opacity: 0;
-  transform: translateY(18px) scale(0.97);
-}
-
-.call.is-live.is-carded .call-card,
-.call.is-live.is-carded [data-call-row],
-.call.is-live.is-carded .call__arrow {
-  opacity: 1;
-  transform: none;
+.call.is-live .call-card__row,
+.call.is-live .call-card__next,
+.call.is-live .call-card dt,
+.call.is-live .call-card dd,
+.call.is-live .call-card__head,
+.call.is-live .call-card__state,
+.call.is-live .call-card__habit {
   transition:
-    opacity var(--t-major) var(--ease-out),
-    transform var(--t-major) cubic-bezier(0.34, 1.4, 0.64, 1);
+    background-color var(--t-major) var(--ease-out),
+    color var(--t-major) var(--ease-out),
+    box-shadow var(--t-major) var(--ease-out),
+    outline-color var(--t-major) var(--ease-out),
+    opacity var(--t-reveal) var(--ease-out),
+    transform var(--t-reveal) var(--ease-out);
 }
 
-.call.is-live.is-carded [data-call-row] {
-  transition-delay: calc(240ms + var(--n) * 130ms);
+.call.is-live:not(.is-carded) .call-card {
+  background: transparent;
+  color: var(--white);
+  box-shadow: inset 0 0 0 1px var(--divider-dark);
+}
+
+.call.is-live:not(.is-carded) .call-card__head .mark {
+  color: var(--white);
+}
+
+.call.is-live:not(.is-carded) .call-card__state {
+  background: var(--carbon);
+  color: var(--ice);
+}
+
+.call.is-live:not(.is-carded) .call-card__row.is-in,
+.call.is-live:not(.is-carded) .call-card__next.is-in {
+  background: var(--carbon);
+  outline-color: var(--divider-dark);
+  color: var(--white);
+}
+
+.call.is-live:not(.is-carded) .call-card__row.is-in dt {
+  color: var(--lime);
+}
+
+.call.is-live:not(.is-carded) .call-card__habit {
+  background: var(--obsidian);
+  color: var(--ice);
+}
+
+/* A row not reached yet: an empty slot, its title faint, its words not there yet. */
+.call.is-live .call-card__row:not(.is-in),
+.call.is-live .call-card__next:not(.is-in) {
+  background: transparent;
+  outline: 1px dashed var(--divider-dark);
+  outline-offset: -1px;
+  color: transparent;
+}
+
+.call.is-live .call-card__row:not(.is-in) dt {
+  color: var(--steel);
+}
+
+.call.is-live .call-card__row:not(.is-in) dd {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.call.is-live .call-card__row:not(.is-in) .call-card__habit {
+  opacity: 0;
 }
 
 .call__replay {
@@ -1505,6 +1597,49 @@ main > article,
 @media (prefers-reduced-motion: reduce) {
   .call__wave span {
     animation: none !important;
+  }
+}
+
+/* Vision: the thinking habits, one tile each. */
+.habits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.habits li {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 18px;
+  border-radius: var(--r-md);
+  background: var(--carbon);
+  box-shadow: inset 0 0 0 1px var(--divider-dark);
+  text-align: left;
+}
+
+.habits strong {
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 1.25;
+  font-weight: 600;
+  color: var(--white);
+}
+
+.habits span {
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--ice);
+}
+
+@media (min-width: 1024px) {
+  .habits {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 

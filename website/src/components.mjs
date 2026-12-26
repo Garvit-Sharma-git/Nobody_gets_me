@@ -55,38 +55,40 @@ export function heroField({ calmAt = 6.5, className = '' } = {}) {
  */
 export const CALL_LINES = [
   ['guide', 'What’s on your mind?'],
-  ['you', 'I asked if we’re still meeting today. It says seen, and nothing since.'],
-  ['guide', 'That silence sounds hard to sit with. What do you know for sure so far?'],
-  ['you', 'Just that they read it. That’s it, really.'],
   [
-    'guide',
-    'So that’s the one thing you know. The rest might still be a guess. Would a Clarity Card help?',
+    'you',
+    'I asked if we’re still meeting today. Seen, and nothing since. Maybe they don’t want to.',
   ],
-  ['you', 'Yes. Make my card.'],
+  ['guide', 'That silence sounds hard. What do you know for sure?'],
+  ['you', 'Just that they read it.'],
+  ['guide', 'That’s what you know. The rest might be a guess. Shall I make your card?'],
+  ['you', 'Yes, please.'],
 ];
 
-/** The card the example call ends with. The next step is left for the person to choose. */
+/**
+ * The card the call fills in as it goes: each row lands once the line it comes from (`at`, an
+ * index into CALL_LINES) has been said. The assumption carries the thinking habit in it, as the
+ * app shows one beside an assumption. The next step is left for the person to choose.
+ */
 export const CALL_CARD = [
-  ['know', 'What I know', 'They read my message.'],
-  ['assume', 'What I am assuming', 'That they don’t want to meet.'],
-  ['perspective', 'Another perspective', 'They might be busy, and not have an answer yet.'],
+  { kind: 'know', title: 'What I know', text: 'They read my message.', at: 3 },
+  {
+    kind: 'assume',
+    title: 'What I am assuming',
+    text: 'They don’t want to meet.',
+    habit: 'Guessing their thoughts',
+    at: 4,
+  },
+  {
+    kind: 'perspective',
+    title: 'Another perspective',
+    text: 'They might be busy, and not have an answer yet.',
+    at: 5,
+  },
 ];
 
 /** What a call is like, and what's left when it ends. Each line is true of the app today. */
-export const CALL_AFTER = [
-  [
-    'You talk. It listens.',
-    'A pause ends your turn, like on any call. Quiet is fine. Nothing hurries you.',
-  ],
-  [
-    'One question at a time.',
-    'It reflects what it hears and asks only what helps. Ask for your card whenever you’re ready.',
-  ],
-  [
-    'You hang up with a Clarity Card.',
-    'What you know, what you might be guessing, and a step you choose. The transcript waits in History. The audio is never kept.',
-  ],
-];
+export const CALL_AFTER = ['Talk. It listens.', 'One question at a time.', 'Hang up with clarity.'];
 
 const CALL_ICONS = {
   Speaker:
@@ -117,8 +119,10 @@ export function voiceCall() {
     )
     .join('');
   const rows = CALL_CARD.map(
-    ([kind, title, text], index) =>
-      `<div class="call-card__row call-card__row--${kind}" style="--n:${index}" data-call-row><dt>${title}</dt><dd>${escape(text)}</dd></div>`,
+    ({ kind, title, text, habit, at }) =>
+      `<div class="call-card__row call-card__row--${kind}" data-call-row="${at}"><dt>${title}</dt><dd>${escape(text)}${
+        habit ? `<span class="call-card__habit">Thinking habit: ${habit}</span>` : ''
+      }</dd></div>`,
   ).join('');
   return `<div class="call" role="group" aria-label="Illustrative call" data-call>
   <div class="call__screen">
@@ -134,9 +138,9 @@ export function voiceCall() {
   </div>
   <div class="call__arrow" aria-hidden="true"></div>
   <article class="call-card" aria-label="The Clarity Card this call ends with" data-call-card>
-    <header class="call-card__head">${mark()}<span>Clarity Card</span></header>
+    <header class="call-card__head">${mark()}<span>Clarity Card</span><span class="call-card__state" data-call-card-state aria-hidden="true">Filling in</span></header>
     <dl class="call-card__rows">${rows}</dl>
-    <p class="call-card__next" style="--n:3" data-call-row>Your next step is yours to choose.</p>
+    <p class="call-card__next" data-call-row="${CALL_LINES.length - 1}">Your next step is yours to choose.</p>
   </article>
   <button type="button" class="btn btn--ghost btn--sm call__replay" data-call-replay hidden>Play the call again</button>
 </div>`;
@@ -147,10 +151,25 @@ export const FACT_DEMO = {
   scenario: 'Someone has read your message but hasn’t replied.',
   statements: [
     { id: 'read', text: 'They have read the message.', kind: 'fact' },
-    { id: 'ignoring', text: 'They are ignoring me.', kind: 'interpretation' },
+    {
+      id: 'ignoring',
+      text: 'They are ignoring me.',
+      kind: 'interpretation',
+      habit: 'Taking it personally',
+    },
     { id: 'busy', text: 'They are busy.', kind: 'interpretation' },
-    { id: 'words', text: 'They don’t know what to say.', kind: 'interpretation' },
-    { id: 'interest', text: 'They have lost interest.', kind: 'interpretation' },
+    {
+      id: 'words',
+      text: 'They don’t know what to say.',
+      kind: 'interpretation',
+      habit: 'Guessing their thoughts',
+    },
+    {
+      id: 'interest',
+      text: 'They have lost interest.',
+      kind: 'interpretation',
+      habit: 'Jumping to the worst',
+    },
   ],
   closing: 'Knowing what happened and knowing what it means are two different things.',
 };
@@ -159,7 +178,7 @@ export function factDemo(id = 'fact-demo', { anchors = false } = {}) {
   const statements = FACT_DEMO.statements
     .map(
       (statement, index) =>
-        `<li style="--i:${index}"><button type="button" class="tile" data-statement="${statement.id}" data-kind="${statement.kind}" aria-pressed="false"><span class="tile__face">“${escape(statement.text)}”</span></button></li>`,
+        `<li style="--i:${index}"><button type="button" class="tile" data-statement="${statement.id}" data-kind="${statement.kind}"${statement.habit ? ` data-habit="${statement.habit}"` : ''} aria-pressed="false"><span class="tile__face">“${escape(statement.text)}”</span></button></li>`,
     )
     .join('');
   const anchor = (name) => (anchors ? ` data-anchor="${name}"` : '');
@@ -495,4 +514,14 @@ export function finalCta({ headline, body }) {
     <div class="chapter__actions">${startFree('btn btn--primary btn--xl')}</div>
   </div>
 </section>`;
+}
+
+// Every thinking habit shown on the site is one the app itself names.
+for (const habit of [
+  ...CALL_CARD.map((row) => row.habit),
+  ...FACT_DEMO.statements.map((statement) => statement.habit),
+].filter(Boolean)) {
+  if (!FACTS.habits.some(([name]) => name === habit)) {
+    throw new Error(`components.mjs: "${habit}" isn’t a thinking habit the app names`);
+  }
 }

@@ -12,6 +12,14 @@ log-in (`/auth/log-in`) screens, at the address in `appUrl` in `website/src/fact
 `app-url` meta tag on every page). While you preview on `localhost`, those links go to the app's dev
 server at `http://localhost:8081`.
 
+## Copy: short lines, no paragraphs
+
+Every page says what it needs in one headline and at most one short line, and lets a demo or a
+visual do the rest: no explanatory paragraphs on Home, How It Works, Vision, About or Pricing.
+The message is clarity and self-awareness: seeing your thoughts clearly, noticing the habits
+behind them, and choosing your own next step. FAQ answers (closed until asked), Privacy, Terms
+and the journal's articles are the places for longer text.
+
 ## The design: one continuous story, from a clutter of thoughts to clarity
 
 The site tells one idea: one small moment sets off a crowd of thoughts, and they gradually become
@@ -156,13 +164,19 @@ The interactive demos are DOM, so they work everywhere and stay accessible:
   homepage that follows the story, in its band; elsewhere it plays in about four seconds when the
   card comes into view. Once it's finished, "Assemble it again" plays it once more. It's labelled
   "Example Clarity Card" and nothing about it is kept.
+- **Thinking habits.** A guess placed in the fact board shows the thinking habit behind it
+  ("Thinking habit: Taking it personally"), and Vision lists all eight. The names and meanings
+  are read from the app's own list (`TRAPS` in `src/domain/clarity/taxonomy.ts`) by
+  `website/src/facts.mjs`, and the build stops if the site names a habit the app doesn't. A habit
+  names a way of reading a moment, never a person.
 - **The one-minute pause**: sixty ticks around a dial; start, pause and reset are yours.
 - **The call** (`voiceCall()`), right after the hero: an example call about the hero's own
   message, played when most of its screen is in view. Each line's words come up as they're
   said, the voice's bars move with whoever is talking (the guide in white, you in lime), a pause
-  hands the turn over, and the call ends in a small Clarity Card whose next step is left open.
-  Three beats under it say what a call is like and what's left after it (a card, the transcript
-  in History, no audio kept). It has no chapter landmark of its own, so the story's bands are
+  hands the turn over. Beside it the Clarity Card is there from the start, an outline with an
+  empty slot per row, and each row lands as the talk reaches it (the assumption with its thinking
+  habit); when the call ends it settles into the white card, its next step left open. Three short
+  lines under it say what a call is like. It has no chapter landmark of its own, so the story's bands are
   unchanged. Its clock runs only while it's on screen, the tab is open and motion isn't held;
   the captions move inside a window of fixed size and the replay button's place is kept, so the
   page never changes height under the story, and the browser's scroll anchoring is off for it.
