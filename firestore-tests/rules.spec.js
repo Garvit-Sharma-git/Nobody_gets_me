@@ -100,6 +100,26 @@ describe('whose record', () => {
     await assertFails(anonymous().collection('users').get());
   });
 
+  test('no account is an administrator, whatever its token claims', async () => {
+    await existing('bob', { adultConfirmedAt: now() });
+    const admin = env
+      .authenticatedContext('alice', {
+        email: 'alice@example.com',
+        email_verified: true,
+        admin: true,
+        role: 'admin',
+        firebase: { sign_in_provider: 'google.com' },
+      })
+      .firestore();
+    await assertSucceeds(admin.doc('users/alice').set({ adultConfirmedAt: now() }));
+    await assertFails(admin.doc('users/bob').get());
+    await assertFails(admin.doc('users/bob').set(setup(), { merge: true }));
+    await assertFails(admin.doc('users/bob').delete());
+    await assertFails(admin.collection('users').get());
+    await assertFails(admin.collectionGroup('users').get());
+    await assertFails(admin.doc('admins/alice').get());
+  });
+
   test('a person may delete their own, with their account', async () => {
     await existing('alice', { adultConfirmedAt: now() });
     await assertSucceeds(as('alice').doc('users/alice').delete());
