@@ -13,6 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { minify } from 'terser';
 
+import { securityHeaders } from '../../scripts/hosting-headers.mjs';
 import { FACTS } from '../src/facts.mjs';
 import { appIcon, ogKey, page } from '../src/layout.mjs';
 import { frontMatter, render } from '../src/markdown.mjs';
@@ -130,6 +131,26 @@ function compactCss(css) {
 
 const hash = (content) => createHash('sha256').update(content).digest('hex').slice(0, 10);
 
+/**
+ * The live site's Content-Security-Policy (firebase.json) runs an inline script only if its hash
+ * is listed, so one that isn't would silently do nothing there. Data blocks such as JSON-LD never run.
+ */
+function refuseUnlistedScripts(route, html) {
+  const policy = securityHeaders('site')['Content-Security-Policy'];
+  for (const [, attributes, code] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
+    if (/\bsrc=|type="application\/ld\+json"/.test(attributes)) {
+      continue;
+    }
+    const source = `'sha256-${createHash('sha256').update(code).digest('base64')}'`;
+    if (!policy.includes(source)) {
+      throw new Error(`${route}: add ${source} to the site's script-src in firebase.json`);
+    }
+  }
+  if (/<[^>]+\son[a-z]+\s*=|href="javascript:/i.test(html)) {
+    throw new Error(`${route}: inline event handlers and javascript: links don't run on the site`);
+  }
+}
+
 async function write(relative, content) {
   const file = at(relative);
   await mkdir(path.dirname(file), { recursive: true });
@@ -190,30 +211,6 @@ export async function build({ quiet = false } = {}) {
     throw new Error('The Thought Field needs its sixteen distinct thoughts.');
   }
 
-  // Scripts. The field's modules import each other; each import carries the version of the
-  // file it imports, so a changed thought never meets a cached engine.
-  const scripts = [
-    ['thoughts.mjs', true, 'thoughts.js'],
-    ['field-gl.js', true],
-    ['field.js', true],
-    ['story.js', false],
-    ['site.js', false],
-  ];
-  for (const [name, isModule, output = name] of scripts) {
-    let source = await readFile(at('src', 'scripts', name), 'utf8');
-    source = source
-      .replace("'./thoughts.mjs'", `'./thoughts.js?v=${versions.get('/assets/js/thoughts.js')}'`)
-      .replace("'./field-gl.js'", `'./field-gl.js?v=${versions.get('/assets/js/field-gl.js')}'`);
-    const { code } = await minify(source, {
-      module: isModule,
-      compress: { passes: 2 },
-      mangle: true,
-      format: { comments: false },
-    });
-    await write(`assets/js/${output}`, code);
-    remember(`/assets/js/${output}`, code);
-  }
-
   // Three.js, minified, keeping its own file names so its relative import still resolves.
   for (const [from, to] of [
     [['three', 'build', 'three.core.js'], 'vendor/three/three.core.js'],
@@ -229,6 +226,34 @@ export async function build({ quiet = false } = {}) {
     await write(to, code);
     remember(`/${to}`, code);
   }
+
+  // Scripts. The field's modules import each other; each import carries the version of the
+  // file it imports, so a changed thought never meets a cached engine.
+  const scripts = [
+    ['thoughts.mjs', true, 'thoughts.js'],
+    ['field-gl.js', true],
+    ['field.js', true],
+    ['story.js', false],
+    ['site.js', false],
+  ];
+  for (const [name, isModule, output = name] of scripts) {
+    let source = await readFile(at('src', 'scripts', name), 'utf8');
+    source = source
+      // By address rather than an import map, which would be an inline script the site's
+      // Content-Security-Policy refuses. Only larger screens with motion and WebGL 2 fetch it.
+      .replace("from 'three'", `from '${asset('/vendor/three/three.module.js')}'`)
+      .replace("'./thoughts.mjs'", `'./thoughts.js?v=${versions.get('/assets/js/thoughts.js')}'`)
+      .replace("'./field-gl.js'", `'./field-gl.js?v=${versions.get('/assets/js/field-gl.js')}'`);
+    const { code } = await minify(source, {
+      module: isModule,
+      compress: { passes: 2 },
+      mangle: true,
+      format: { comments: false },
+    });
+    await write(`assets/js/${output}`, code);
+    remember(`/assets/js/${output}`, code);
+  }
+
   await copyFile(modules('three', 'LICENSE'), await write('vendor/three/LICENSE', ''));
 
   // GSAP and ScrollTrigger, as published.
@@ -275,6 +300,7 @@ export async function build({ quiet = false } = {}) {
   const routes = [];
   for (const definition of pages) {
     const html = page({ ...definition, body: definition.body(), asset });
+    refuseUnlistedScripts(definition.path, html);
     await write(fileFor(definition.path), html);
     routes.push(definition.path);
   }

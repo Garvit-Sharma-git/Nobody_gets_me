@@ -19,40 +19,8 @@ const LAST_WORDS_MS = 1500;
 /** Matches the Worker's `LISTEN_PROTOCOL`; the token goes as a second protocol. */
 const LISTEN_PROTOCOL = 'nobody-gets-me';
 
-/**
- * Runs beside the page's audio: takes the microphone's sound at whatever rate the browser uses,
- * brings it to 16 kHz, and hands it over as 16-bit numbers about every tenth of a second.
- */
-const WORKLET = `
-class Down extends AudioWorkletProcessor {
-  constructor(options) {
-    super();
-    this.step = sampleRate / options.processorOptions.rate;
-    this.at = 0;
-    this.out = new Int16Array(options.processorOptions.rate / 10);
-    this.filled = 0;
-  }
-  process(inputs) {
-    const input = inputs[0] && inputs[0][0];
-    if (!input) return true;
-    while (this.at < input.length) {
-      const index = Math.floor(this.at);
-      const next = Math.min(index + 1, input.length - 1);
-      const sample = input[index] + (input[next] - input[index]) * (this.at - index);
-      const clamped = Math.max(-1, Math.min(1, sample));
-      this.out[this.filled++] = clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff;
-      if (this.filled === this.out.length) {
-        this.port.postMessage(this.out.buffer.slice(0));
-        this.filled = 0;
-      }
-      this.at += this.step;
-    }
-    this.at -= input.length;
-    return true;
-  }
-}
-registerProcessor('down-to-speech', Down);
-`;
+/** The processor that brings the microphone's sound to 16 kHz (public/down-to-speech.js). */
+const WORKLET_URL = '/down-to-speech.js';
 
 /**
  * One audio processor for the page. Safari only lets a page start audio right after a tap, so a
@@ -83,12 +51,7 @@ function speechProcessor(): Promise<AudioWorkletNode | null> {
   }
   if (!processor) {
     processor = (async () => {
-      const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
-      try {
-        await context.audioWorklet.addModule(url);
-      } finally {
-        URL.revokeObjectURL(url);
-      }
+      await context.audioWorklet.addModule(WORKLET_URL);
       const node = new AudioWorkletNode(context, 'down-to-speech', {
         numberOfInputs: 1,
         numberOfOutputs: 0,
