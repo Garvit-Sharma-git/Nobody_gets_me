@@ -252,8 +252,8 @@ The site says only what the product does today. `website/src/facts.mjs` records 
   `/privacy` and `/contact` show it.
 - **Deleting an account** has its steps at `/privacy#delete-your-account`, linked from the footer.
   Google Play asks for a web address like this one. Keep the steps the same as the app's.
-- **Not claimed**: encryption on the web (saved cards in the browser use plain storage; only phone
-  builds encrypt them), screenshot reading (phone builds only, not released), and whether providers
+- **Not claimed**: encryption on the web (the app now encrypts saved cards and calls in the browser, but
+  claim it only once that version is live), screenshot reading (phone builds only, not released), and whether providers
   train on what's sent (unconfirmed until the policy is written).
 - **No store badges** until the apps are in the App Store and Google Play.
 - **No analytics.** `window.nobodyGetsMe.track()` in `site.js` records a fixed list of event names

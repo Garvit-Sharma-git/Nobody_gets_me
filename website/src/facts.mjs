@@ -7,8 +7,8 @@
  * - The web app is live at the address below, with real accounts and the real AI.
  * - Phone apps are not in the App Store or Google Play, so no store badges.
  * - Reading words from a screenshot works only in phone builds, which aren't released: not claimed.
- * - On the web, saved cards and calls are kept in the browser's storage on the device, without the
- *   app's own encryption (phone builds encrypt them): no encryption claim for the web.
+ * - On the web, saved cards and calls are kept in the browser's storage on the device. The app
+ *   now encrypts them there; the site doesn't claim it until that version is live.
  * - Plus can't be bought: no payment provider is connected.
  * - No approved privacy policy, terms or contact address exists yet.
  */

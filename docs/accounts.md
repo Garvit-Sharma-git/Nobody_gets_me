@@ -128,8 +128,8 @@ account can't be cleared from here.
   version uses Google's pop-up in a browser.
 - `src/infrastructure/backend/firebase.ts`: the Firebase app, Auth and Firestore.
   On phones the session is kept through `src/infrastructure/storage/encrypted-storage.ts`. In a
-  browser it goes through the same storage as saved cards (`sealed-session.ts`), so it's encrypted
-  wherever they are; tabs tell each other when it changes.
+  browser it goes through the same encrypted storage as saved cards (`sealed-session.ts`); tabs tell
+  each other when it changes.
 - `src/composition/account.ts` picks real or demo accounts and records; `src/composition/auth.ts`
   joins logging out and deleting to clearing the phone, and takes in what the account remembers
   whenever someone signs in.
