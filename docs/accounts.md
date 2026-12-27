@@ -17,7 +17,9 @@ details work. The bottom of Settings says "demo sign-in" beside the version numb
    and a password of at least 8 characters. The privacy notice is linked.
 5. **Confirm the email** (`auth/verify`): Firebase emails a link. The person taps it, comes back,
    and the app checks again by itself (or with "I've confirmed it"). Until then they aren't
-   signed in.
+   signed in. The database refuses an unconfirmed account
+   everything, so the age outcome is written only now. Firestore goes by what the ID token says,
+   so a token from before the email was confirmed is replaced first (`catchUpToken`).
 6. **Log in** (`auth/log-in`): Google, or email and password. An unconfirmed email goes back to
    step 5 with a fresh link. **Forgot your password?** (`auth/reset`) emails a link to set a new
    one on Firebase's page; then the person logs in with it.
@@ -125,13 +127,16 @@ account can't be cleared from here.
 - `src/infrastructure/auth/google-credential.ts`: Google's native sheet on phones; the `.web.ts`
   version uses Google's pop-up in a browser.
 - `src/infrastructure/backend/firebase.ts`: the Firebase app, Auth and Firestore.
-  On phones the session is kept through `src/infrastructure/storage/encrypted-storage.ts`.
+  On phones the session is kept through `src/infrastructure/storage/encrypted-storage.ts`. In a
+  browser it goes through the same storage as saved cards (`sealed-session.ts`), so it's encrypted
+  wherever they are; tabs tell each other when it changes.
 - `src/composition/account.ts` picks real or demo accounts and records; `src/composition/auth.ts`
   joins logging out and deleting to clearing the phone, and takes in what the account remembers
   whenever someone signs in.
 - `src/application/ports/account-record.ts`: writing the account's record;
   `src/infrastructure/auth/firebase-account-record.ts` (real) and `demo-auth.ts` (demo).
-- `firestore.rules`: each account may read and change only its own record, with only the fields
+- `firestore.rules`: each account may read and change only its own record, once its email is
+  confirmed or Google vouched for it (the AI Worker's own test), with only the fields
   above, each checked for type and size, and `adultConfirmedAt` never changed once set; nothing
   else can be read or written. Times must be ISO timestamps, the notice version must look like
   `2026-12-27.1-draft`, and an age outcome being added must be from this year or last, so it can

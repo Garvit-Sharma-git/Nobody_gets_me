@@ -109,7 +109,29 @@ const NEW_ACCOUNT_MS = 30 * 60 * 1000;
 const madeJustNow = (user: User) =>
   Date.now() - Date.parse(user.metadata.creationTime ?? '') < NEW_ACCOUNT_MS;
 
-/** Written once, when the account is made. The Firestore rules refuse any later change to it. */
+/**
+ * The age step's outcome from signing up, until the email is confirmed: the Firestore rules let an
+ * account write nothing before that. It's on the phone too, so if the app closes in between, the
+ * next sign-in sends it (`adopt` in application/onboarding).
+ */
+let signedUp: { uid: string; adultConfirmedAt: string } | null = null;
+
+/**
+ * Firestore and the AI Worker go by what the ID token says, and a token from before the email was
+ * confirmed goes on saying it isn't for up to an hour. Someone who confirms and simply opens the
+ * app again would be refused, so a token that's behind is replaced first.
+ */
+async function catchUpToken(user: User): Promise<void> {
+  try {
+    if (user.emailVerified && (await user.getIdTokenResult()).claims.email_verified !== true) {
+      await user.getIdToken(true);
+    }
+  } catch {
+    // Offline, say: the record then can't be read either, which readRecord handles.
+  }
+}
+
+/** Written once, for a new account. The Firestore rules refuse any later change to it. */
 async function rememberAdult(uid: string, adultConfirmedAt: string): Promise<void> {
   try {
     if (!(await getDoc(profile(uid))).exists()) {
@@ -191,6 +213,10 @@ async function publish(user: User | null): Promise<void> {
   } else if (!isConfirmed(user)) {
     cell.set(null, user.email);
   } else {
+    await catchUpToken(user);
+    if (turn !== latest) {
+      return;
+    }
     const { record, missing } = await readRecord(user.uid);
     if (turn !== latest) {
       return;
@@ -235,7 +261,7 @@ export const firebaseAuth: AuthService = {
     try {
       const { auth } = requireFirebase();
       const { user } = await createUserWithEmailAndPassword(auth, email, password);
-      await rememberAdult(user.uid, adultConfirmedAt);
+      signedUp = { uid: user.uid, adultConfirmedAt };
       await sendEmailVerification(user);
       return { ok: true, needsConfirmation: !user.emailVerified };
     } catch (error) {
@@ -268,6 +294,10 @@ export const firebaseAuth: AuthService = {
       }
       // A fresh token carries the confirmed email to Firestore and the functions.
       await user.getIdToken(true);
+      if (signedUp?.uid === user.uid) {
+        await rememberAdult(user.uid, signedUp.adultConfirmedAt);
+        signedUp = null;
+      }
       await publish(user);
       return OK;
     } catch (error) {

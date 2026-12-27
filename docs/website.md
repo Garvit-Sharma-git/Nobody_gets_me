@@ -257,6 +257,21 @@ The site says only what the product does today. `website/src/facts.mjs` records 
   journal opens, sign-up starts) on the page only, with the path and never anything a visitor typed
   or chose. Connect it to a provider only after the owner chooses one and the privacy notice says so.
 
+## Security headers
+
+`firebase.json` sends both sites a Content-Security-Policy and the usual headers beside it, on
+everything except Firebase's own pages under `/__/`, which Google sign-in opens. The local servers
+and browser tests send the same ones (`scripts/hosting-headers.mjs`), so a page the policy would
+break fails there first.
+
+- **Scripts** run only from the site's own address. The web app also allows `apis.google.com`, which
+  Firebase loads for Google sign-in. The website's one inline script is allowed by its hash; the
+  build stops if another is added, or if it changes.
+- **Styles** may be inline, because React Native for Web and the website both write them that way.
+- **The web app may reach** only Firebase, its AI Worker and itself. After changing
+  `EXPO_PUBLIC_AI_URL` or `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN`, change `connect-src` or `frame-src`
+  too. `npm run check:web-headers` runs before each deploy and stops one that doesn't match.
+
 ## Publish
 
 1. In the Firebase console → **Hosting**, add two sites, for example `nobodygetsme-site` and

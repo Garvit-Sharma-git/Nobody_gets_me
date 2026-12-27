@@ -3,6 +3,10 @@ import { z } from 'zod';
 import { FEELINGS, NEEDS, NEXT_STEPS, TOPICS, TRAPS } from '@/domain/clarity/taxonomy';
 import type { FeelingId, NeedId, NextStepKind, Topic, TrapId } from '@/domain/clarity/types';
 
+// Zod tries `new Function` to speed itself up. The web app's Content-Security-Policy refuses that,
+// so it isn't tried.
+z.config({ jitless: true });
+
 /**
  * The contract between the app and the AI backend. Every response is validated before the UI
  * sees it, so a malformed answer becomes a friendly retry instead of a broken screen.

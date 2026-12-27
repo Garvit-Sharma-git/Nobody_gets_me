@@ -150,7 +150,6 @@ export function page({
     ...jsonLd,
   ];
   const field = scripts.includes('field');
-  const gl = scripts.includes('gl');
   const storyScript = scripts.includes('story');
   const scroll = scripts.includes('scroll') || storyScript;
   const gsap = scripts.includes('gsap') || scroll;
@@ -180,14 +179,8 @@ ${noindex ? '<meta name="robots" content="noindex" />' : `<link rel="canonical" 
 <link rel="preload" href="/fonts/space-grotesk-wght.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="/fonts/inter-wght.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="${asset('/assets/css/site.css')}" />
-${
-  gl
-    ? // Larger screens with motion and WebGL 2 draw particles behind the Thought Field; only
-      // they fetch Three.js, once the thoughts are already moving, so it never holds up the page.
-      `<script type="importmap">{"imports":{"three":"${asset('/vendor/three/three.module.js')}"}}</script>\n`
-    : ''
-}<script>document.documentElement.classList.add('js');</script>
-${ld.map((item) => `<script type="application/ld+json">${JSON.stringify(item)}</script>`).join('\n')}
+<script>document.documentElement.classList.add('js');</script>
+${ld.map((item) => `<script type="application/ld+json">${JSON.stringify(item).replaceAll('<', '\\u003c')}</script>`).join('\n')}
 </head>
 <body class="${bodyClass}">
 ${header(path, { motion: field })}

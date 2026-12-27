@@ -13,6 +13,8 @@ type FakeUser = {
   emailVerified: boolean;
   providerData: { providerId: string }[];
   metadata: { lastSignInTime?: string; creationTime?: string };
+  getIdTokenResult: () => Promise<{ claims: { email_verified?: boolean } }>;
+  getIdToken: (fresh?: boolean) => Promise<string>;
 };
 
 let notify: (user: FakeUser | null) => void;
@@ -36,6 +38,7 @@ const mockCallWorker = jest.fn(async (..._args: unknown[]) => new Response('{}')
 jest.mock('@/infrastructure/ai/remote-engine', () => ({
   callWorker: (...args: unknown[]) => mockCallWorker(...args),
 }));
+const mockCreateUser = jest.fn();
 const mockSignOut = jest.fn();
 const mockDeleteUser = jest.fn();
 jest.mock('firebase/auth', () => ({
@@ -44,7 +47,7 @@ jest.mock('firebase/auth', () => ({
   },
   signOut: () => mockSignOut(),
   deleteUser: (user: FakeUser) => mockDeleteUser(user),
-  createUserWithEmailAndPassword: jest.fn(),
+  createUserWithEmailAndPassword: (...args: unknown[]) => mockCreateUser(...args),
   reload: jest.fn(),
   sendEmailVerification: jest.fn(),
   sendPasswordResetEmail: jest.fn(),
@@ -66,6 +69,8 @@ const sam = (changes: Partial<FakeUser> = {}): FakeUser => ({
   emailVerified: true,
   providerData: [{ providerId: 'password' }],
   metadata: { lastSignInTime: new Date().toUTCString() },
+  getIdTokenResult: async () => ({ claims: { email_verified: true } }),
+  getIdToken: async () => 'token',
   ...changes,
 });
 
@@ -159,6 +164,58 @@ test('an email that isn’t confirmed yet isn’t signed in, but is waiting', as
   await signIn(sam({ emailVerified: false }));
   expect(firebaseAuth.user()).toBeNull();
   expect(firebaseAuth.pendingEmail()).toBe('sam@example.com');
+});
+
+describe('a confirmed email', () => {
+  test('signing up writes nothing to the account until its email is confirmed', async () => {
+    mockRecord = undefined;
+    const order: string[] = [];
+    const user = sam({
+      uid: 'fresh',
+      emailVerified: false,
+      getIdToken: async () => {
+        order.push('fresh token');
+        return 'token';
+      },
+    });
+    mockSetDoc.mockImplementation(async () => void order.push('record'));
+    mockCreateUser.mockResolvedValue({ user });
+    fakeAuth.currentUser = user;
+    await firebaseAuth.signUp('sam@example.com', 'long enough', '2026-12-27T10:00:00.000Z');
+    expect(await firebaseAuth.checkConfirmation()).toEqual({
+      ok: false,
+      error: 'email-not-confirmed',
+    });
+    expect(mockSetDoc).not.toHaveBeenCalled();
+
+    user.emailVerified = true;
+    expect(await firebaseAuth.checkConfirmation()).toEqual({ ok: true });
+    expect(mockSetDoc).toHaveBeenCalledWith('users/fresh', {
+      adultConfirmedAt: '2026-12-27T10:00:00.000Z',
+    });
+    // The rules go by the token, so the one that says it's confirmed has to come first.
+    expect(order.slice(0, 2)).toEqual(['fresh token', 'record']);
+    mockSetDoc.mockReset().mockResolvedValue(undefined);
+  });
+
+  test('a token from before the email was confirmed is replaced before the record is read', async () => {
+    const getIdToken = jest.fn(async () => 'token');
+    await signIn(
+      sam({ uid: 'behind', getIdToken, getIdTokenResult: async () => ({ claims: {} }) }),
+    );
+    expect(getIdToken).toHaveBeenCalledWith(true);
+    expect(firebaseAuth.user()?.id).toBe('behind');
+  });
+
+  test('a token that’s up to date is left alone, and one that can’t be read stops nothing', async () => {
+    const getIdToken = jest.fn(async () => 'token');
+    await signIn(sam({ uid: 'current', getIdToken }));
+    expect(getIdToken).not.toHaveBeenCalled();
+    await signIn(
+      sam({ uid: 'offline', getIdTokenResult: () => Promise.reject(new Error('offline')) }),
+    );
+    expect(firebaseAuth.user()?.id).toBe('offline');
+  });
 });
 
 test('logging out clears this phone at once, even when Firebase can’t be reached', async () => {
