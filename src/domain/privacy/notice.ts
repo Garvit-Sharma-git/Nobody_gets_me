@@ -6,7 +6,7 @@
  * before launch. Bump PRIVACY_NOTICE_VERSION whenever the meaning changes: everyone is then
  * asked to agree again.
  */
-export const PRIVACY_NOTICE_VERSION = '2026-12-27.1-draft';
+export const PRIVACY_NOTICE_VERSION = '2026-12-27.2-draft';
 
 export type NoticeSection = { title: string; paragraphs: string[] };
 
@@ -42,7 +42,7 @@ export const PRIVACY_NOTICE: NoticeSection[] = [
     paragraphs: [
       'To create your session, what you write is sent through our server to Anthropic, the company that makes the Claude AI models. Anthropic processes it under its commercial terms, which don’t allow it to train its models on your words. It normally deletes them within 30 days, but can keep them for up to two years if its safety checks flag them.',
       'Our server runs on Cloudflare. It passes your words to Anthropic without keeping them, and keeps only how many free sessions your account has used this month.',
-      'Before anything is sent, the app removes email addresses, phone and account numbers, web links and @handles it can find, and the names at the start of lines in a pasted chat. It can’t find everything, such as a name in the middle of a sentence, so leave out anything you’d rather not share.',
+      'Before anything is sent, the app hides the names, street addresses, email addresses, phone and account numbers, web links and social handles it can find, yours and other people’s. The AI sees “Person 1” in place of a name, and your phone puts the name back in the answer. It can’t find everything, such as a rare name, a workplace or a town, so leave out anything you’d rather not share.',
       'In this preview, the AI isn’t connected yet. A demo runs on your phone instead, and nothing you write leaves it.',
     ],
   },

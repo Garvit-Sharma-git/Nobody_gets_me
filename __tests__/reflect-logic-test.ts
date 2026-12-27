@@ -1,5 +1,5 @@
 import { cleanScreenshotText } from '@/domain/photos/screenshot-text';
-import { maskNames, maskSensitive } from '@/domain/privacy/mask';
+import { maskSensitive } from '@/domain/privacy/mask';
 import { detectCrisis, detectSafetyConcern, withSafety } from '@/domain/safety/detect';
 import {
   ASK_WHAT_HAPPENED,
@@ -62,13 +62,6 @@ describe('detectSafetyConcern', () => {
 });
 
 describe('masking', () => {
-  test('swaps other people’s names in a pasted chat for “Them”, keeping the person’s own lines', () => {
-    const chat = '[12/10/26, 9:41 PM] Riley: are you coming?\n[12/10/26, 9:42 PM] You: maybe';
-    expect(maskNames(chat)).toBe(
-      '[12/10/26, 9:41 PM] Them: are you coming?\n[12/10/26, 9:42 PM] You: maybe',
-    );
-  });
-
   test('hides numbers and emails before anything is sent', () => {
     expect(maskSensitive('call me on +1 415 555 0134 or riley@example.com')).toBe(
       'call me on [number] or [email]',
