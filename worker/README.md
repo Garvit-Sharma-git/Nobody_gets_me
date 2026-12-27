@@ -8,9 +8,12 @@ Spark plan. A port of the FastAPI server in `server/`.
 | `POST /reflect` | `converse`, `follow-ups`, `clarify`, `draft` and `understand`, as in `docs/core-app.md`. Checks for crisis words before anything else, counts three free sessions a month, limits requests, and holds every answer to the app's contract and tone rules. |
 | `POST /forget` | Deletes what's kept for an account, when the person deletes it. |
 | `POST /speak` | `{ text, voice: { gender, style }, language? }`: one of the guide's lines, spoken by Cartesia, as an MP3 stream. Emails and phone numbers are removed first. |
+| `POST /listen/ticket` | `{ ticket, expiresIn }`: opens `/listen` once, within 30 seconds. D1 keeps only its SHA-256 (`src/tickets.ts`). |
 | `GET /listen` | A WebSocket (`?sample_rate=16000&language=en`) handed straight to Cartesia's streaming speech to text, with the key added. The phone sends 16-bit mono sound and gets Cartesia's `transcript` and `done` messages back. |
 
-All need the person's Firebase ID token as `Authorization: Bearer <token>`. It's checked
+All need the person's Firebase ID token as `Authorization: Bearer <token>`, except `/listen`, which
+takes only a ticket: `Authorization: Ticket <ticket>` from a phone, or the protocol
+`ticket.<ticket>` from a browser. The token's checked
 against Google's public keys for Firebase, so the Worker holds no Google secret, and `/reflect`
 also needs a confirmed email (or Google). The only secrets are the Claude and Cartesia API keys.
 The voice endpoints have their own limit: 60 requests a minute and 1,500 a day for each person.
@@ -38,7 +41,8 @@ webhook exists yet; connecting a store (RevenueCat) is described in `docs/plans.
 ## What it keeps
 
 D1, Cloudflare's SQL database, holds ids, months and numbers only (`migrations/`): each
-account's plan and sessions used this month, sessions already counted, and request counts.
+account's plan and sessions used this month, sessions already counted, request counts, and
+listening tickets for up to 30 seconds (an unused one goes when the next is made).
 Nothing anyone writes is stored, and logs record only the kind of a problem, never its message.
 
 ## Errors
@@ -54,7 +58,8 @@ Nothing anyone writes is stored, and logs record only the kind of a problem, nev
 | 429 | `slow_down` | Too many requests. |
 | 502 | `ai_unavailable` | The AI failed or broke the tone rules twice. Not counted. |
 | 503 | `ai_not_configured` | No API key. |
-| 502 | `voice_unavailable` | Cartesia failed. The app falls back to the phone's own speech. |
+| 502 | `voice_unavailable` | Cartesia failed. The call pauses with Try again. |
+| 503 | `voice_off` | `CLOUD_VOICE` isn't "on". |
 | 503 | `voice_not_configured` | No `CARTESIA_API_KEY`, or `CARTESIA_VOICES` is out of shape. |
 
 ## Deploy (free plan)
@@ -67,6 +72,7 @@ npx wrangler d1 create nobody-gets-me                # copy the database_id into
 npx wrangler d1 migrations apply nobody-gets-me --remote
 npx wrangler secret put ANTHROPIC_API_KEY            # paste the Claude key
 npx wrangler secret put CARTESIA_API_KEY             # paste the Cartesia key (sk_car_...)
+# Run the migrations line again before any deploy that adds one: /forget needs every table.
 npx wrangler deploy                                  # prints the Worker's address
 ```
 
@@ -87,5 +93,29 @@ Calls and voice typing use Cartesia: `sonic-3.6` speaks, `ink-whisper` listens
 voice sheet (female or male; calm, warm or clear) to a Cartesia voice id. The defaults are from
 Cartesia's library; listen to each in Cartesia's playground and swap any that don't fit.
 `/listen` passes the WebSocket straight through, so the Worker spends almost no computing time on
-it. Before launch, opt the account out of Cartesia using content for training (or get its
-zero-data-retention plan): by default its privacy policy allows training on what's sent.
+it.
+
+Voice is **off**: `CLOUD_VOICE` in `wrangler.jsonc` must be exactly `"on"` before `/speak`,
+`/listen/ticket` or `/listen` do anything, and it's checked before a request's text is read.
+
+### Before voice goes back on
+
+Checked against Cartesia's own pages on 2026-12-27. By default its privacy policy lets it train on
+what's sent, states no retention period, and says the service isn't meant for people outside the US.
+
+1. Opt the account out of training at https://play.cartesia.ai/privacy/data-controls. It isn't
+   retroactive: it doesn't cover anything sent before.
+2. Get zero data retention, which needs an Enterprise plan and is turned on by an organization admin
+   (https://docs.cartesia.ai/enterprise/zero-data-retention). Without it, the DPA lets Cartesia keep
+   content; only with it does the DPA rule out training. Otherwise, get retention in writing.
+3. Confirm the DPA (https://cartesia.ai/legal/dpa) covers the account, and UK use in writing.
+4. Put Cartesia back in the privacy notice and on the website, and bump the notice's version.
+5. Set `ENABLE_REMOTE_VOICE` in the app and `CLOUD_VOICE` here, then deploy both.
+
+## What Anthropic keeps
+
+Checked on 2026-12-27. The API's commercial terms bar training on what's sent, and include its DPA.
+Requests and answers are deleted within 30 days, or kept up to 2 years if flagged by its safety
+checks. Zero data retention is by arrangement with its sales team. Each answer's JSON schema is
+cached for up to 24 hours; it holds no one's words. Requests carry no account id or email, and
+`npm test` checks that.

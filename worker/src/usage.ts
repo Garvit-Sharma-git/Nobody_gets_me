@@ -145,5 +145,6 @@ export async function forget(db: D1Database, uid: string): Promise<void> {
     db.prepare('DELETE FROM usage WHERE uid = ?1').bind(uid),
     db.prepare('DELETE FROM counted_sessions WHERE uid = ?1').bind(uid),
     db.prepare('DELETE FROM request_counts WHERE uid = ?1').bind(uid),
+    db.prepare('DELETE FROM listen_tickets WHERE uid = ?1').bind(uid),
   ]);
 }

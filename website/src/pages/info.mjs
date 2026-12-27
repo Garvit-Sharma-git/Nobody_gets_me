@@ -63,7 +63,7 @@ const FAQ = {
   experience: [
     [
       'What should I write?',
-      '<p>Whatever happened, however it comes out: what was said or not said, what you were hoping for, what’s worrying you. A few lines is enough. Before anything is sent, the app removes email addresses and phone numbers it can find.</p>',
+      '<p>Whatever happened, however it comes out: what was said or not said, what you were hoping for, what’s worrying you. A few lines is enough. Before anything is sent, the app removes email addresses, phone numbers, web links and @handles it can find.</p>',
     ],
     [
       'Does it tell me what someone else is thinking?',
@@ -81,11 +81,11 @@ const FAQ = {
   privacy: [
     [
       'What happens to my conversations?',
-      '<p>A conversation you don’t save is kept only while the app is open. To write each reply, what you type is sent through our server to Anthropic, the company that makes the Claude AI models. Our server passes it on without storing it, after the app has removed email addresses and phone numbers it found.</p>',
+      '<p>A conversation you don’t save is kept only while the app is open. To write each reply, what you type is sent through our server to Anthropic, the company that makes the Claude AI models. Our server passes it on without storing it, after the app has removed email addresses, phone numbers, web links and @handles it found.</p>',
     ],
     [
       'Who can access my information?',
-      '<p>Your saved cards stay on your device. Our account system (Google Firebase) keeps your sign-in details, such as your email address, and that you confirmed you’re 18 or older; our server keeps counts linked to your account, such as how many free sessions you’ve used this month. What you write goes to Anthropic to create replies, and if you choose to talk instead of type, your voice goes to Cartesia, a speech company, to be turned into text, or, if that can’t be reached, to your browser’s or phone’s own speech recognition.</p>',
+      '<p>Your saved cards stay on your device. Our account system (Google Firebase) keeps your sign-in details, such as your email address, and that you confirmed you’re 18 or older; our server keeps counts linked to your account, such as how many free sessions you’ve used this month. What you write goes to Anthropic to create replies, and if you choose to talk instead of type, your phone turns your voice into text by itself, without sending the sound anywhere.</p>',
     ],
     [
       'Can I delete my information?',
@@ -173,11 +173,11 @@ export const privacyPage = {
     <h3>Your account</h3>
     <p>Accounts run on Google Firebase. It keeps your sign-in details, such as your email address, and that you confirmed you’re 18 or older. You give your birth month and year once, at sign-up, and only the outcome is kept, never the date.</p>
     <h3>What you write</h3>
-    <p>A conversation you don’t save is kept only while the app is open. To create each reply, what you write is sent through our server to Anthropic, the company that makes the Claude AI models. Before anything is sent, the app removes email addresses and phone numbers it can find. Our server passes your words on without storing them. It keeps only counts linked to your account: the free sessions used this month, and recent requests, so the service can’t be misused.</p>
+    <p>A conversation you don’t save is kept only while the app is open. To create each reply, what you write is sent through our server to Anthropic, the company that makes the Claude AI models. Before anything is sent, the app removes email addresses, phone numbers, web links and @handles it can find. It can’t find everything, such as a name in the middle of a sentence. Our server passes your words on without storing them. It keeps only counts linked to your account: the free sessions used this month, and recent requests, so the service can’t be misused.</p>
     <h3>Saved cards and calls</h3>
     <p>Cards you choose to save, with the conversations they came from, and the transcripts of calls are kept on your device, in the web app’s storage in your browser. They aren’t sent to our servers. Logging out removes them from that device.</p>
     <h3>Talking instead of typing</h3>
-    <p>If you choose to talk, with the mic or on a call, the sound from your microphone is sent through our server to Cartesia, a speech company, which turns it into text as you speak and speaks the guide’s replies. Neither the app nor our server records or keeps the audio. If our speech service can’t be reached, the app may use your browser’s or phone’s own speech recognition instead, which your browser or phone handles under its own terms.</p>
+    <p>If you choose to talk, with the mic or on a call, your phone turns the sound from your microphone into text by itself, and a voice on your device speaks the guide’s replies. The sound isn’t recorded, or sent to us or anyone else. Where your phone or browser can’t do this by itself, as in the web app for now, you type instead.</p>
     <h3>What isn’t in the app</h3>
     <p>The app has no advertising or analytics tools built in.</p>
     <h3>Deleting</h3>

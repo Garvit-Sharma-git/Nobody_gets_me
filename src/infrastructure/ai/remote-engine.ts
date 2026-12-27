@@ -75,7 +75,8 @@ async function invoke<Schema extends z.ZodType>(
   return parsed.data;
 }
 
-// Emails, phone numbers and chat names are removed on the phone, before anything is sent.
+// Emails, numbers, links, handles and chat names are removed on the phone, before anything is sent:
+// from what the person wrote, and from the guide's lines, which can repeat it.
 export const remoteEngine: ReflectionEngine = {
   kind: 'remote',
   followUps: ({ text }) => invoke('follow-ups', { text: maskSensitive(text) }, followUpsSchema),
@@ -95,7 +96,7 @@ export const remoteEngine: ReflectionEngine = {
         supportMode,
         text: maskSensitive(text),
         answers: answers.map(({ question, answer }) => ({
-          question,
+          question: maskSensitive(question),
           answer: maskSensitive(answer),
         })),
       },
@@ -112,5 +113,13 @@ export const remoteEngine: ReflectionEngine = {
       messageHelpSchema,
     ),
   understand: (input) =>
-    invoke('understand', { ...input, reply: maskSensitive(input.reply) }, understandingSchema),
+    invoke(
+      'understand',
+      {
+        ...input,
+        reply: maskSensitive(input.reply),
+        ...(input.perspectives && { perspectives: input.perspectives.map(maskSensitive) }),
+      },
+      understandingSchema,
+    ),
 };

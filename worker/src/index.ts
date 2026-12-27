@@ -3,16 +3,20 @@
  * - `POST /reflect`: follow-ups, clarify, draft and understand, as in docs/core-app.md.
  * - `POST /forget`: deletes what's kept for an account, when the person deletes it.
  * - `POST /speak`: one of the guide's lines, spoken by Cartesia, as MP3.
+ * - `POST /listen/ticket`: a single-use ticket for opening `/listen`.
  * - `GET /listen`: a WebSocket to Cartesia's speech to text, for calls and voice typing.
- * All need the person's Firebase ID token as `Authorization: Bearer <token>`.
+ * All need the person's Firebase ID token as `Authorization: Bearer <token>`, except `/listen`,
+ * which takes only a ticket. The three voice routes answer 503 unless `CLOUD_VOICE` is "on".
  */
 import { DEFAULT_MODEL } from './ai.js';
 import { signedIn } from './auth.js';
 import { requestSchema } from './contract.js';
 import { ApiError, invalidRequest } from './errors.js';
 import { Reflect } from './reflect.js';
+import { issueTicket, TICKET_SECONDS, useTicket } from './tickets.js';
+import { ticketOf } from './tokens.js';
 import { forget, limitRequests } from './usage.js';
-import { listen, speak, speakSchema, type VoiceEnv } from './voice.js';
+import { listen, requireVoiceOn, speak, speakSchema, type VoiceEnv } from './voice.js';
 
 type Env = VoiceEnv & {
   DB: D1Database;
@@ -72,10 +76,9 @@ export default {
         if (origin && !allowedOrigins(env).includes(origin)) {
           throw new ApiError(403, 'origin_not_allowed', 'This page can’t listen.');
         }
-        // The phone sends its token with the WebSocket's opening request, and the web app as one
-        // of its protocols.
-        const uid = await signedIn(request, env.FIREBASE_PROJECT_ID);
-        await limitRequests(env.DB, uid, 'voice');
+        requireVoiceOn(env);
+        // Signing in and the request limit were checked when the ticket was given.
+        await useTicket(env.DB, ticketOf(request));
         return await listen(env, request);
       }
       if (request.method !== 'POST') {
@@ -101,7 +104,15 @@ export default {
         );
         return json(200, await reflect.handle(uid, parsed.data), cors);
       }
+      if (path === '/listen/ticket') {
+        requireVoiceOn(env);
+        const uid = await signedIn(request, env.FIREBASE_PROJECT_ID);
+        await limitRequests(env.DB, uid, 'voice');
+        const ticket = await issueTicket(env.DB, uid);
+        return json(200, { ticket, expiresIn: TICKET_SECONDS }, cors);
+      }
       if (path === '/speak') {
+        requireVoiceOn(env);
         const uid = await signedIn(request, env.FIREBASE_PROJECT_ID);
         const parsed = speakSchema.safeParse(await readBody(request));
         if (!parsed.success) {

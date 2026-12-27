@@ -1,4 +1,5 @@
 import * as Speech from 'expo-speech';
+import { Platform } from 'react-native';
 
 import type { SpeechVoice } from '@/application/ports/speech';
 import type { CallVoice, VoiceGender, VoiceStyle } from '@/domain/calls/types';
@@ -167,6 +168,14 @@ export function genderOf(voice: Speech.Voice): VoiceGender | null {
 
 const tagOf = (voice: Speech.Voice) => voice.language.toLowerCase().replace('_', '-');
 
+/**
+ * Whether a voice speaks on the device itself. Some of Chrome's and Android's send each line to
+ * Google to be spoken, and the guide's lines can repeat what the person said.
+ */
+export const speaksHere = (voice: Speech.Voice) =>
+  (voice as Speech.Voice & { localService?: boolean }).localService !== false &&
+  !/network/i.test(voice.identifier);
+
 type Pick = { identifier: string | undefined; matched: boolean };
 export type VoiceMap = Record<VoiceGender, Record<VoiceStyle, Pick>>;
 
@@ -180,6 +189,7 @@ export function voiceMap(available: Speech.Voice[], language: string): VoiceMap 
   const score = (voice: Speech.Voice) =>
     (tagOf(voice) === wanted ? 0 : 2) + (voice.quality === Speech.VoiceQuality.Enhanced ? 0 : 1);
   const ranked = available
+    .filter(speaksHere)
     .filter((voice) => tagOf(voice).startsWith('en'))
     .filter((voice) => !wordsOf(voice).some((word) => NOVELTY.has(word)))
     .sort((a, b) => score(a) - score(b));
@@ -242,6 +252,11 @@ export async function speakAs(
   const mine = (latest += 1);
   const { identifier, matched } = (await voices())[gender][style];
   if (mine !== latest) {
+    return;
+  }
+  // Left to choose, a browser may pick a voice that isn't on the device. The line stays on screen.
+  if (!identifier && Platform.OS === 'web') {
+    onDone?.();
     return;
   }
   try {

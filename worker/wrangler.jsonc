@@ -15,6 +15,9 @@
     // Web pages allowed to call the Worker. The phone apps send no origin.
     "ALLOWED_ORIGINS": "https://app.nobodygetsmee.com,https://nobody-gets-me-app.web.app,http://localhost:8081",
     "AI_MODEL": "claude-haiku-4-5",
+    // Off until Cartesia's training opt-out and retention are confirmed (README.md, "Before voice
+    // goes back on"). Only "on" lets any sound or text reach Cartesia.
+    "CLOUD_VOICE": "off",
     // Cartesia, for the voice on calls and voice typing.
     "CARTESIA_TTS_MODEL": "sonic-3.6",
     "CARTESIA_STT_MODEL": "ink-whisper",

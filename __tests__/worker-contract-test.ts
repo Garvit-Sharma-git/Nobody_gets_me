@@ -24,9 +24,9 @@ describe('the server and the phone agree', () => {
 
   test('on what to hide before anything reaches the AI', () => {
     const chat =
-      '[10/12/26, 9:41 PM] Riya: call me on +1 555 010 9999\nme: or email sam@example.com';
+      '[10/12/26, 9:41 PM] Riya: call me on +1 555 010 9999\nme: or email sam@example.com, @riya_k or www.example.com/riya';
     expect(serverMask(chat)).toBe(maskSensitive(chat));
-    expect(serverMask(chat)).not.toMatch(/Riya|555|sam@/);
+    expect(serverMask(chat)).not.toMatch(/Riya|555|sam@|www/i);
   });
 });
 
