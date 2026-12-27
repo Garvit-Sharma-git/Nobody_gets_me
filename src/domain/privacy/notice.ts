@@ -8,7 +8,7 @@ import { PRIVACY_CONTACT_EMAIL } from '@/domain/privacy/contact';
  * before launch. Bump PRIVACY_NOTICE_VERSION whenever the meaning changes: everyone is then
  * asked to agree again.
  */
-export const PRIVACY_NOTICE_VERSION = '2026-12-27.2-draft';
+export const PRIVACY_NOTICE_VERSION = '2026-12-27.3-draft';
 
 export type NoticeSection = { title: string; paragraphs: string[] };
 
