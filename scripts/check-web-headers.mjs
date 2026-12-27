@@ -8,8 +8,6 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { loadProjectEnv } from '@expo/env';
-
 import { securityHeaders, sourcesOf } from './hosting-headers.mjs';
 
 /** What the policy is missing for these public settings, in words. */
@@ -31,15 +29,25 @@ export function missingFrom(policy, { aiUrl, authDomain }) {
   return missing;
 }
 
-function main() {
-  // The same .env files, in the same order, as the production build that just ran.
-  process.env.NODE_ENV ??= 'production';
-  loadProjectEnv(process.cwd(), { silent: true });
-  const settings = {
-    aiUrl: process.env.EXPO_PUBLIC_AI_URL?.trim(),
-    authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN?.trim(),
+/** The addresses built into the app, read from the build itself, whichever settings made it. */
+export function addressesIn(code) {
+  return {
+    aiUrl: /\baiUrl:\s*"(https?:[^"]+)"/.exec(code)?.[1],
+    authDomain: /\bauthDomain:\s*"([^"]+)"/.exec(code)?.[1],
   };
+}
+
+function main() {
+  const folder = join('dist', '_expo', 'static', 'js', 'web');
+  const code = readdirSync(folder)
+    .filter((file) => file.endsWith('.js'))
+    .map((file) => readFileSync(join(folder, file), 'utf8'))
+    .join('\n');
+  const settings = addressesIn(code);
   const problems = missingFrom(securityHeaders('app')['Content-Security-Policy'], settings);
+  if (!settings.aiUrl || !settings.authDomain) {
+    problems.push('this build has no AI Worker or Firebase address, so it isn’t one for people');
+  }
   const page = readFileSync(join('dist', 'index.html'), 'utf8');
   if (/<script(?![^>]*\bsrc=)[^>]*>/.test(page)) {
     problems.push('dist/index.html has an inline script, which the policy refuses');
