@@ -38,12 +38,13 @@ Off until these steps are done, because it deletes accounts for good and needs a
    `firebaseauth.users.get`, `firebaseauth.users.delete` and `datastore.entities.delete`. It can't
    read a Firestore record, change an account, or do anything else.
 2. Make a service account with only that role, and a JSON key for it.
-3. In `worker/`, `npx wrangler secret put FIREBASE_UPKEEP_KEY` and paste the whole JSON. Then delete
+3. In `worker/`, `npx wrangler secret put FIREBASE_UPKEEP_KEY --env production` and paste the whole JSON. Then delete
    the downloaded file. The development and live Workers each need their own project's key; a key
    for the wrong project is never used.
-4. Deploy. `UNCONFIRMED_ACCOUNTS` is `count`, so it only logs `upkeep: accounts to delete` with a
+4. Run `npm run deploy:production`. `UNCONFIRMED_ACCOUNTS` is `count`, so it only logs `upkeep: accounts to delete` with a
    number. Compare it with the Authentication page in Firebase's console for a day or two.
-5. Set `UNCONFIRMED_ACCOUNTS` to `delete` in `wrangler.jsonc` and deploy.
+5. Set `UNCONFIRMED_ACCOUNTS` to `delete` under `env.production` in `wrangler.jsonc` and run
+   `npm run deploy:production`.
 6. Add to the notice ("How long it's kept") and `/privacy`: "If you never confirm your email, your
    account is deleted after 30 days." It isn't there now because it isn't true yet.
 

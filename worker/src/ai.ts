@@ -7,6 +7,7 @@ import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import type { z } from 'zod';
 
 import { aiNotConfigured, aiUnavailable } from './errors.js';
+import { kindOf, report } from './log.js';
 import { TONE } from './prompts.js';
 
 export type Effort = 'low' | 'medium' | 'high';
@@ -19,14 +20,11 @@ const takesEffort = (model: string) => !/haiku-4-5|sonnet-4-5/.test(model);
 /** The server-side refusal fallback is for Claude Opus 5 and newer, and Claude Fable. */
 const takesFallbacks = (model: string) => /^claude-(opus-5|fable)/.test(model);
 
-/** Logs the kind of a problem only, never a message, which could repeat what someone wrote. */
-const warn = (what: string, details: Record<string, unknown>) =>
-  console.warn(JSON.stringify({ what, ...details }));
-
 let client: Anthropic | null = null;
 
 function anthropic(apiKey: string): Anthropic {
-  client ??= new Anthropic({ apiKey, timeout: 60_000, maxRetries: 1 });
+  // The SDK's own logging stays off, whatever ANTHROPIC_LOG says: at `debug` it prints whole requests.
+  client ??= new Anthropic({ apiKey, timeout: 60_000, maxRetries: 1, logLevel: 'off' });
   return client;
 }
 
@@ -58,20 +56,20 @@ export async function ask<Shape extends z.ZodType>(
         : {}),
     });
     if (response.stop_reason !== 'end_turn' || response.parsed_output === null) {
-      warn('AI stopped early', { stopReason: response.stop_reason });
+      report('AI stopped early', { stopReason: response.stop_reason });
       throw aiUnavailable();
     }
     return response.parsed_output as z.infer<Shape>;
   } catch (error) {
     if (error instanceof Anthropic.APIError) {
-      warn('AI request failed', { kind: error.constructor.name, status: error.status });
+      report('AI request failed', { kind: kindOf(error), status: error.status });
       throw aiUnavailable();
     }
     if (error instanceof Error && error.name === 'ApiError') {
       throw error;
     }
     // A parse failure or anything else. Only its kind is logged, never its message.
-    warn('AI answer unusable', { kind: (error as Error)?.constructor?.name });
+    report('AI answer unusable', { kind: kindOf(error) });
     throw aiUnavailable();
   }
 }

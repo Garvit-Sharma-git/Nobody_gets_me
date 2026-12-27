@@ -6,6 +6,7 @@
  * check so it has no dependencies.
  */
 import { ageNotConfirmed, ageUnknown, underAge } from './errors.js';
+import { report } from './log.js';
 
 /** How long a yes is remembered in this Worker's memory. A no is never remembered. */
 const REMEMBER_MS = 5 * 60_000;
@@ -54,7 +55,7 @@ export async function requireAdult(
   }
   if (!response.ok) {
     // The status only: nothing about whose record it was.
-    console.warn(JSON.stringify({ what: 'age: record not readable', status: response.status }));
+    report('age: record not readable', { status: response.status });
     throw ageUnknown();
   }
   if (isSet(fields?.ageBlockedAt)) {

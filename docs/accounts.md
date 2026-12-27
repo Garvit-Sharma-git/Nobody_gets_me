@@ -144,12 +144,15 @@ account can't be cleared from here.
 - `firestore-tests/rules.spec.js`: every rule, against the Firebase Emulator Suite. Run
   `npm run test:rules` after any change to the rules; it needs Java 25 or later on the computer
   (`JAVA_HOME`), and nothing reaches a real project. Deploy rules only on purpose, never as part of
-  a change: `firebase deploy --only firestore:rules`.
+  a change: `firebase deploy --only firestore:rules`, with `-P production` for the live project.
 
 ## Setting up Firebase
 
+Development and production are separate projects, each set up this way (`docs/environments.md`).
+The web addresses and file names here are production's.
+
 1. Create a project in the [Firebase console](https://console.firebase.google.com) and add a
-   **Web app**. Copy its config into `.env.local` as the `EXPO_PUBLIC_FIREBASE_*` values.
+   **Web app**. Copy its config into `.env.production.local` (development's into `.env.local`) as the `EXPO_PUBLIC_FIREBASE_*` values.
 2. **Authentication → Sign-in method**: turn on **Email/Password** and **Google**. Under
    **Settings**, keep **Email enumeration protection** on and set the password policy to at least
    8 characters.

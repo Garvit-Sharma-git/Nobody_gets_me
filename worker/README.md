@@ -51,11 +51,33 @@ listening tickets for up to 30 seconds (an unused one goes when the next is made
 Nothing anyone writes is stored, and logs record only the kind of a problem, never its message.
 
 Every hour (`triggers` in `wrangler.jsonc`, `src/upkeep.ts`) it deletes free-plan counts from past
-months, sessions counted over 30 days ago, and request counts from minutes and days that are over.
+months, sessions counted over 30 days ago, request counts from minutes and days
+that are over, and listening tickets nobody used.
 With the optional `FIREBASE_UPKEEP_KEY` secret it also finds accounts whose email was never
 confirmed in 30 days, and deletes them only if `UNCONFIRMED_ACCOUNTS` is `delete`. How to turn that
 on, step by step, is in `docs/privacy-requests.md`. `npm test` runs it all in Cloudflare's own
 runtime, with Google stood in for. Apply the migrations before deploying.
+
+## What it logs
+
+Checked against Cloudflare's docs on 2026-12-27. A request that goes well logs nothing.
+
+- Every line goes through `src/log.ts`: a fixed event name, and at most an error's kind, a status, why
+  the AI stopped, or which field was out of shape. It has no way to log a token, an id or anyone's
+  words, and no other file may use `console`.
+- Cloudflare's own line for each request (`invocation_logs`) is off. It holds the request's headers,
+  with the person's IP address, and hides only headers whose names look secret. Browsers send a
+  WebSocket's token in `Sec-WebSocket-Protocol`, which doesn't.
+- Traces, issues, Logpush and preview addresses are off, and the Anthropic library's own logging is
+  off whatever `ANTHROPIC_LOG` says.
+- Cloudflare deletes Workers Logs by itself, after 7 days at most
+  (https://developers.cloudflare.com/workers/observability/logs/workers-logs/). Anyone who can open
+  the Cloudflare account can read them until then.
+- `wrangler tail`, and the dashboard's live view, show requests as they happen whatever these
+  settings say. Don't use them on production.
+
+`npm test` runs the real Worker while every service fails and quotes the person back, and checks that
+none of it is logged.
 
 ## Errors
 
@@ -76,19 +98,22 @@ runtime, with Google stood in for. Apply the migrations before deploying.
 
 ## Deploy (free plan)
 
+There are two Workers, development and production (`docs/environments.md`). A command without
+`--env production` is for development; these set up the live one from nothing.
+
 ```bash
 cd worker
 npm install
 npx wrangler login                                   # a free Cloudflare account
-npx wrangler d1 create nobody-gets-me                # copy the database_id into wrangler.jsonc
-npx wrangler d1 migrations apply nobody-gets-me --remote
-npx wrangler secret put ANTHROPIC_API_KEY            # paste the Claude key
-npx wrangler secret put CARTESIA_API_KEY             # paste the Cartesia key (sk_car_...)
+npx wrangler d1 create nobody-gets-me                # copy the database_id into env.production
+npx wrangler d1 migrations apply nobody-gets-me --remote --env production
+npx wrangler secret put ANTHROPIC_API_KEY --env production   # paste the Claude key
+npx wrangler secret put CARTESIA_API_KEY --env production    # paste the Cartesia key (sk_car_...)
 # Run the migrations line again before any deploy that adds one: /forget needs every table.
-npx wrangler deploy                                  # prints the Worker's address
+npm run deploy:production                            # prints the Worker's address
 ```
 
-Put the printed address in the app's `.env.local` as `EXPO_PUBLIC_AI_URL`, set
+Put the printed address in the app's `.env.production.local` as `EXPO_PUBLIC_AI_URL`, set
 `EXPO_PUBLIC_USE_REMOTE_AI=1`, and republish the web app. If the app's web address changes, add
 it to `ALLOWED_ORIGINS` in `wrangler.jsonc`.
 

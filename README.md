@@ -75,12 +75,14 @@ website/         The website at nobodygetsmee.com, built from website/src (npm r
 4. Set `EXPO_PUBLIC_AI_URL` to the Worker's address and `EXPO_PUBLIC_USE_REMOTE_AI=1` to switch
    from the demo AI to the real one.
 5. Publish the website and the web app with Firebase Hosting, as in `docs/website.md`.
+6. Development has its own copy of all of this: `docs/environments.md`.
 
 ## Builds and the Play Store
 
 1. Link the project to an Expo account: `npx eas-cli@latest login`, then `npx eas-cli@latest init`.
-2. Add the Firebase values as Expo environment variables. `.env.local` is not uploaded to cloud builds.
-3. Tester build (installable APK): `npx eas-cli@latest build --profile preview --platform android`.
+2. Add the Firebase values as Expo environment variables, development's to `development` and the
+   live ones to `production` (`docs/environments.md`). `.env.local` is not uploaded to cloud builds.
+3. Tester build (installable APK, on the development backend, as a separate "Dev" app): `npx eas-cli@latest build --profile preview --platform android`.
 4. Store build (AAB): `npx eas-cli@latest build --profile production --platform android`.
 5. Upload the first AAB by hand in Play Console. After that, `npx eas-cli@latest submit` sends
    builds to the closed testing track as drafts.

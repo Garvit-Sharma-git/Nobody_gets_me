@@ -5,7 +5,7 @@ Two sites, both on Firebase Hosting from `firebase.json`:
 | Site | Hosting target | Folder | Address |
 | --- | --- | --- | --- |
 | Website | `site` | `website/`, built by `npm run website:build` | `nobodygetsmee.com` and `www` |
-| Web app | `app` | `dist/`, from `npm run build:web` (run before each deploy) | `app.nobodygetsmee.com` |
+| Web app | `app` | `dist/`, built for the project being deployed to (`scripts/build-web-for-deploy.mjs`) | `app.nobodygetsmee.com` |
 
 The website never opens the app itself: its buttons go to the app's sign-up (`/auth/age`) and
 log-in (`/auth/log-in`) screens, at the address in `appUrl` in `website/src/facts.mjs` (the
@@ -287,8 +287,9 @@ break fails there first.
    firebase target:apply hosting app nobodygetsme-app
    ```
 
-3. Put the Firebase values in `.env.local` first: the web app's build bakes them in.
-4. `npm run website:build`, then `firebase deploy --only hosting` (the app target builds itself).
+3. Put the live Firebase values in `.env.production.local` first: the web app's build bakes them in.
+4. `npm run website:build`, then `firebase deploy -P production --only hosting` (the app target builds itself).
+   Without `-P production` it goes to the development project (`docs/environments.md`).
 5. In **Hosting → Add custom domain**, connect `nobodygetsmee.com` and `www.nobodygetsmee.com` to
    the website, and `app.nobodygetsmee.com` to the app. Add the DNS records Firebase shows at your
    domain registrar; Firebase issues the HTTPS certificates itself.

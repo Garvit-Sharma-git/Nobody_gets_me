@@ -4,7 +4,8 @@
   "description": "The AI behind a Nobody Gets Me session, as a Cloudflare Worker.",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
+    "deploy": "wrangler deploy --env=\"\"",
+    "deploy:production": "wrangler deploy --env production",
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.mjs"
   },

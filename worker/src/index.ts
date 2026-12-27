@@ -18,6 +18,7 @@ import { forgetAge, requireAdult } from './age.js';
 import { signedIn, signedInAnyAge } from './auth.js';
 import { requestSchema } from './contract.js';
 import { ApiError, invalidRequest } from './errors.js';
+import { kindOf, report } from './log.js';
 import { Reflect, stopForCrisis } from './reflect.js';
 import { issueTicket, TICKET_SECONDS, useTicket } from './tickets.js';
 import { ticketOf, tokenOf } from './tokens.js';
@@ -104,12 +105,9 @@ export default {
         const parsed = requestSchema.safeParse(await readBody(request));
         if (!parsed.success) {
           // The issue paths only, never the values, which could be what someone wrote.
-          console.warn(
-            JSON.stringify({
-              what: 'reflect: request out of shape',
-              paths: parsed.error.issues.map((issue) => issue.path.join('.')),
-            }),
-          );
+          report('reflect: request out of shape', {
+            paths: parsed.error.issues.map((issue) => issue.path.join('.')),
+          });
           throw invalidRequest();
         }
         // Crisis words come first, so help is never held back by the age check.
@@ -162,9 +160,7 @@ export default {
           cors,
         );
       }
-      console.error(
-        JSON.stringify({ what: 'unexpected failure', kind: (error as Error)?.constructor?.name }),
-      );
+      report('unexpected failure', { kind: kindOf(error) });
       return json(500, { error: { code: 'internal', message: 'Something went wrong.' } }, cors);
     }
   },

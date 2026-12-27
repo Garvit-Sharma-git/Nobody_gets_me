@@ -85,7 +85,7 @@
     {
       "target": "app",
       "public": "dist",
-      "predeploy": ["npm run build:web", "npm run check:web-headers"],
+      "predeploy": ["node scripts/build-web-for-deploy.mjs", "npm run check:web-headers"],
       "rewrites": [
         {
           "source": "**",
