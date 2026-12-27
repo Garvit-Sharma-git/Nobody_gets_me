@@ -5,7 +5,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { PlansState } from '@/application/ports/state';
 import { monthKey, type PlanUsage, withLimitReached, withSessionUsed } from '@/domain/plans/plans';
 
-/** How many free sessions are used this month. A count only, nothing about the sessions. */
+/** How many of the free trial's sessions are used. A count only, nothing about the sessions. */
 export const usePlansStore = create<PlansState>()(
   persist(
     (set) => ({
@@ -18,11 +18,15 @@ export const usePlansStore = create<PlansState>()(
     }),
     {
       name: 'ngm.plans',
-      version: 3,
+      version: 4,
       storage: createJSONStorage(() => AsyncStorage),
       partialize: ({ month, used, resetsOn }) => ({ month, used, resetsOn }),
-      // Version 3 added the server's reset date, which older saves don't have.
-      migrate: (persisted) => ({ resetsOn: null, ...(persisted as PlanUsage) }),
+      // Version 3 added the server's reset date. Version 4 is the free trial, which starts
+      // afresh for everyone, as the server's count does.
+      migrate: (persisted, version) =>
+        version < 4
+          ? { month: monthKey(new Date()), used: 0, resetsOn: null }
+          : { resetsOn: null, ...(persisted as PlanUsage) },
     },
   ),
 );

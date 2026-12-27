@@ -156,7 +156,9 @@ export default function LiveCallScreen() {
       center={
         <View style={styles.clock}>
           <ThemedText testID="call-clock" variant="label">
-            {formatDuration(seconds)}
+            {!over && call.limitSeconds
+              ? `${formatDuration(Math.min(seconds, call.limitSeconds))} / ${formatDuration(call.limitSeconds)}`
+              : formatDuration(seconds)}
           </ThemedText>
           <ThemedText variant="caption" color="textMuted">
             {voiceLabel(voice.style, voice.gender)}

@@ -20,6 +20,9 @@ function problemOf(error: { code?: unknown; resetsOn?: unknown } | undefined): E
   if (code === 'crisis') {
     return new EngineError('crisis');
   }
+  if (code === 'free_replies_reached') {
+    return new EngineError('free-replies');
+  }
   if (code === 'free_limit_reached') {
     // The server's own date, used only if it's a real one; the app never works one out itself.
     const resetsOn =
@@ -78,21 +81,24 @@ async function invoke<Schema extends z.ZodType>(
 // Emails, phone numbers and chat names are removed on the phone, before anything is sent.
 export const remoteEngine: ReflectionEngine = {
   kind: 'remote',
-  followUps: ({ text }) => invoke('follow-ups', { text: maskSensitive(text) }, followUpsSchema),
-  converse: ({ turns, supportMode }) =>
+  followUps: ({ text, sessionId }) =>
+    invoke('follow-ups', { text: maskSensitive(text), sessionId }, followUpsSchema),
+  converse: ({ turns, supportMode, sessionId }) =>
     invoke(
       'converse',
       {
         turns: turns.map(({ from, text }) => ({ from, text: maskSensitive(text) })),
         supportMode,
+        sessionId,
       },
       guideReplySchema,
     ),
-  clarify: ({ text, answers, supportMode }) =>
+  clarify: ({ text, answers, supportMode, sessionId }) =>
     invoke(
       'clarify',
       {
         supportMode,
+        sessionId,
         text: maskSensitive(text),
         answers: answers.map(({ question, answer }) => ({
           question,

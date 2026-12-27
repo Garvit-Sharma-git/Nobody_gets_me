@@ -74,7 +74,7 @@ ${fieldLayer()}
     <ol class="call-after">${CALL_AFTER.map((title) => `<li><h3>${title}</h3></li>`).join('')}</ol>
     <div class="call-start">
       ${startFree('btn btn--primary btn--lg')}
-      <p class="call-start__note">Calls are in the free plan.</p>
+      <p class="call-start__note">Try a call free.</p>
     </div>
   </div>
 </section>

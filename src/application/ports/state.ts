@@ -54,9 +54,9 @@ export type FeedbackState = {
 };
 
 export type PlansState = PlanUsage & {
-  /** Counts a session once the AI has laid it out. */
+  /** Counts a session the first time the AI answers in it. */
   recordSession: (now?: Date) => void;
-  /** The server said this month's free sessions are used up, with its date if it gave one. */
+  /** The server said the free sessions are used up, with its date if it ever gives one. */
   markLimitReached: (resetsOn: string | null, now?: Date) => void;
   reset: () => void;
 };

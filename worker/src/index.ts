@@ -11,7 +11,7 @@ import { signedIn } from './auth.js';
 import { requestSchema } from './contract.js';
 import { ApiError, invalidRequest } from './errors.js';
 import { Reflect } from './reflect.js';
-import { forget, limitRequests } from './usage.js';
+import { forget, isPlus, limitRequests, useFreeVoice } from './usage.js';
 import { listen, speak, speakSchema, type VoiceEnv } from './voice.js';
 
 type Env = VoiceEnv & {
@@ -76,6 +76,9 @@ export default {
         // of its protocols.
         const uid = await signedIn(request, env.FIREBASE_PROJECT_ID);
         await limitRequests(env.DB, uid, 'voice');
+        if (!(await isPlus(env.DB, uid))) {
+          await useFreeVoice(env.DB, uid);
+        }
         return await listen(env, request);
       }
       if (request.method !== 'POST') {
@@ -108,6 +111,9 @@ export default {
           throw invalidRequest();
         }
         await limitRequests(env.DB, uid, 'voice');
+        if (!(await isPlus(env.DB, uid))) {
+          await useFreeVoice(env.DB, uid);
+        }
         const spoken = await speak(env, parsed.data);
         Object.entries(cors).forEach(([name, value]) => spoken.headers.set(name, value));
         return spoken;

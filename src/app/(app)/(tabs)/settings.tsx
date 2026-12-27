@@ -20,7 +20,7 @@ import { voiceLabel } from '@/domain/calls/voices';
 import { sampleReflections } from '@/domain/cards/samples';
 import { INTERESTS } from '@/domain/clarity/taxonomy';
 import { DEFAULT_SUPPORT_MODE } from '@/domain/onboarding/types';
-import { FREE_SESSIONS_PER_MONTH, freeSessionsLeft } from '@/domain/plans/plans';
+import { FREE_TRIAL_SESSIONS, freeSessionsLeft } from '@/domain/plans/plans';
 import { DEFAULT_EVENING_TIME, eveningLabel } from '@/domain/reminders/evening';
 import { AppScreen } from '@/presentation/components/app-screen';
 import { Button } from '@/presentation/components/button';
@@ -351,7 +351,7 @@ export default function SettingsScreen() {
             detail={
               plan === 'plus'
                 ? 'Unlimited Clarity Sessions'
-                : `${left} of ${FREE_SESSIONS_PER_MONTH} sessions left this month`
+                : `${left} of ${FREE_TRIAL_SESSIONS} free sessions left`
             }
             onPress={() => router.push('/plans')}
           />
@@ -362,7 +362,7 @@ export default function SettingsScreen() {
             <View style={styles.flex}>
               <ThemedText variant="label">Free</ThemedText>
               <ThemedText variant="caption" color="textMuted">
-                {`${left} of ${FREE_SESSIONS_PER_MONTH} Clarity Sessions left this month`}
+                {`${left} of ${FREE_TRIAL_SESSIONS} free Clarity Sessions left`}
               </ThemedText>
             </View>
           </View>

@@ -403,7 +403,8 @@ export function pricing({ headingLevel = 3 } = {}) {
     <${h} class="plan__name">Free</${h}>
     <p class="plan__price"><span>$0</span></p>
     <ul class="plan__list">
-      <li>${FACTS.freeSessions} Clarity Sessions per month.</li>
+      <li>${FACTS.freeSessions} Clarity Sessions, by chat or call.</li>
+      <li>Chats up to ${FACTS.freeReplies} replies. Calls up to ${FACTS.freeCallMinutes} minutes.</li>
       <li>Saved Clarity Cards.</li>
       <li>Access to crisis resources.</li>
     </ul>

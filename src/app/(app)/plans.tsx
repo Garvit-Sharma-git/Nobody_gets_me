@@ -4,12 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { usePlansStore } from '@/composition/stores';
 import { ENABLE_PLUS_PURCHASES } from '@/config/features';
-import {
-  FREE_SESSIONS_PER_MONTH,
-  freeSessionsLeft,
-  nextReset,
-  type PlanId,
-} from '@/domain/plans/plans';
+import { FREE_TRIAL_SESSIONS, freeSessionsLeft, type PlanId } from '@/domain/plans/plans';
 import { AppScreen } from '@/presentation/components/app-screen';
 import { Button } from '@/presentation/components/button';
 import { FadeIn } from '@/presentation/components/fade-in';
@@ -39,7 +34,6 @@ function Plans() {
   const plan = useEntitlement();
   const [chosen, setChosen] = useState<PlanId>('plus-yearly');
   const { buying, note, buy } = usePurchase(() => router.back());
-  const resetOn = nextReset().toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
   const limit = plan === 'free' && (reason === 'limit' || left === 0);
 
   return (
@@ -83,15 +77,15 @@ function Plans() {
           {plan === 'plus'
             ? 'You have Plus'
             : reason === 'limit'
-              ? 'You’ve used this month’s free sessions'
+              ? 'You’ve used your free sessions'
               : 'Plans'}
         </ThemedText>
         <ThemedText color="textMuted">
           {plan === 'plus'
             ? 'Unlimited Clarity Sessions. Thank you for supporting the app.'
             : limit
-              ? `Your ${FREE_SESSIONS_PER_MONTH} free sessions come back on ${resetOn}. Your saved cards are always yours to open.`
-              : `${left} of ${FREE_SESSIONS_PER_MONTH} free sessions left this month.`}
+              ? `Your ${FREE_TRIAL_SESSIONS} free sessions are used. Your saved cards are always yours to open.`
+              : `${left} of ${FREE_TRIAL_SESSIONS} free sessions left.`}
         </ThemedText>
       </FadeIn>
 

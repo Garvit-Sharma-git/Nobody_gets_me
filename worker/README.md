@@ -5,7 +5,7 @@ Spark plan. A port of the FastAPI server in `server/`.
 
 | Endpoint | What it does |
 | --- | --- |
-| `POST /reflect` | `converse`, `follow-ups`, `clarify`, `draft` and `understand`, as in `docs/core-app.md`. Checks for crisis words before anything else, counts three free sessions a month, limits requests, and holds every answer to the app's contract and tone rules. |
+| `POST /reflect` | `converse`, `follow-ups`, `clarify`, `draft` and `understand`, as in `docs/core-app.md`. Checks for crisis words before anything else, keeps each free account to its trial (two sessions, eight replies each, and a ceiling on AI and voice requests), limits requests, and holds every answer to the app's contract and tone rules. |
 | `POST /forget` | Deletes what's kept for an account, when the person deletes it. |
 | `POST /speak` | `{ text, voice: { gender, style }, language? }`: one of the guide's lines, spoken by Cartesia, as an MP3 stream. Emails and phone numbers are removed first. |
 | `GET /listen` | A WebSocket (`?sample_rate=16000&language=en`) handed straight to Cartesia's streaming speech to text, with the key added. The phone sends 16-bit mono sound and gets Cartesia's `transcript` and `done` messages back. |
@@ -31,8 +31,10 @@ everything before the AI is asked, whatever the mode. The tests are in
 ## Plans
 
 The app's Plus purchases are off (`ENABLE_PLUS_PURCHASES` in the app, `docs/plans.md`). The Worker
-keeps enforcing the three free sessions a month whatever the app says; its `free_limit_reached`
-error carries `resetsOn`, which the app shows as the day the free sessions come back. No payment
+keeps enforcing the free trial whatever the app says (`docs/plans.md`): `free_limit_reached`
+when the two sessions or the request ceiling are used (with `resetsOn: null`, since the trial
+never comes back), and `free_replies_reached` when a free session has had its eight replies.
+Apply `migrations/0004_free_trial.sql` before deploying this version. No payment
 webhook exists yet; connecting a store (RevenueCat) is described in `docs/plans.md`.
 
 ## What it keeps
@@ -50,7 +52,8 @@ Nothing anyone writes is stored, and logs record only the kind of a problem, nev
 | 401 | `not_signed_in` | Missing or invalid Firebase token. |
 | 403 | `email_not_confirmed` | The email isn't confirmed yet. |
 | 409 | `crisis` | Show the help lines. Comes before any limit. |
-| 402 | `free_limit_reached` | No free sessions left; has `limit` and `resetsOn`. |
+| 402 | `free_limit_reached` | No free sessions left; has `limit` and `resetsOn` (null for the trial). |
+| 402 | `free_replies_reached` | This free session has had its replies; the app makes the card. Has `limit`. |
 | 429 | `slow_down` | Too many requests. |
 | 502 | `ai_unavailable` | The AI failed or broke the tone rules twice. Not counted. |
 | 503 | `ai_not_configured` | No API key. |

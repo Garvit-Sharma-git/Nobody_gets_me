@@ -269,7 +269,22 @@ export const OFFLINE: GuideLine = {
   text: 'I couldn’t reach the AI just now. Check your connection, then send that again.',
 };
 
-/** The server says this month's free sessions are used up. Plans aren't offered mid-session. */
+/** The server says the free sessions are used up. Plans aren't offered mid-session. */
 export const FREE_LIMIT: GuideLine = {
-  text: 'This month’s free sessions are used up, so I can’t lay this one out right now. Your saved cards are still yours.',
+  text: 'Your free sessions are used up, so I can’t start a new one right now. Your saved cards are still yours.',
+};
+
+/** A free chat has had all its replies: the guide moves on to the card, with what's there. */
+export const FREE_REPLIES_DONE: GuideLine = {
+  text: 'That’s as far as a free session goes. Let me put what you’ve shared on a Clarity Card.',
+};
+
+/** A free call has reached its two minutes, with something to put on a card. */
+export const CALL_TIME_UP: GuideLine = {
+  text: 'That’s our two minutes. Let me put what you’ve shared on a Clarity Card.',
+};
+
+/** A free call has reached its two minutes before there was anything to lay out. */
+export const CALL_TIME_UP_EARLY: GuideLine = {
+  text: 'That’s our two minutes for this call. You can pick this up in the chat whenever you like.',
 };

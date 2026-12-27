@@ -1,3 +1,4 @@
+import { randomUUID } from 'expo-crypto';
 import { create, type StoreApi, type UseBoundStore } from 'zustand';
 
 import type { SessionState } from '@/application/ports/state';
@@ -8,6 +9,7 @@ export type SessionStore = UseBoundStore<StoreApi<SessionState>>;
 let conversations = 0;
 const empty = () => ({
   ...EMPTY_SESSION,
+  sessionKey: randomUUID(),
   busy: false,
   draft: '',
   conversation: (conversations += 1),
@@ -25,6 +27,9 @@ export function createSessionStore(): SessionStore {
         ...snapshot,
         savedId: snapshot.savedId ?? null,
         supportMode: snapshot.supportMode ?? null,
+        // The same conversation goes on, such as a call opened in the chat, so it isn't counted
+        // again; one kept from before the free trial gets an id of its own.
+        sessionKey: snapshot.sessionKey ?? randomUUID(),
       }),
     setSupportMode: (supportMode) => set({ supportMode }),
     hideStarters: () => set({ startersHidden: true }),
