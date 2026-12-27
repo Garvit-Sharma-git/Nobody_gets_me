@@ -170,10 +170,33 @@ jest.mock('expo-text-extractor', () => ({
 // The app's cache, where the picker leaves its copy of a photo. Deleted files are listed.
 jest.mock('expo-file-system', () => {
   const deleted: string[] = [];
+  // Files the app writes itself, such as someone's copy of their data, by address.
+  const written = new Map<string, string>();
+  const join = (parts: (string | { uri: string })[]) =>
+    parts.map((part) => (typeof part === 'string' ? part : part.uri.replace(/\/$/, ''))).join('/');
+  class Directory {
+    uri: string;
+    constructor(...parts: (string | { uri: string })[]) {
+      this.uri = join(parts);
+    }
+    get exists() {
+      return [...written.keys()].some((uri) => uri.startsWith(`${this.uri}/`));
+    }
+    create() {}
+    delete() {
+      [...written.keys()]
+        .filter((uri) => uri.startsWith(`${this.uri}/`))
+        .forEach((uri) => written.delete(uri));
+    }
+  }
   class File {
     uri: string;
-    constructor(uri: string) {
-      this.uri = uri;
+    constructor(...parts: (string | { uri: string })[]) {
+      this.uri = join(parts);
+    }
+    create() {}
+    write(contents: string) {
+      written.set(this.uri, contents);
     }
     get exists() {
       return !deleted.includes(this.uri);
@@ -182,8 +205,20 @@ jest.mock('expo-file-system', () => {
       deleted.push(this.uri);
     }
   }
-  return { File, Paths: { cache: { uri: 'file:///cache/' } }, __deleted: deleted };
+  return {
+    File,
+    Directory,
+    Paths: { cache: { uri: 'file:///cache/' } },
+    __deleted: deleted,
+    __written: written,
+  };
 });
+
+// The share sheet, closed straight away.
+jest.mock('expo-sharing', () => ({
+  isAvailableAsync: jest.fn(async () => true),
+  shareAsync: jest.fn(async () => undefined),
+}));
 
 // The app's few soft sounds. Tests can see which player was asked to play.
 jest.mock('expo-audio', () => ({

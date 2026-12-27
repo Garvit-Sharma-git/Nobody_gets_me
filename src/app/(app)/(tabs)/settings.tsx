@@ -387,6 +387,13 @@ export default function SettingsScreen() {
             ? 'All saved chats deleted.'
             : `${reflections.length} saved ${reflections.length === 1 ? 'chat' : 'chats'} and ${callCount} ${callCount === 1 ? 'call' : 'calls'}, encrypted on this phone.`}
         </ThemedText>
+        <Row
+          testID="open-your-data"
+          icon="download-outline"
+          label="Download my data"
+          detail="Your chats, calls, account and settings, in one file"
+          onPress={() => router.push('/your-data')}
+        />
         <ConfirmButton
           testID="delete-all"
           label="Delete all saved chats"

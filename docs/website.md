@@ -245,9 +245,13 @@ The site says only what the product does today. `website/src/facts.mjs` records 
 - **Plus can't be bought**: no payment provider is connected, so the site shows its prices with
   "isn't available to buy yet" and no buy button. It says "More Clarity Sessions", not
   "unlimited"; the app's own list says unlimited, so settle that before Plus goes on sale.
-- **No approved privacy policy, terms or contact address exist.** `/privacy` says the policy is being
+- **No approved privacy policy or terms exist, and no contact address yet.** `/privacy` says the policy is being
   prepared and lists only what the code does; `/terms` says the terms need legal review; `/contact`
-  says there's no contact address yet. Replace them once the real documents and address exist.
+  says there's no contact address yet. Replace the documents once the real ones
+  exist. The address comes from the app's `src/domain/privacy/contact.ts`: set it there and build, and
+  `/privacy` and `/contact` show it.
+- **Deleting an account** has its steps at `/privacy#delete-your-account`, linked from the footer.
+  Google Play asks for a web address like this one. Keep the steps the same as the app's.
 - **Not claimed**: encryption on the web (saved cards in the browser use plain storage; only phone
   builds encrypt them), screenshot reading (phone builds only, not released), and whether providers
   train on what's sent (unconfirmed until the policy is written).

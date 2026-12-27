@@ -7,12 +7,13 @@ Spark plan. A port of the FastAPI server in `server/`.
 | --- | --- |
 | `POST /reflect` | `converse`, `follow-ups`, `clarify`, `draft` and `understand`, as in `docs/core-app.md`. Checks for crisis words before anything else, counts three free sessions a month, limits requests, and holds every answer to the app's contract and tone rules. |
 | `POST /forget` | Deletes what's kept for an account, when the person deletes it. Works at any age. |
+| `POST /my-data` | What's kept for an account, for the person's own copy of their data (Settings → Download my data). Works at any age. |
 | `POST /speak` | `{ text, voice: { gender, style }, language? }`: one of the guide's lines, spoken by Cartesia, as an MP3 stream. Emails and phone numbers are removed first. |
 | `GET /listen` | A WebSocket (`?sample_rate=16000&language=en`) handed straight to Cartesia's streaming speech to text, with the key added. The phone sends 16-bit mono sound and gets Cartesia's `transcript` and `done` messages back. |
 
 All need the person's Firebase ID token as `Authorization: Bearer <token>`. It's checked
-against Google's public keys for Firebase, so the Worker holds no Google secret, and `/reflect`
-also needs a confirmed email (or Google). All but `/forget` also need the account's Firestore
+against Google's public keys for Firebase, so checking it needs no Google secret, and `/reflect`
+also needs a confirmed email (or Google). All but `/forget` and `/my-data` also need the account's Firestore
 record to say the person is 18 or older (`src/age.ts`), read with that same token; otherwise the
 answer is `age_not_confirmed` or `under_age`. Deploy the Firestore rules and the app before a
 Worker with this check, so accounts whose age never reached their record can put it there first. The only secrets are the Claude and Cartesia API keys.
@@ -43,6 +44,13 @@ webhook exists yet; connecting a store (RevenueCat) is described in `docs/plans.
 D1, Cloudflare's SQL database, holds ids, months and numbers only (`migrations/`): each
 account's plan and sessions used this month, sessions already counted, and request counts.
 Nothing anyone writes is stored, and logs record only the kind of a problem, never its message.
+
+Every hour (`triggers` in `wrangler.jsonc`, `src/upkeep.ts`) it deletes free-plan counts from past
+months, sessions counted over 30 days ago, and request counts from minutes and days that are over.
+With the optional `FIREBASE_UPKEEP_KEY` secret it also finds accounts whose email was never
+confirmed in 30 days, and deletes them only if `UNCONFIRMED_ACCOUNTS` is `delete`. How to turn that
+on, step by step, is in `docs/privacy-requests.md`. `npm test` runs it all in Cloudflare's own
+runtime, with Google stood in for. Apply the migrations before deploying.
 
 ## Errors
 

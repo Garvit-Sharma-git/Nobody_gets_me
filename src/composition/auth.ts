@@ -1,7 +1,12 @@
 import type { AuthResult } from '@/application/ports/auth';
 import { auth } from '@/composition/account';
 import { useOnboardingStore } from '@/composition/stores';
-import { clearThisPhone, finishClearing, onboarding } from '@/composition/use-cases';
+import {
+  clearExportedFiles,
+  clearThisPhone,
+  finishClearing,
+  onboarding,
+} from '@/composition/use-cases';
 import { clearing } from '@/infrastructure/storage/erase';
 
 export { auth } from '@/composition/account';
@@ -15,6 +20,7 @@ export type { AuthResult, AuthUser } from '@/application/ports/auth';
  */
 let adoptedFor: string | null = null;
 const cleared = finishClearing().catch(() => {});
+clearExportedFiles();
 function adoptAccount() {
   const user = auth.user();
   if (!user) {

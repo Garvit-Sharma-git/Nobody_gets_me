@@ -139,6 +139,56 @@ export async function limitRequests(
   }
 }
 
+/** Everything kept for an account, for the person's own copy of their data. */
+export async function held(db: D1Database, uid: string) {
+  const [usage, sessions, requests] = await db.batch<Record<string, string | number>>([
+    db.prepare('SELECT plan, month, used FROM usage WHERE uid = ?1').bind(uid),
+    db
+      .prepare('SELECT readings, at FROM counted_sessions WHERE uid = ?1 ORDER BY at DESC')
+      .bind(uid),
+    db.prepare('SELECT bucket, count FROM request_counts WHERE uid = ?1').bind(uid),
+  ]);
+  const row = usage.results[0];
+  return {
+    plan: String(row?.plan ?? 'free'),
+    month: row ? String(row.month) : null,
+    sessionsUsed: Number(row?.used ?? 0),
+    countedSessions: sessions.results.map(({ readings, at }) => ({
+      at: new Date(Number(at)).toISOString(),
+      readings: Number(readings),
+    })),
+    requests: requests.results.map(({ bucket, count }) => ({
+      period: `${String(bucket).startsWith('v') ? 'voice ' : ''}${String(bucket).includes('m') ? 'minute' : 'day'}`,
+      count: Number(count),
+    })),
+  };
+}
+
+/** How long a counted session is remembered: far longer than anyone goes on editing one card. */
+export const SESSION_DAYS = 30;
+
+/**
+ * Deletes rows that no longer decide anything, whoever they belong to: last month's count on the
+ * free plan, sessions counted over 30 days ago, and requests from minutes and days that are over.
+ * An account on Plus keeps its row, because that row is what says it's on Plus.
+ */
+export async function expireCounts(db: D1Database, now = Date.now()): Promise<void> {
+  const period = "CAST(substr(ltrim(bucket, 'v'), 2) AS INTEGER)";
+  await db.batch([
+    db
+      .prepare("DELETE FROM usage WHERE plan = 'free' AND month < ?1")
+      .bind(monthKey(new Date(now))),
+    db.prepare('DELETE FROM counted_sessions WHERE at < ?1').bind(now - SESSION_DAYS * 86_400_000),
+    db
+      .prepare(
+        `DELETE FROM request_counts
+         WHERE (ltrim(bucket, 'v') LIKE 'm%' AND ${period} < ?1)
+            OR (ltrim(bucket, 'v') LIKE 'd%' AND ${period} < ?2)`,
+      )
+      .bind(Math.floor(now / 60_000), Math.floor(now / 86_400_000)),
+  ]);
+}
+
 /** Everything kept for an account, gone, when the person deletes it. */
 export async function forget(db: D1Database, uid: string): Promise<void> {
   await db.batch([

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { expect, type Page, test } from '@playwright/test';
 
 /**
@@ -250,6 +252,41 @@ test('someone turning 18 this month gets in from their birthday, not before', as
   await type(page, 'age-day', '21');
   await tap(page, 'age-continue');
   await expect(page.getByText('Come back at 18')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('a copy of your data downloads as text and as JSON, account and settings included', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await toSignUp(page);
+  await tap(page, 'exercise-skip');
+  await tap(page, 'continue-google');
+  await throughOnboarding(page);
+  await tap(page, 'ready-home');
+  await page.goto('/settings');
+  await tap(page, 'open-your-data');
+  await expect(page.getByText('One file with everything kept about you.')).toBeVisible();
+  for (const [button, name] of [
+    ['export-to-read', /^nobody-gets-me-\d{4}-\d{2}-\d{2}\.txt$/],
+    ['export-data', /^nobody-gets-me-\d{4}-\d{2}-\d{2}\.json$/],
+  ] as const) {
+    const downloading = page.waitForEvent('download');
+    await tap(page, button);
+    const download = await downloading;
+    expect(download.suggestedFilename()).toMatch(name);
+    const contents = readFileSync(await download.path(), 'utf8');
+    expect(contents).toContain('google@demo.example');
+    if (button === 'export-data') {
+      expect(JSON.parse(contents).setup.supportMode).toBe('understand');
+    }
+    await expect(page.getByText('Your file is ready.')).toBeVisible();
+  }
+  // The address on its own, signed out, offers nothing.
+  await page.evaluate(() => localStorage.clear());
+  await page.goto('/your-data');
+  await expect(page.getByText('Log in first to download your data.')).toBeVisible();
+  await expect(shown(page, 'export-to-read')).toBeDisabled();
   expect(errors).toEqual([]);
 });
 
