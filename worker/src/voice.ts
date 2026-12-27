@@ -88,12 +88,18 @@ export function voiceId(env: VoiceEnv, gender: Gender, style: Style): string {
   return parsed[gender][style];
 }
 
+/** A line without personal details, in words that can be said aloud. */
+const speakable = (text: string) =>
+  maskSensitive(text)
+    .replace(/\[Person \d+\]/g, 'someone')
+    .replace(/\[(email|link|handle|number|address)\]/g, 'the $1');
+
 /** The body Cartesia's `POST /tts/bytes` takes for one line. */
 export function ttsBody(env: VoiceEnv, { text, voice, language }: SpeakRequest) {
   return {
     model_id: env.CARTESIA_TTS_MODEL || DEFAULT_TTS_MODEL,
-    // The guide sometimes repeats the person's words, so emails and numbers come out here too.
-    transcript: maskSensitive(text),
+    // The guide sometimes repeats the person's words, so names, emails and numbers come out here too.
+    transcript: speakable(text),
     voice: { id: voiceId(env, voice.gender, voice.style) },
     output_format: { container: 'mp3', sample_rate: 44100, bit_rate: 128000 },
     language: language ?? 'en',

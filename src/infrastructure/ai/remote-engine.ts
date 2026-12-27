@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 
 import { EngineError, type ReflectionEngine } from '@/application/ports/reflection-engine';
-import { maskSensitive } from '@/domain/privacy/mask';
+import { createMasker, type Masker } from '@/domain/privacy/mask';
 import {
   claritySchema,
   followUpsSchema,
@@ -75,51 +75,72 @@ async function invoke<Schema extends z.ZodType>(
   return parsed.data;
 }
 
-// Emails, numbers, links, handles and chat names are removed on the phone, before anything is sent:
-// from what the person wrote, and from the guide's lines, which can repeat it.
+/**
+ * Sends a request with everyone's names and details hidden, and puts them back into the answer.
+ * It happens on the phone, over the whole request at once, so the same person is "[Person 1]" in
+ * every turn, and what each one stands for never leaves the phone. The guide's lines are included,
+ * because they can repeat what the person wrote.
+ */
+async function hidden<Answer>(
+  texts: string[],
+  send: (mask: Masker['mask']) => Promise<Answer>,
+): Promise<Answer> {
+  const { mask, restore } = createMasker(texts);
+  return restore(await send(mask));
+}
+
 export const remoteEngine: ReflectionEngine = {
   kind: 'remote',
-  followUps: ({ text }) => invoke('follow-ups', { text: maskSensitive(text) }, followUpsSchema),
+  followUps: ({ text }) =>
+    hidden([text], (mask) => invoke('follow-ups', { text: mask(text) }, followUpsSchema)),
   converse: ({ turns, supportMode }) =>
-    invoke(
-      'converse',
-      {
-        turns: turns.map(({ from, text }) => ({ from, text: maskSensitive(text) })),
-        supportMode,
-      },
-      guideReplySchema,
+    hidden(
+      turns.map(({ text }) => text),
+      (mask) =>
+        invoke(
+          'converse',
+          { turns: turns.map(({ from, text }) => ({ from, text: mask(text) })), supportMode },
+          guideReplySchema,
+        ),
     ),
   clarify: ({ text, answers, supportMode }) =>
-    invoke(
-      'clarify',
-      {
-        supportMode,
-        text: maskSensitive(text),
-        answers: answers.map(({ question, answer }) => ({
-          question: maskSensitive(question),
-          answer: maskSensitive(answer),
-        })),
-      },
-      claritySchema,
+    hidden([text, ...answers.flatMap(({ question, answer }) => [question, answer])], (mask) =>
+      invoke(
+        'clarify',
+        {
+          supportMode,
+          text: mask(text),
+          answers: answers.map(({ question, answer }) => ({
+            // Stand-ins can be longer than the names, and the Worker takes 400 characters.
+            question: mask(question).slice(0, 400),
+            answer: mask(answer),
+          })),
+        },
+        claritySchema,
+      ),
     ),
   draft: ({ style, draft, nextStep }) =>
-    invoke(
-      'draft',
-      {
-        style,
-        draft: maskSensitive(draft),
-        nextStep: nextStep && { ...nextStep, note: maskSensitive(nextStep.note) },
-      },
-      messageHelpSchema,
+    hidden([draft, ...(nextStep ? [nextStep.note] : [])], (mask) =>
+      invoke(
+        'draft',
+        {
+          style,
+          draft: mask(draft),
+          nextStep: nextStep && { ...nextStep, note: mask(nextStep.note) },
+        },
+        messageHelpSchema,
+      ),
     ),
   understand: (input) =>
-    invoke(
-      'understand',
-      {
-        ...input,
-        reply: maskSensitive(input.reply),
-        ...(input.perspectives && { perspectives: input.perspectives.map(maskSensitive) }),
-      },
-      understandingSchema,
+    hidden([...(input.perspectives ?? []), input.reply], (mask) =>
+      invoke(
+        'understand',
+        {
+          ...input,
+          reply: mask(input.reply),
+          ...(input.perspectives && { perspectives: input.perspectives.map(mask) }),
+        },
+        understandingSchema,
+      ),
     ),
 };

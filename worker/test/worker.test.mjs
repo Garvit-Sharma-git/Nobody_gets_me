@@ -38,7 +38,11 @@ async function outside(request) {
   sent.push(seen);
   if (url.hostname === 'api.anthropic.com') {
     seen.body = await request.text();
-    const answer = { safety: 'none', reply: 'That sounds like a lot.', offer_card: false };
+    const answer = {
+      safety: 'none',
+      reply: 'That sounds like a lot with [Person 1].',
+      offer_card: false,
+    };
     return Response.json({
       id: 'msg_1',
       type: 'message',
@@ -251,4 +255,43 @@ test('Anthropic gets the words with contact details removed, and nothing about w
   const everything = `${request.headers}\n${request.body}`;
   assert.doesNotMatch(everything, /riya|555|person-123|private\.example/i);
   assert.ok(!everything.includes(token));
+});
+
+test('an app that hides nothing still sends Anthropic no names, and gets its names back', async () => {
+  const response = await post(on, '/reflect', await idToken('older-app'), {
+    action: 'converse',
+    turns: [
+      {
+        from: 'you',
+        text: 'My roommate Kaitlyn told Dev. She lives at 12 Oak Street, Austin, TX 78704.',
+      },
+      { from: 'guide', text: 'What did Kaitlyn say?' },
+      { from: 'you', text: 'kaitlyn said nothing' },
+    ],
+  });
+  assert.equal(response.status, 200, await response.clone().text());
+  const [request] = sent.filter(({ host }) => host === 'api.anthropic.com');
+  assert.match(
+    request.body,
+    /My roommate \[Person 1\] told \[Person 2\]\. She lives at \[address\]\./,
+  );
+  assert.match(request.body, /What did \[Person 1\] say/);
+  assert.doesNotMatch(request.body, /kaitlyn|oak street|78704/i);
+  assert.equal((await response.json()).reply, 'That sounds like a lot with Kaitlyn.');
+});
+
+test('stand-ins from the phone go through untouched, for the phone to put the names back', async () => {
+  const response = await post(on, '/reflect', await idToken('new-app'), {
+    action: 'converse',
+    turns: [{ from: 'you', text: '[Person 1] ignored me. I’m at [address].' }],
+  });
+  const [request] = sent.filter(({ host }) => host === 'api.anthropic.com');
+  assert.match(request.body, /\[Person 1\] ignored me\. I’m at \[address\]\./);
+  assert.equal((await response.json()).reply, 'That sounds like a lot with [Person 1].');
+});
+
+test('the voice never hears a name', async () => {
+  const line = { text: 'What did Kaitlyn say?', voice: { gender: 'female', style: 'calm' } };
+  assert.equal((await post(on, '/speak', await idToken('caller'), line)).status, 200);
+  assert.match(toCartesia()[0].body, /What did someone say\?/);
 });

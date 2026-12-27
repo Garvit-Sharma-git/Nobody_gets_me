@@ -57,12 +57,16 @@ nobody's saved cards, account or session count changed.
 ## Releasing to people
 
 ```bash
-cd worker && npx wrangler d1 migrations apply nobody-gets-me --remote --env production
-npm run deploy:production                              # in worker/
 firebase deploy -P production --only firestore:rules
 firebase deploy -P production --only hosting           # needs .env.production.local
 npx eas-cli@latest build --profile production
+cd worker && npx wrangler d1 migrations apply nobody-gets-me --remote --env production
+npm run deploy:production                              # in worker/
 ```
+
+Keep this order the first time the Worker's age check (`worker/src/age.ts`) goes live: it turns away
+an account whose record doesn't say it's 18 or older, and the new app is what puts that there for
+existing accounts. Deploy the Worker once people have had time to update and open the app.
 
 `.env.production.local` has the same names as `.env.example`, with the live values. Keep the live
 Claude and Cartesia keys only in the live Worker (`npx wrangler secret put <name> --env production`),

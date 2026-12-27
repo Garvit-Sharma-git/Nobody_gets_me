@@ -8,7 +8,7 @@ Spark plan. A port of the FastAPI server in `server/`.
 | `POST /reflect` | `converse`, `follow-ups`, `clarify`, `draft` and `understand`, as in `docs/core-app.md`. Checks for crisis words before anything else, counts three free sessions a month, limits requests, and holds every answer to the app's contract and tone rules. |
 | `POST /forget` | Deletes what's kept for an account, when the person deletes it. Works at any age. |
 | `POST /my-data` | What's kept for an account, for the person's own copy of their data (Settings → Download my data). Works at any age. |
-| `POST /speak` | `{ text, voice: { gender, style }, language? }`: one of the guide's lines, spoken by Cartesia, as an MP3 stream. Emails and phone numbers are removed first. |
+| `POST /speak` | `{ text, voice: { gender, style }, language? }`: one of the guide's lines, spoken by Cartesia, as an MP3 stream. Names and other personal details are taken out first. |
 | `POST /listen/ticket` | `{ ticket, expiresIn }`: opens `/listen` once, within 30 seconds. D1 keeps only its SHA-256 (`src/tickets.ts`). |
 | `GET /listen` | A WebSocket (`?sample_rate=16000&language=en`) handed straight to Cartesia's streaming speech to text, with the key added. The phone sends 16-bit mono sound and gets Cartesia's `transcript` and `done` messages back. |
 
