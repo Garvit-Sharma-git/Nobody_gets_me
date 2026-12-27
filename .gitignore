@@ -48,3 +48,6 @@ playwright-report/
 firestore-debug.log
 firebase-debug.log
 ui-debug.log
+
+# Visual review captures (npm run website:review)
+website/review/

@@ -53,7 +53,9 @@
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",
-    "@playwright/test": "^1.66.1",
+    "@fontsource-variable/inter": "5.3.2",
+    "@fontsource-variable/space-grotesk": "5.3.1",
+    "@playwright/test": "1.66.1",
     "@testing-library/react-native": "^14.1.1",
     "@types/jest": "30.0.0",
     "@types/react": "~19.3.0",
@@ -61,9 +63,12 @@
     "eslint-config-expo": "~58.0.4",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-prettier": "^5.5.7",
+    "gsap": "3.15.1",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.17",
     "prettier": "^3.10.2",
+    "terser": "5.51.4",
+    "three": "0.187.0",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -80,7 +85,13 @@
     "check": "npm run typecheck && npm run lint && npm test",
     "doctor": "npx expo-doctor",
     "test:rules": "npx --yes firebase-tools@16 emulators:exec --only firestore --project demo-nobody-gets-me \"jest --config firestore-tests/jest.config.js\"",
-    "test:e2e": "npm run build:web && playwright test"
+    "test:e2e": "npm run build:web && playwright test",
+    "website:build": "node website/scripts/build.mjs",
+    "website:render": "node website/scripts/render.mjs",
+    "website:serve": "node website/scripts/serve.mjs",
+    "website:test": "node website/scripts/build.mjs --strict && playwright test --config website/playwright.config.mjs",
+    "website:review": "node website/scripts/review.mjs",
+    "website:sequences": "node website/scripts/sequences.mjs"
   },
   "private": true,
   "jest": {

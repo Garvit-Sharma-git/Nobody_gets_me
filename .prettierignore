@@ -6,3 +6,8 @@ ios
 supabase/.temp
 package-lock.json
 *.md
+website/*.html
+website/journal
+website/assets
+website/vendor
+website/fonts
