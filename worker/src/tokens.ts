@@ -1,30 +1,35 @@
 /**
- * Where a caller's token is: the authorization header, or, for a browser opening the listening
- * WebSocket, one of its protocols. Kept apart from the check itself so it has no dependencies.
+ * Where a caller's proof is: the account's token in an ordinary request's authorization header, or
+ * a single-use ticket when opening the listening WebSocket. Kept apart from the check itself so it has no dependencies.
  */
 
 /**
  * The WebSocket protocol a browser asks for when it opens `/listen`. Browsers can't add headers to
- * a WebSocket, so the web app sends its token as a second protocol, `auth.<token>`, alongside this
+ * a WebSocket, so the web app sends its ticket as a second protocol, `ticket.<ticket>`, beside this
  * one, and the Worker answers with this one only.
  */
 export const LISTEN_PROTOCOL = 'nobody-gets-me';
 
-/** The token from the authorization header, or from a browser WebSocket's protocols. */
+/** The account's token, from the authorization header and nowhere else. */
 export function tokenOf(request: Request): string | undefined {
-  const header = request.headers
-    .get('authorization')
-    ?.replace(/^Bearer\s+/i, '')
-    .trim();
-  if (header) {
-    return header;
-  }
-  return request.headers
-    .get('sec-websocket-protocol')
-    ?.split(',')
-    .map((protocol) => protocol.trim())
-    .find((protocol) => protocol.startsWith('auth.'))
-    ?.slice('auth.'.length);
+  return /^Bearer\s+(\S+)$/i.exec(request.headers.get('authorization')?.trim() ?? '')?.[1];
+}
+
+/**
+ * The ticket a WebSocket was opened with: a phone's authorization header, `Ticket <ticket>`, or a
+ * browser's protocols. An account's token is never accepted here.
+ */
+export function ticketOf(request: Request): string | undefined {
+  const header = /^Ticket\s+(\S+)$/i.exec(request.headers.get('authorization')?.trim() ?? '')?.[1];
+  return (
+    header ??
+    request.headers
+      .get('sec-websocket-protocol')
+      ?.split(',')
+      .map((protocol) => protocol.trim())
+      .find((protocol) => protocol.startsWith('ticket.'))
+      ?.slice('ticket.'.length)
+  );
 }
 
 /** Whether a browser opened this WebSocket the web app's way, and so expects the answer. */

@@ -1,5 +1,6 @@
 /** What the screens use of the phone itself. */
 import type { SpeechListener, SpeechVoice } from '@/application/ports/speech';
+import { ENABLE_REMOTE_VOICE } from '@/config/features';
 import { isCloudVoiceOn } from '@/infrastructure/backend/env';
 import { speechListener as phoneListener } from '@/infrastructure/device/speech-listener';
 import { speechVoice as phoneVoice } from '@/infrastructure/device/speech-voice';
@@ -14,11 +15,11 @@ export { onReminderOpened, showRemindersWhileOpen } from '@/infrastructure/devic
 export { soundPlayer } from '@/infrastructure/device/sounds';
 
 /**
- * Calls and voice typing use Cartesia through the AI Worker when it's on, on phones and in the
- * web app alike (its `.web.ts` versions), falling back to the phone's or browser's own speech
- * wherever Cartesia can't be reached.
+ * Calls and voice typing use Cartesia through the AI Worker when remote voice is on
+ * (ENABLE_REMOTE_VOICE), on phones and in the web app alike (its `.web.ts` versions). Otherwise,
+ * and wherever Cartesia can't listen, they use only speech handled on the device itself.
  */
-const cloud = isCloudVoiceOn;
+const cloud = ENABLE_REMOTE_VOICE && isCloudVoiceOn;
 
 export const speechListener: SpeechListener = cloud ? cartesiaOr(phoneListener) : phoneListener;
 export const speechVoice: SpeechVoice = cloud ? cartesiaVoice : phoneVoice;

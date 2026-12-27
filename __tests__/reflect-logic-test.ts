@@ -74,6 +74,33 @@ describe('masking', () => {
       'call me on [number] or [email]',
     );
   });
+
+  test.each([
+    ['call (415) 555-0134.', 'call [number].'],
+    ['415.555.0134 or +44 7700 900123', '[number] or [number]'],
+    ['07700 900123', '[number]'],
+    ['+65 6123 4567', '[number]'],
+    ['card 4111 1111 1111 1111', 'card [number]'],
+    ['my SSN is 123-45-6789', 'my SSN is [number]'],
+    ['see https://instagram.com/riya_k?x=1, ok', 'see [link], ok'],
+    ['(tiktok.com/@riya_k)', '([link])'],
+    ['she posts as @riya_k.', 'she posts as [handle].'],
+    ['2026-12-27 415 555 0134', '2026-12-27 [number]'],
+  ])('hides what identifies someone: %s', (text, masked) => {
+    expect(maskSensitive(text)).toBe(masked);
+    // The Worker masks again what the phone already masked.
+    expect(maskSensitive(masked)).toBe(masked);
+  });
+
+  test.each([
+    'We met on 2026-12-27 at 10:58.',
+    'It was 12.10.2026, then 2 weeks of nothing',
+    'I sent 3 texts in 2025 and 14 in 2026',
+    'They owe me $12,500 and it’s 9:41',
+    'We’ll meet @ 5 and/or talk. It’s 50/50...',
+  ])('keeps dates, times and amounts: %s', (text) => {
+    expect(maskSensitive(text)).toBe(text);
+  });
 });
 
 describe('the demo AI’s follow-up questions', () => {

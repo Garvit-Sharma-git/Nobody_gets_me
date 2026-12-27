@@ -20,6 +20,9 @@
     // Accounts whose email was never confirmed in 30 days: "count" only says how many there are in
     // the logs; "delete" deletes them, for good. Neither does anything without FIREBASE_UPKEEP_KEY.
     "UNCONFIRMED_ACCOUNTS": "count",
+    // Off until Cartesia's training opt-out and retention are confirmed (README.md, "Before voice
+    // goes back on"). Only "on" lets any sound or text reach Cartesia.
+    "CLOUD_VOICE": "off",
     // Cartesia, for the voice on calls and voice typing.
     "CARTESIA_TTS_MODEL": "sonic-3.6",
     "CARTESIA_STT_MODEL": "ink-whisper",

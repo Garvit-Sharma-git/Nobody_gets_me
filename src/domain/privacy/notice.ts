@@ -42,9 +42,9 @@ export const PRIVACY_NOTICE: NoticeSection[] = [
   {
     title: 'Which AI reads your words',
     paragraphs: [
-      'To create your session, what you write is sent through our server to Anthropic, the company that makes the Claude AI models. Anthropic processes it under its commercial terms, which don’t allow it to train its models on your words.',
+      'To create your session, what you write is sent through our server to Anthropic, the company that makes the Claude AI models. Anthropic processes it under its commercial terms, which don’t allow it to train its models on your words. It normally deletes them within 30 days, but can keep them for up to two years if its safety checks flag them.',
       'Our server runs on Cloudflare. It passes your words to Anthropic without keeping them, and keeps only how many free sessions your account has used this month.',
-      'Before anything is sent, the app removes email addresses and phone numbers it can find.',
+      'Before anything is sent, the app removes email addresses, phone and account numbers, web links and @handles it can find, and the names at the start of lines in a pasted chat. It can’t find everything, such as a name in the middle of a sentence, so leave out anything you’d rather not share.',
       'In this preview, the AI isn’t connected yet. A demo runs on your phone instead, and nothing you write leaves it.',
     ],
   },
@@ -60,8 +60,8 @@ export const PRIVACY_NOTICE: NoticeSection[] = [
   {
     title: 'Talking instead of typing',
     paragraphs: [
-      'If you choose to talk instead of type, with the mic in a chat or on a call, the sound from your microphone is sent through our server to Cartesia, a speech company, which turns it into text as you speak. On a call, Cartesia also speaks the guide’s lines aloud. Cartesia processes this under its own terms.',
-      'If Cartesia can’t be reached, your phone or browser turns your speech into text instead: on the device itself where it can, or otherwise through its own speech service, such as Apple’s or Google’s. The guide’s voice is only ever Cartesia’s.',
+      'If you choose to talk instead of type, with the mic in a chat or on a call, your phone turns the sound from your microphone into text by itself. The sound isn’t sent to us or to anyone else.',
+      'Where your phone or browser can’t do that by itself, you type instead. On a call, the guide’s lines are spoken by a voice on your device, or shown on screen if it has none.',
       'Your voice is never recorded or saved, by the app or by our server. Words you say with the mic go into the message box, for you to check before you send them. Each call’s transcript is kept so you can look back, and you can delete any call, or all of them, in Settings.',
     ],
   },

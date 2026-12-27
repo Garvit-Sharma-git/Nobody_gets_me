@@ -1,7 +1,11 @@
 import type { SpeechListener } from '@/application/ports/speech';
+import { ENABLE_REMOTE_VOICE } from '@/config/features';
+import { PRIVACY_NOTICE } from '@/domain/privacy/notice';
+import { speechListener as phoneListener } from '@/infrastructure/device/speech-listener';
+import { voiceMap } from '@/infrastructure/device/speech-voice';
 import { cartesiaOr, readMessage, transcriptOf } from '@/infrastructure/voice/cartesia-listener';
 
-import { offersListenProtocol, tokenOf } from '../worker/src/tokens';
+import { offersListenProtocol, ticketOf, tokenOf } from '../worker/src/tokens';
 import { sttUrl, ttsBody, voiceId } from '../worker/src/voice';
 
 const VOICES = JSON.stringify({
@@ -80,14 +84,81 @@ describe('Cartesia in the web app', () => {
   const opening = (headers: Record<string, string>) =>
     new Request('https://worker.example/listen?sample_rate=16000', { headers });
 
-  test('a browser signs in to listening with its token as a protocol, never in the address', () => {
-    const browser = opening({ 'sec-websocket-protocol': 'nobody-gets-me, auth.header.body.sig' });
+  test('listening is opened with a ticket, never with the account’s own token', () => {
+    const browser = opening({ 'sec-websocket-protocol': 'nobody-gets-me, ticket.abc_123' });
     expect(offersListenProtocol(browser)).toBe(true);
-    expect(tokenOf(browser)).toBe('header.body.sig');
-    // The phone's header still wins, and a phone asks for no protocol.
-    const phone = opening({ authorization: 'Bearer phone.token' });
-    expect(tokenOf(phone)).toBe('phone.token');
+    expect(ticketOf(browser)).toBe('abc_123');
+    expect(tokenOf(browser)).toBeUndefined();
+    const phone = opening({ authorization: 'Ticket abc_123' });
+    expect(ticketOf(phone)).toBe('abc_123');
+    expect(tokenOf(phone)).toBeUndefined();
     expect(offersListenProtocol(phone)).toBe(false);
-    expect(tokenOf(opening({}))).toBeUndefined();
+    expect(ticketOf(opening({ authorization: 'Bearer header.body.sig' }))).toBeUndefined();
+    expect(
+      ticketOf(opening({ 'sec-websocket-protocol': 'nobody-gets-me, auth.header.body.sig' })),
+    ).toBeUndefined();
+  });
+});
+
+describe('while remote voice is off', () => {
+  test('no build can switch it on by itself', () => {
+    const before = { ...process.env };
+    process.env.EXPO_PUBLIC_USE_REMOTE_AI = '1';
+    process.env.EXPO_PUBLIC_USE_CLOUD_VOICE = '1';
+    process.env.EXPO_PUBLIC_AI_URL = 'https://ai.example.workers.dev';
+    try {
+      jest.isolateModules(() => {
+        const load = (path: string) => jest.requireActual(path);
+        expect(load('@/infrastructure/backend/env').isCloudVoiceOn).toBe(true);
+        const used = load('@/composition/device');
+        expect(used.speechVoice).toBe(load('@/infrastructure/device/speech-voice').speechVoice);
+        expect(used.speechListener).toBe(
+          load('@/infrastructure/device/speech-listener').speechListener,
+        );
+      });
+    } finally {
+      process.env = before;
+    }
+    expect(ENABLE_REMOTE_VOICE).toBe(false);
+  });
+
+  test('the privacy notice names Cartesia only when voice is sent there', () => {
+    expect(/Cartesia/.test(JSON.stringify(PRIVACY_NOTICE))).toBe(ENABLE_REMOTE_VOICE);
+  });
+
+  test('the phone listens only when it can do it by itself', async () => {
+    const { ExpoSpeechRecognitionModule: phone } = jest.requireMock('expo-speech-recognition');
+    const handlers = { onText: jest.fn(), onEnd: jest.fn(), onError: jest.fn() };
+    const onDevice = jest.spyOn(phone, 'supportsOnDeviceRecognition').mockReturnValue(false);
+    const start = jest.spyOn(phone, 'start');
+    try {
+      expect(await phoneListener.canListen()).toBe(false);
+      expect(await phoneListener.listen(handlers)).toBeNull();
+      expect(start).not.toHaveBeenCalled();
+      onDevice.mockReturnValue(true);
+      expect(await phoneListener.canListen()).toBe(true);
+      (await phoneListener.listen(handlers))?.abort();
+      expect(start).toHaveBeenCalledWith(
+        expect.objectContaining({ requiresOnDeviceRecognition: true }),
+      );
+    } finally {
+      onDevice.mockRestore();
+      start.mockRestore();
+    }
+  });
+
+  test('voices that send lines away to be spoken are never picked', () => {
+    const voice = (identifier: string, extra = {}) =>
+      ({ identifier, name: identifier, language: 'en-US', quality: 'Default', ...extra }) as never;
+    const map = voiceMap(
+      [
+        voice('Google US English female', { localService: false }),
+        voice('en-us-x-tpf-network'),
+        voice('en-us-x-tpf-local'),
+      ],
+      'en-us',
+    );
+    expect(map.female.calm.identifier).toBe('en-us-x-tpf-local');
+    expect(map.male.calm.identifier).toBe('en-us-x-tpf-local');
   });
 });

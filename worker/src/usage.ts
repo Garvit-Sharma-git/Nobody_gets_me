@@ -169,7 +169,8 @@ export const SESSION_DAYS = 30;
 
 /**
  * Deletes rows that no longer decide anything, whoever they belong to: last month's count on the
- * free plan, sessions counted over 30 days ago, and requests from minutes and days that are over.
+ * free plan, sessions counted over 30 days ago, requests from minutes and days that are over, and
+ * listening tickets nobody used.
  * An account on Plus keeps its row, because that row is what says it's on Plus.
  */
 export async function expireCounts(db: D1Database, now = Date.now()): Promise<void> {
@@ -186,6 +187,7 @@ export async function expireCounts(db: D1Database, now = Date.now()): Promise<vo
             OR (ltrim(bucket, 'v') LIKE 'd%' AND ${period} < ?2)`,
       )
       .bind(Math.floor(now / 60_000), Math.floor(now / 86_400_000)),
+    db.prepare('DELETE FROM listen_tickets WHERE expires_at <= ?1').bind(now),
   ]);
 }
 
@@ -195,5 +197,6 @@ export async function forget(db: D1Database, uid: string): Promise<void> {
     db.prepare('DELETE FROM usage WHERE uid = ?1').bind(uid),
     db.prepare('DELETE FROM counted_sessions WHERE uid = ?1').bind(uid),
     db.prepare('DELETE FROM request_counts WHERE uid = ?1').bind(uid),
+    db.prepare('DELETE FROM listen_tickets WHERE uid = ?1').bind(uid),
   ]);
 }

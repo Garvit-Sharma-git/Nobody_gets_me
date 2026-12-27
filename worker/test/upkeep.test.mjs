@@ -244,10 +244,13 @@ test('counts that no longer decide anything go; Plus and anything current stay',
     await put("INSERT INTO request_counts VALUES ('p', ?1, 1)", bucket);
     await put("INSERT INTO request_counts VALUES ('p', ?1, 1)", `v${bucket}`);
   }
+  await put("INSERT INTO listen_tickets VALUES ('unused', 'p', ?1)", now - 1);
+  await put("INSERT INTO listen_tickets VALUES ('fresh', 'p', ?1)", now + 60_000);
   await hour();
   const all = async (sql) => (await db.prepare(sql).raw()).flat();
   assert.deepEqual(await all('SELECT uid FROM usage ORDER BY uid'), ['now', 'plus']);
   assert.deepEqual(await all('SELECT session_id FROM counted_sessions'), ['recent']);
+  assert.deepEqual(await all('SELECT hash FROM listen_tickets'), ['fresh']);
   assert.deepEqual(await all('SELECT bucket FROM request_counts ORDER BY bucket'), [
     `d${day + 1}`,
     `m${minute + 5}`,

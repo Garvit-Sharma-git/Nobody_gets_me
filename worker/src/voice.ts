@@ -15,6 +15,8 @@ const CARTESIA = 'https://api.cartesia.ai';
 export const CARTESIA_VERSION = '2026-08-14';
 
 export type VoiceEnv = {
+  /** "on" lets voice reach Cartesia. Anything else, or nothing, keeps it off. */
+  CLOUD_VOICE?: string;
   CARTESIA_API_KEY?: string;
   /** Text to speech, such as `sonic-3.6`. */
   CARTESIA_TTS_MODEL?: string;
@@ -57,6 +59,15 @@ export const voiceUnavailable = () =>
   new ApiError(502, 'voice_unavailable', 'Couldn’t reach the voice right now.');
 export const voiceNotConfigured = () =>
   new ApiError(503, 'voice_not_configured', 'Set the CARTESIA_API_KEY secret.');
+
+export const voiceOff = () => new ApiError(503, 'voice_off', 'Voice is switched off for now.');
+
+/** Stops anything meant for Cartesia before it's read, unless voice has been switched on. */
+export function requireVoiceOn(env: VoiceEnv): void {
+  if (env.CLOUD_VOICE !== 'on') {
+    throw voiceOff();
+  }
+}
 
 function keyOf(env: VoiceEnv): string {
   if (!env.CARTESIA_API_KEY) {
@@ -168,7 +179,7 @@ export async function listen(env: VoiceEnv, request: Request): Promise<Response>
     throw voiceUnavailable();
   }
   // A browser won't open the socket unless the answer names one of the protocols it asked for.
-  // Only the app's own is named, never the one carrying the token.
+  // Only the app's own is named, never the one carrying the ticket.
   if (offersListenProtocol(request)) {
     return new Response(null, {
       status: 101,

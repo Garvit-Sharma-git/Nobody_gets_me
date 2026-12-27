@@ -118,7 +118,11 @@ the call:
 - Every call is saved to **History → Calls** with its transcript, encrypted on the phone, and can
   be turned into a card later or deleted. The audio is never kept.
 
-With the AI Worker on, the voice is Cartesia's (`src/infrastructure/voice/`), which also works
+**Remote voice is off for now** (`ENABLE_REMOTE_VOICE` in the app, `CLOUD_VOICE` in the Worker),
+until Cartesia's data terms are confirmed; `worker/README.md` lists what that takes. Until then the
+last paragraph of this section is how calls and voice typing work, for everyone.
+
+With remote voice on, the voice is Cartesia's (`src/infrastructure/voice/`), which also works
 in Expo Go:
 
 - **Speaking:** each line goes to the Worker's `POST /speak`, which asks Cartesia (`sonic-3.6`)
@@ -131,17 +135,21 @@ in Expo Go:
 - **In the web app** (the `.web.ts` versions): the line's MP3 plays from memory through one audio
   element, which the first tap on the page unlocks so the browser allows sound. The microphone is
   read by an AudioWorklet, brought to 16 kHz, and streamed the same way. A browser can't add
-  headers to a WebSocket, so its token travels as a second WebSocket protocol (`auth.<token>`)
+  headers to a WebSocket, so its ticket travels as a second WebSocket protocol (`ticket.<ticket>`)
   beside `nobody-gets-me`, never in the address, and the Worker only listens to pages in
   `ALLOWED_ORIGINS`. Browsers can't use an earpiece, so Speaker off makes the voice quieter.
+- **Tickets:** the account's token never goes in a WebSocket's opening headers. Each turn first asks
+  `POST /listen/ticket` for a ticket that opens `/listen` once, within 30 seconds; sound heard in
+  the meantime waits on the device.
 - Nothing is recorded: not on the phone, not in the browser, not in the Worker, and the Cartesia
   key never leaves the Worker. The guide only ever speaks in the Cartesia voice: if it
-  can't be reached, the call pauses with Try again. Listening still falls back to the phone's or
-  browser's own recognizer, and a failed listen moves the call to typing.
+  can't be reached, the call pauses with Try again. Listening still falls back to the phone's
+  own recognizer, on the phone only, and a failed listen moves the call to typing.
 
-Without the Worker (or with `EXPO_PUBLIC_USE_CLOUD_VOICE=0`), the phone's own voices speak and
-listening uses `expo-speech-recognition` (on the phone where it can be), which needs a
-development build. In Expo Go, and wherever the phone can't listen, the person types their
+With remote voice off, the device's own voices speak and listening uses `expo-speech-recognition`,
+which needs a development build. Both work on the device or not at all: a recognizer that would send
+sound to Apple, Google or a browser's maker isn't used, nor is a voice that would send the guide's
+lines away. No browser qualifies for listening. In Expo Go, and wherever the phone can't listen, the person types their
 replies and the guide still speaks.
 
 ### The evening call
@@ -215,9 +223,8 @@ call screen.
   only once the encrypted one has been read back.
 - **Photos stay on the phone.** A photo the person picks is read on the phone, its words go
   into the message box for them to check, and the picker's copy is deleted straight away. The
-  photo is never uploaded, sent to the AI or kept; only the words they send are used, with email
-  addresses and phone numbers removed as usual. Voice typing records nothing either: its sound
-  streams to Cartesia through the Worker and is never kept.
+  photo is never uploaded, sent to the AI or kept; only the words they send are used, with emails,
+  numbers, links and handles removed as usual. Voice typing records nothing either.
 - **Safety comes first.** What someone writes is checked on the phone before any AI call. Crisis
   words open a support screen with free lines and no analysis. Abuse or control is named plainly,
   the right lines are offered, and other perspectives are left out (`withSafety`).

@@ -10,3 +10,12 @@
  * Plus screens and billing code are kept, so turning this on is the only switch they need.
  */
 export const ENABLE_PLUS_PURCHASES = false;
+
+/**
+ * Sending anyone's voice, or the guide's lines, to Cartesia. Off until Cartesia's training opt-out
+ * and retention are confirmed for our account (worker/README.md, "Before voice goes back on").
+ * While it's off, speech is handled on the phone itself or not at all, and the person types. The
+ * Worker has its own switch, `CLOUD_VOICE`, and both must be on. Turning this on also means
+ * putting Cartesia back in the privacy notice (src/domain/privacy/notice.ts) and on the website.
+ */
+export const ENABLE_REMOTE_VOICE: boolean = false;
