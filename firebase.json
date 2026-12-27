@@ -65,7 +65,7 @@
     {
       "target": "app",
       "public": "dist",
-      "predeploy": ["npm run build:web"],
+      "predeploy": ["node scripts/build-web-for-deploy.mjs"],
       "rewrites": [
         {
           "source": "**",

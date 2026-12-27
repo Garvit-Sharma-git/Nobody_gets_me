@@ -1,8 +1,20 @@
 {
   "projects": {
-    "default": "nobody-gets-me"
+    "default": "nobody-gets-me-dev",
+    "development": "nobody-gets-me-dev",
+    "production": "nobody-gets-me"
   },
   "targets": {
+    "nobody-gets-me-dev": {
+      "hosting": {
+        "site": [
+          "nobody-gets-me-dev"
+        ],
+        "app": [
+          "nobody-gets-me-dev-app"
+        ]
+      }
+    },
     "nobody-gets-me": {
       "hosting": {
         "site": [

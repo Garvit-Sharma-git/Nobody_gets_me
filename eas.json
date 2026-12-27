@@ -10,13 +10,19 @@
       "environment": "development",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "APP_ENV": "development"
       }
     },
     "preview": {
       "distribution": "internal",
-      "environment": "preview",
+      "environment": "development",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "APP_ENV": "development"
       }
     },
     "production": {
@@ -24,6 +30,9 @@
       "autoIncrement": true,
       "android": {
         "buildType": "app-bundle"
+      },
+      "env": {
+        "APP_ENV": "production"
       }
     }
   },

@@ -8,6 +8,7 @@ import { z } from 'zod';
 
 import { LISTEN_PROTOCOL, offersListenProtocol } from './tokens.js';
 import { ApiError, invalidRequest } from './errors.js';
+import { report } from './log.js';
 import { maskSensitive } from './shared/mask.js';
 
 const CARTESIA = 'https://api.cartesia.ai';
@@ -109,7 +110,7 @@ export async function speak(env: VoiceEnv, request: SpeakRequest): Promise<Respo
   }
   if (!upstream.ok || !upstream.body) {
     // The status only: Cartesia's message could quote the line.
-    console.warn(JSON.stringify({ what: 'speak: cartesia refused', status: upstream.status }));
+    report('speak: cartesia refused', { status: upstream.status });
     throw voiceUnavailable();
   }
   return new Response(upstream.body, {
@@ -164,7 +165,7 @@ export async function listen(env: VoiceEnv, request: Request): Promise<Response>
   // Cloudflare's upgraded responses carry the socket; typed loosely so the app's tests read this too.
   const socket = (upstream as Response & { webSocket?: unknown }).webSocket;
   if (upstream.status !== 101 || !socket) {
-    console.warn(JSON.stringify({ what: 'listen: cartesia refused', status: upstream.status }));
+    report('listen: cartesia refused', { status: upstream.status });
     throw voiceUnavailable();
   }
   // A browser won't open the socket unless the answer names one of the protocols it asked for.
