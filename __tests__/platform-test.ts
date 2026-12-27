@@ -1,3 +1,5 @@
+import { createHash, scryptSync } from 'node:crypto';
+
 import { localHelp } from '@/composition/device';
 import { useLockStore, usePlansStore } from '@/composition/stores';
 import { freeSessionsLeft, nextReset } from '@/domain/plans/plans';
@@ -5,7 +7,13 @@ import { REVISIT_TEXT, revisitTime } from '@/domain/reminders/revisit';
 import { HELP, helplineLabel, regionFrom, spokenNumber } from '@/domain/safety/helplines';
 import { scheduleRevisit } from '@/infrastructure/device/reminders';
 import { genderOf, voiceMap } from '@/infrastructure/device/speech-voice';
-import { checkPin, readLock, savePin } from '@/infrastructure/storage/pin-vault';
+import {
+  checkPin,
+  clearPin,
+  readLock,
+  savePin,
+  strengthenLock,
+} from '@/infrastructure/storage/pin-vault';
 
 describe('revisit reminders', () => {
   test('land on the chosen day, at the same time', () => {
@@ -97,6 +105,65 @@ describe('the app lock', () => {
     SecureStore.getItemAsync.mockRejectedValueOnce(new Error('keystore'));
     await useLockStore.getState().load();
     expect(useLockStore.getState()).toMatchObject({ loaded: true, enabled: false, locked: false });
+  });
+});
+
+describe('how the PIN is hashed', () => {
+  const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
+  const SecureStore = jest.requireMock('expo-secure-store');
+  /** A lock as it was stored before scrypt. */
+  const before = { salt: 'old-salt', hash: sha256('old-salt:2580'), biometrics: true };
+  const plant = (lock: object) => SecureStore.setItemAsync('ngm.lock', JSON.stringify(lock));
+
+  test('with scrypt, exactly as Node’s own scrypt does it', async () => {
+    await savePin('2580', false);
+    const { salt, hash, cost } = (await readLock())!;
+    expect(cost).toEqual({ N: 4096, r: 8, p: 1 });
+    expect(hash).toBe(scryptSync(sha256(`${salt}:2580`), salt, 32, cost).toString('hex'));
+  });
+
+  test('a lock from before is upgraded as the app opens, and keeps its PIN and settings', async () => {
+    await plant({ ...before, wrongTries: 2 });
+    await useLockStore.getState().load();
+    expect(useLockStore.getState()).toMatchObject({ enabled: true, biometrics: true });
+    await strengthenLock();
+
+    const stored = await readLock();
+    expect(stored).toMatchObject({ biometrics: true, wrongTries: 2, cost: { N: 4096 } });
+    expect(JSON.stringify(stored)).not.toContain(before.hash);
+    expect((await checkPin('1111')).ok).toBe(false);
+    expect((await checkPin('2580')).ok).toBe(true);
+  });
+
+  test('an upgrade that can’t be saved still opens with the PIN, and is tried again', async () => {
+    await plant(before);
+    SecureStore.setItemAsync.mockRejectedValueOnce(new Error('full'));
+    await strengthenLock();
+    expect(await readLock()).toEqual(before);
+    expect((await checkPin('2580')).ok).toBe(true);
+    expect((await readLock())?.cost).toBeDefined();
+  });
+
+  test('an upgrade never brings back a lock that was just turned off', async () => {
+    await plant(before);
+    await Promise.all([strengthenLock(), clearPin()]);
+    expect(await readLock()).toBeNull();
+  });
+
+  test('PINs tried at once each count, and one is counted before it’s checked', async () => {
+    await savePin('2580', false);
+    const tries = await Promise.all(Array.from({ length: 6 }, () => checkPin('1111')));
+    expect(tries[5].waitUntil).toBeGreaterThan(0);
+    expect((await readLock())?.wrongTries).toBe(5);
+
+    await savePin('2580', false);
+    SecureStore.setItemAsync.mockClear();
+    await checkPin('2580');
+    const writes = SecureStore.setItemAsync.mock.calls.map(([, value]: string[]) =>
+      JSON.parse(value),
+    );
+    expect(writes[0].wrongTries).toBe(1);
+    expect(writes[1].wrongTries).toBeUndefined();
   });
 });
 

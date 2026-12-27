@@ -9,7 +9,11 @@ import { useTheme } from '@/presentation/hooks/use-theme';
 import { radius, spacing } from '@/presentation/theme/tokens';
 
 /** Choose a PIN, then type it again. Offers fingerprint or face unlock when the phone has it. */
-export function PinSetup({ onDone }: { onDone: (pin: string, biometrics: boolean) => void }) {
+export function PinSetup({
+  onDone,
+}: {
+  onDone: (pin: string, biometrics: boolean) => void | Promise<void>;
+}) {
   const { colors } = useTheme();
   const [first, setFirst] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -32,7 +36,7 @@ export function PinSetup({ onDone }: { onDone: (pin: string, biometrics: boolean
           if (first === null) {
             setFirst(pin);
           } else if (pin === first) {
-            onDone(pin, hasBiometrics && biometrics);
+            return onDone(pin, hasBiometrics && biometrics);
           } else {
             setFirst(null);
             setAttempt((count) => count + 1);
