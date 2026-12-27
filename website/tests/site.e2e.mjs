@@ -1782,7 +1782,7 @@ test.describe('other pages', () => {
       'Pricing',
       'Safety',
     ]);
-    await expect(page.locator('.faq__q')).toHaveCount(19);
+    await expect(page.locator('.faq__q')).toHaveCount(20);
     const question = page.getByRole('button', { name: 'What is a Clarity Card?' });
     const answer = page.locator(`#${await question.getAttribute('aria-controls')}`);
     await expect(answer).toBeHidden();
