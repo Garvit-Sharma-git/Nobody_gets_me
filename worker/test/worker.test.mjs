@@ -28,6 +28,12 @@ async function outside(request) {
   if (url.hostname === 'www.googleapis.com') {
     return Response.json({ keys: [jwk] });
   }
+  if (url.hostname === 'firestore.googleapis.com') {
+    // The account's own record, for someone who confirmed they're 18 or older.
+    return Response.json({
+      fields: { adultConfirmedAt: { stringValue: '2026-01-01T00:00:00.000Z' } },
+    });
+  }
   const seen = { host: url.hostname, path: url.pathname, headers: [...request.headers].join('\n') };
   sent.push(seen);
   if (url.hostname === 'api.anthropic.com') {
