@@ -199,6 +199,13 @@ call screen.
 - **Unsaved chats are never kept.** They live in memory while the app is open. Saving keeps the
   card and the whole chat together, encrypted on the phone with AES-256-GCM; deleting removes
   both.
+- **In a browser, saved cards, calls and feedback are encrypted the same way**, in IndexedDB
+  (`src/infrastructure/storage/encrypted-storage.web.ts`). The key is made in that browser and
+  can't be exported, so clearing the site's data clears the key and the cards together, and there's
+  no way to recover them. It keeps saved words out of plain storage; it can't protect them from code
+  running inside the page or from someone using the computer's own account. Cards saved in plain text
+  by an earlier version are moved over the first time they're read, and the plain copy is removed
+  only once the encrypted one has been read back.
 - **Photos stay on the phone.** A photo the person picks is read on the phone, its words go
   into the message box for them to check, and the picker's copy is deleted straight away. The
   photo is never uploaded, sent to the AI or kept; only the words they send are used, with email

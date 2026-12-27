@@ -94,7 +94,8 @@ log-in is old, it asks the person to log out and back in, and nothing is deleted
 - `src/infrastructure/auth/google-credential.ts`: Google's native sheet on phones; the `.web.ts`
   version uses Google's pop-up in a browser.
 - `src/infrastructure/backend/firebase.ts`: the Firebase app, Auth and Firestore.
-  On phones the session is kept through `src/infrastructure/storage/encrypted-storage.ts`.
+  On phones the session is kept through `src/infrastructure/storage/encrypted-storage.ts`;
+  in a browser, Firebase keeps it in the site's own storage, unencrypted.
 - `src/composition/account.ts` picks real or demo accounts and records; `src/composition/auth.ts`
   joins logging out and deleting to clearing the phone, and takes in what the account remembers
   whenever someone signs in.

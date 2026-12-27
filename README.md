@@ -10,6 +10,7 @@ not therapy, not an AI companion and not a judge.
 - **Backend:** Firebase on its free plan (Auth, Firestore, Hosting), and the AI on a Cloudflare Worker in `worker/`
 - **Data fetching:** TanStack Query
 - **Session security:** the login session is encrypted at rest with AES-256-GCM (expo-crypto); the key lives in the device keystore (expo-secure-store)
+- **Saved cards and calls:** encrypted the same way on phones, and in browsers with a Web Crypto key that can't be exported
 - **Quality:** Jest with React Native Testing Library, ESLint, Prettier
 - **Builds and releases:** Expo cloud builds, submit and over-the-air updates (`eas.json`)
 
