@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { FREE_TRIAL_SESSIONS } from '@/domain/plans/plans';
 import { Button } from '@/presentation/components/button';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { useTheme } from '@/presentation/hooks/use-theme';
@@ -17,7 +18,7 @@ function formatServerDate(day: string): string {
 }
 
 /**
- * This month's free Clarity Sessions are used up. Said plainly, with no way to pay: saved cards
+ * The free trial's Clarity Sessions are used up. Said plainly, with no way to pay: saved cards
  * are one tap away, and Home is the other. The limit is the AI Worker's, so nothing on the phone
  * can start another session; help lines stay in Settings, and the tab bar stays.
  */
@@ -33,10 +34,10 @@ export function SessionLimit({ resetsOn }: { resetsOn: string | null }) {
         You’ve used your free Clarity Sessions.
       </ThemedText>
       <ThemedText testID="session-limit-body" variant="caption" color="textMuted">
-        Your three Clarity Sessions for this month have been used.{' '}
+        Your {FREE_TRIAL_SESSIONS} free sessions have been used.
         {resetsOn
-          ? `Your free Clarity Sessions will be available again on ${formatServerDate(resetsOn)}.`
-          : 'Your free allowance will become available again when your next monthly cycle begins.'}
+          ? ` Your free Clarity Sessions will be available again on ${formatServerDate(resetsOn)}.`
+          : ''}
       </ThemedText>
       <Button
         testID="limit-saved-cards"

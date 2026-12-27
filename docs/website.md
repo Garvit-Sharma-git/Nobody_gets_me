@@ -240,17 +240,31 @@ Use the real publication date.
 
 The site says only what the product does today. `website/src/facts.mjs` records what was checked:
 
-- **Pricing** is read from `src/domain/plans/plans.ts` at build time: 3 free Clarity Sessions a month,
-  Plus at $5.99 a month or $39.99 a year. The build stops if the app and the site disagree.
+- **Pricing** is read from `src/domain/plans/plans.ts` at build time: the free trial
+  (`FREE_TRIAL_SESSIONS`, `FREE_REPLIES_PER_SESSION`, `FREE_CALL_SECONDS`: 2 Clarity Sessions per
+  account, once and never renewed, by chat or call; a free chat goes up to 8 replies before its
+  card, a free call lasts up to 2 minutes; a session counts as soon as the AI first answers in it),
+  and Plus at $5.99 a month or $39.99 a year. The build stops if the app and the site disagree.
+  Nothing on the site calls the free sessions monthly.
 - **Plus can't be bought**: no payment provider is connected, so the site shows its prices with
   "isn't available to buy yet" and no buy button. It says "More Clarity Sessions", not
   "unlimited"; the app's own list says unlimited, so settle that before Plus goes on sale.
-- **No approved privacy policy, terms or contact address exist.** `/privacy` says the policy is being
-  prepared and lists only what the code does; `/terms` says the terms need legal review; `/contact`
-  says there's no contact address yet. Replace them once the real documents and address exist.
-- **Not claimed**: encryption on the web (saved cards in the browser use plain storage; only phone
-  builds encrypt them), screenshot reading (phone builds only, not released), and whether providers
-  train on what's sent (unconfirmed until the policy is written).
+- **The privacy policy and terms are published** (`/privacy`, `/terms`), effective December 27,
+  2026 (`legalEffective` in `facts.mjs`). Every claim in them rests on the code and the in-app
+  notice (`src/domain/privacy/notice.ts`); when the product changes what it collects, keeps or
+  sends, change them with it, and the date. They still want a lawyer's review (US state privacy
+  and consumer health data laws, UK GDPR), and they name no governing law or jurisdiction and no
+  legal entity yet: the owner decides those.
+- **Contact**: `g3034422@gmail.com` (`contactEmail` in `facts.mjs`, the owner's choice), as a
+  mailto link on `/contact`, `/privacy` and `/terms` only. There's no form.
+- **Encryption** is claimed only for history on every device, which is end to end encrypted on
+  the device before it's stored with the account (`src/infrastructure/sync/history-keys.ts`), on
+  the web too. Saved cards in the browser use plain storage (only phone builds encrypt them), so
+  the site never says they're encrypted on the web, and never "100% secure", "fully secure" or
+  "completely private".
+- **Not claimed**: screenshot reading and the evening call (phone builds only, not released). On
+  training, the site says only what the in-app notice says: Anthropic's commercial terms don't
+  allow it to train on what's sent; Cartesia handles voice under its own terms.
 - **No store badges** until the apps are in the App Store and Google Play.
 - **No analytics.** `window.nobodyGetsMe.track()` in `site.js` records a fixed list of event names
   (page view, hero and navigation clicks, the demo starting and finishing, pricing views and clicks,

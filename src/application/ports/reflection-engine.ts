@@ -15,9 +15,10 @@ import type { SupportMode } from '@/domain/onboarding/types';
 
 /**
  * What the real AI can answer instead of a result: help is needed now (its own check found crisis
- * words the phone's missed), this month's free sessions are used up, or it couldn't answer.
+ * words the phone's missed), the free sessions are used up, this free session has had all its
+ * replies (time for its card), or it couldn't answer.
  */
-export type EngineProblem = 'crisis' | 'free-limit' | 'unavailable';
+export type EngineProblem = 'crisis' | 'free-limit' | 'free-replies' | 'unavailable';
 
 export class EngineError extends Error {
   /** With "free-limit": the day the server says free sessions come back, as YYYY-MM-DD, if it said. */
@@ -36,12 +37,17 @@ export class EngineError extends Error {
 /** Follow-up questions are asked only when essential context is missing, and never more. */
 export const MAX_FOLLOW_UPS = 2;
 
-export type FollowUpsInput = { text: string };
+/**
+ * The session's random id, the same on every request in it, so the server counts a free trial
+ * session once and counts its replies.
+ */
+type Keyed = { sessionId?: string };
+export type FollowUpsInput = { text: string } & Keyed;
 /**
  * How the person likes to be helped, sent with every request that's part of a session, from the
  * session's own copy. It shapes how the AI answers; the safety rules always come first.
  */
-type InSession = { supportMode: SupportMode };
+type InSession = { supportMode: SupportMode } & Keyed;
 
 export type ConverseInput = { turns: ConversationTurn[] } & InSession;
 export type FollowUpsResult = { questions: { text: string; why: string }[] };

@@ -4,6 +4,11 @@ import { createDictation } from '@/application/dictation/dictation';
 import { createEveningCall } from '@/application/reminders/evening-call';
 import { createGuide, OFFER_AFTER } from '@/application/guide/guide';
 import {
+  CALL_TIME_UP,
+  CALL_TIME_UP_EARLY,
+  FREE_REPLIES_DONE,
+} from '@/application/guide/guide-lines';
+import {
   type ConverseInput,
   EngineError,
   type ReflectionEngine,
@@ -13,7 +18,7 @@ import type { ListenHandlers, SpeechListener, SpeechVoice } from '@/application/
 import { sampleReflections } from '@/domain/cards/samples';
 import type { ChatMessage, Clarity, Understanding } from '@/domain/clarity/types';
 import { addScreenshotWords } from '@/domain/photos/screenshot-text';
-import { freeSessionsLeft, withSessionUsed } from '@/domain/plans/plans';
+import { FREE_CALL_SECONDS, freeSessionsLeft, withSessionUsed } from '@/domain/plans/plans';
 import {
   EVENING_TIMES,
   type EveningTime,
@@ -107,15 +112,20 @@ describe('the guide', () => {
         { from: 'guide', text: expect.stringMatching(/What’s on your mind/) },
         { from: 'you', text: 'They haven’t replied since Tuesday' },
       ],
+      // The session's own id, so the server counts it once.
+      sessionId: session.getState().sessionKey,
     });
+    expect(session.getState().sessionKey).toMatch(/^[0-9a-f-]{36}$/);
     expect(session.getState()).toMatchObject({
       stage: 'talk',
       text: 'They haven’t replied since Tuesday',
     });
     await guide.reply('I keep checking my phone');
     expect(engine.converse).toHaveBeenCalledTimes(2);
+    expect(engine.converse.mock.calls[1][0].sessionId).toBe(session.getState().sessionKey);
     expect(engine.clarify).not.toHaveBeenCalled();
-    expect(recordSession).not.toHaveBeenCalled();
+    // The session counts the first time the AI answers in it, as the server counts it, and once.
+    expect(recordSession).toHaveBeenCalledTimes(1);
   });
 
   test('offers the card when things seem clear, and “yes” makes it from the whole talk', async () => {
@@ -135,10 +145,25 @@ describe('the guide', () => {
       answers: [
         { question: 'What part stays with you most?', answer: 'That they’ve lost interest' },
       ],
+      sessionId: session.getState().sessionKey,
     });
     expect(said.at(-1)).toMatchObject({ step: 'card' });
     expect(session.getState().stage).toBe('card');
     expect(recordSession).toHaveBeenCalledTimes(1);
+  });
+
+  test('a free session that has had all its replies goes on to its card', async () => {
+    const engine = fakeEngine();
+    engine.converse.mockResolvedValueOnce(talking('What part stays with you most?'));
+    engine.converse.mockRejectedValueOnce(new EngineError('free-replies'));
+    const { guide, session } = guideWith(engine);
+    guide.openConversation();
+    await guide.reply('They haven’t replied since Tuesday');
+    const said = await guide.reply('That they’ve lost interest');
+    expect(said[0].text).toBe(FREE_REPLIES_DONE.text);
+    expect(engine.clarify).toHaveBeenCalledTimes(1);
+    expect(said.at(-1)).toMatchObject({ step: 'card' });
+    expect(session.getState().stage).toBe('card');
   });
 
   test('offers the card after a long talk even if the AI doesn’t, and never ends it', async () => {
@@ -517,7 +542,11 @@ describe('a call', () => {
     expect(session.getState().messages).toEqual([]);
   });
 
-  const callWith = (engine: ReflectionEngine, changes: Partial<SpeechVoice> = {}) => {
+  const callWith = (
+    engine: ReflectionEngine,
+    changes: Partial<SpeechVoice> = {},
+    limitSeconds: number | null = null,
+  ) => {
     const { listener, speak } = fakeListener();
     const voiceOut: SpeechVoice = {
       speakAs: jest.fn(async (_voice, _text, onDone) => onDone?.()),
@@ -526,11 +555,73 @@ describe('a call', () => {
     };
     const made = guideWith(engine);
     const call = createCall(
-      { guide: made.guide, conversation: made.session, calls: useCallsStore, listener, voiceOut },
+      {
+        guide: made.guide,
+        conversation: made.session,
+        calls: useCallsStore,
+        listener,
+        voiceOut,
+        limitSeconds,
+      },
       { gender: 'male', style: 'warm' },
     );
     return { ...made, call, listener, speak, voiceOut };
   };
+
+  const spoken = (voiceOut: SpeechVoice) =>
+    (voiceOut.speakAs as jest.Mock).mock.calls.map((args) => args[1] as string);
+
+  test('a free call wraps up at its two minutes: it says so, lays out the card and ends', async () => {
+    const engine = fakeEngine();
+    const { call, speak, session, voiceOut } = callWith(engine, {}, FREE_CALL_SECONDS);
+    expect(call.view().limitSeconds).toBe(120);
+    call.start();
+    await jest.advanceTimersByTimeAsync(0);
+    speak()?.onText('I texted on Tuesday and nothing since');
+    await jest.advanceTimersByTimeAsync(200);
+    expect(session.getState().stage).toBe('talk');
+    expect(call.view().phase).toBe('listening');
+
+    await jest.advanceTimersByTimeAsync(120_000);
+    expect(spoken(voiceOut)).toContain(CALL_TIME_UP.text);
+    expect(engine.clarify).toHaveBeenCalledTimes(1);
+    expect(session.getState().stage).toBe('card');
+    expect(call.view().phase).toBe('ended');
+  });
+
+  test('at the limit, words still being said get their answer first', async () => {
+    const engine = fakeEngine();
+    const { call, speak, voiceOut } = callWith(engine, {}, FREE_CALL_SECONDS);
+    call.start();
+    await jest.advanceTimersByTimeAsync(0);
+    speak()?.onText('She left early');
+    await jest.advanceTimersByTimeAsync(200);
+    speak()?.onText('and I keep thinking');
+    await jest.advanceTimersByTimeAsync(119_700);
+    // Mid-sentence at two minutes: nothing is cut off until the pause.
+    expect(spoken(voiceOut)).not.toContain(CALL_TIME_UP.text);
+    await jest.advanceTimersByTimeAsync(300);
+    expect(engine.converse).toHaveBeenCalledTimes(2);
+    expect(spoken(voiceOut)).toContain(CALL_TIME_UP.text);
+    expect(call.view().phase).toBe('ended');
+  });
+
+  test('a free call that reaches its limit with nothing shared just ends, with no card', async () => {
+    const engine = fakeEngine();
+    const { call, voiceOut } = callWith(engine, {}, FREE_CALL_SECONDS);
+    call.start();
+    await jest.advanceTimersByTimeAsync(120_000);
+    expect(spoken(voiceOut)).toContain(CALL_TIME_UP_EARLY.text);
+    expect(engine.clarify).not.toHaveBeenCalled();
+    expect(call.view().phase).toBe('ended');
+  });
+
+  test('a call with no limit carries on past two minutes', async () => {
+    const { call } = callWith(fakeEngine());
+    call.start();
+    await jest.advanceTimersByTimeAsync(180_000);
+    expect(call.view()).toMatchObject({ phase: 'listening', limitSeconds: null });
+  });
 
   test('when the voice can’t say a line, the call pauses and Try again says it, never another voice', async () => {
     let fail = true;
@@ -649,14 +740,12 @@ describe('domain rules', () => {
     expect(reviseLine(line, { side: 'known' }).trap).toBeNull();
   });
 
-  test('a new month brings the free sessions back', () => {
-    const november = withSessionUsed({ month: '2026-11', used: 2 }, new Date(2026, 10, 30));
-    expect(freeSessionsLeft(november, new Date(2026, 10, 30))).toBe(0);
-    expect(withSessionUsed(november, new Date(2026, 11, 1))).toEqual({
-      month: '2026-12',
-      used: 1,
-      resetsOn: null,
-    });
+  test('the free trial is two sessions, once: a new month doesn’t bring them back', () => {
+    const november = withSessionUsed({ month: '2026-11', used: 1 }, new Date(2026, 10, 30));
+    expect(freeSessionsLeft(november)).toBe(0);
+    const december = withSessionUsed(november, new Date(2026, 11, 1));
+    expect(december).toEqual({ month: '2026-12', used: 3, resetsOn: null });
+    expect(freeSessionsLeft(december)).toBe(0);
   });
 
   test('a screenshot’s words go after what’s written, and are cut to fit', () => {

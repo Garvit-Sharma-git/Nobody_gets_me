@@ -39,7 +39,7 @@ export async function loadFollowUps({
   const state = session.getState();
   if (state.followUps === null) {
     const { questions } = await answerFor(session, () =>
-      engine.followUps({ text: state.text.trim() }),
+      engine.followUps({ text: state.text.trim(), sessionId: state.sessionKey ?? undefined }),
     );
     session.getState().setFollowUps(questions.slice(0, MAX_FOLLOW_UPS));
   }
@@ -49,8 +49,7 @@ export async function loadFollowUps({
 /**
  * Asks the AI to lay the situation out, once: from the whole conversation when it was talked
  * through, or from the follow-up answers in a session from the earlier guide. The phone's own
- * safety check has the last word, and the session counts toward the month's free ones the first
- * time it's laid out.
+ * safety check has the last word, and a session not counted yet counts toward the free ones.
  */
 export async function clarifySession({ session, engine, plans }: LayOutDeps): Promise<void> {
   const state = session.getState();
@@ -63,6 +62,7 @@ export async function clarifySession({ session, engine, plans }: LayOutDeps): Pr
       text: state.text.trim(),
       answers,
       supportMode: supportModeOf(state.supportMode) ?? DEFAULT_SUPPORT_MODE,
+      sessionId: state.sessionKey ?? undefined,
     }),
   );
   const words = [state.text, ...answers.map((pair) => pair.answer)].join('\n');

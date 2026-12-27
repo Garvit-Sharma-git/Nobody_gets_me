@@ -1,3 +1,4 @@
+import { CALL_TIME_UP, CALL_TIME_UP_EARLY } from '@/application/guide/guide-lines';
 import type { Guide } from '@/application/guide/guide';
 import type { Hearing, SpeechListener, SpeechVoice } from '@/application/ports/speech';
 import type { CallsState, Port, SessionState } from '@/application/ports/state';
@@ -69,6 +70,11 @@ export type CallDeps = {
   calls: Port<CallsState>;
   listener: SpeechListener;
   voiceOut: SpeechVoice;
+  /**
+   * How long the call may last, in seconds: a free call's two minutes. Null for no limit. At the
+   * limit the turn in progress finishes, then the call says so and lays out what was shared.
+   */
+  limitSeconds?: number | null;
 };
 
 /** What the call screen shows. */
@@ -82,6 +88,8 @@ export type CallView = {
   trouble: 'voice' | 'answer' | null;
   muted: boolean;
   speaker: boolean;
+  /** How long the call may last, in seconds, or null for no limit. */
+  limitSeconds: number | null;
 };
 
 /**
@@ -105,6 +113,7 @@ export function createCall(deps: CallDeps, voice: CallVoice, opening: CallOpenin
     muted: false,
     speaker: true,
     trouble: null,
+    limitSeconds: deps.limitSeconds ?? null,
   };
   const watchers = new Set<() => void>();
   const show = (changes: Partial<CallView>) => {
@@ -128,6 +137,9 @@ export function createCall(deps: CallDeps, voice: CallVoice, opening: CallOpenin
   let grace: ReturnType<typeof setTimeout> | null = null;
   // What the AI is answering right now, and the conversation from just before it.
   let answering: { words: string; before: SessionSnapshot } | null = null;
+  // The call's time is up: it wraps up as soon as the turn in progress is done.
+  let timeUp = false;
+  let limit: ReturnType<typeof setTimeout> | null = null;
 
   const clearTimers = () => {
     if (pause) {
@@ -220,7 +232,50 @@ export function createCall(deps: CallDeps, voice: CallVoice, opening: CallOpenin
       endCall();
       return;
     }
+    if (timeUp) {
+      wrapUp();
+      return;
+    }
     void startTurn();
+  };
+
+  /**
+   * The call's time is up. With something talked through, the guide says so and lays it out on a
+   * card, and the call ends there; otherwise it says so and ends, and the chat can pick it up.
+   */
+  const wrapUp = () => {
+    if (ended) {
+      return;
+    }
+    clearTimers();
+    stopHearing();
+    settled = true;
+    if (conversation().stage !== 'talk') {
+      say(CALL_TIME_UP_EARLY.spoken ?? CALL_TIME_UP_EARLY.text, endCall);
+      return;
+    }
+    say(CALL_TIME_UP.spoken ?? CALL_TIME_UP.text, () => {
+      show({ phase: 'thinking' });
+      guide
+        .makeCard()
+        .then((said) => speakAll(said, carryOn))
+        .catch(() => endCall());
+    });
+  };
+
+  /**
+   * The limit arrives: help on screen and a call already ending are left alone; the person's
+   * words, once they pause, still get their answer first; anything else wraps up now.
+   */
+  const onTimeUp = () => {
+    limit = null;
+    if (ended || view.phase === 'support') {
+      return;
+    }
+    timeUp = true;
+    if (view.phase === 'listening' && (!heardNow || view.muted)) {
+      wrapUp();
+    }
   };
 
   const typeFromNowOn = () => {
@@ -428,6 +483,10 @@ export function createCall(deps: CallDeps, voice: CallVoice, opening: CallOpenin
     }
     ended = true;
     clearTimers();
+    if (limit) {
+      clearTimeout(limit);
+      limit = null;
+    }
     voiceOut.stopSpeaking();
     stopHearing();
     // Words heard before the call was ended still belong in its transcript, and get their
@@ -494,6 +553,9 @@ export function createCall(deps: CallDeps, voice: CallVoice, opening: CallOpenin
       calls().update(callId, { input: 'typed' });
     }
     routed = listener.routeAudio(view.speaker);
+    if (view.limitSeconds) {
+      limit = setTimeout(onTimeUp, view.limitSeconds * 1000);
+    }
     speakAll([guide.openConversation(opening)], () => void startTurn());
   };
 

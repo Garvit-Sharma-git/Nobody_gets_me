@@ -1,6 +1,6 @@
 import { localHelp } from '@/composition/device';
 import { useLockStore, usePlansStore } from '@/composition/stores';
-import { freeSessionsLeft, nextReset } from '@/domain/plans/plans';
+import { freeSessionsLeft } from '@/domain/plans/plans';
 import { REVISIT_TEXT, revisitTime } from '@/domain/reminders/revisit';
 import { HELP, helplineLabel, regionFrom, spokenNumber } from '@/domain/safety/helplines';
 import { scheduleRevisit } from '@/infrastructure/device/reminders';
@@ -101,19 +101,20 @@ describe('the app lock', () => {
 });
 
 describe('free sessions', () => {
-  test('three a month', () => {
+  test('two to try', () => {
     usePlansStore.getState().reset();
-    expect(freeSessionsLeft(usePlansStore.getState())).toBe(3);
-    usePlansStore.getState().recordSession();
+    expect(freeSessionsLeft(usePlansStore.getState())).toBe(2);
     usePlansStore.getState().recordSession();
     expect(freeSessionsLeft(usePlansStore.getState())).toBe(1);
+    usePlansStore.getState().recordSession();
+    expect(freeSessionsLeft(usePlansStore.getState())).toBe(0);
   });
 
-  test('come back each month', () => {
+  test('once: a new month doesn’t bring them back', () => {
     usePlansStore.getState().reset();
     usePlansStore.getState().recordSession(new Date(2026, 10, 30));
-    expect(freeSessionsLeft(usePlansStore.getState(), new Date(2026, 11, 1))).toBe(3);
-    expect(nextReset(new Date(2026, 11, 14))).toEqual(new Date(2027, 0, 1));
+    usePlansStore.getState().recordSession(new Date(2026, 11, 1));
+    expect(freeSessionsLeft(usePlansStore.getState())).toBe(0);
   });
 });
 

@@ -18,6 +18,11 @@ import type { SupportMode } from '@/domain/onboarding/types';
  * the disk unless the person saves their card, or it happened on a call.
  */
 export type SessionData = {
+  /**
+   * A random id for this conversation, sent with each request to the AI in it, so the server
+   * counts a free trial session once and counts its replies. Null only before a store gives one.
+   */
+  sessionKey: string | null;
   /** The call this session came from, if the person talked it through. */
   callId: string | null;
   /** What's on their mind, in their own words. */
@@ -36,7 +41,7 @@ export type SessionData = {
   /** The perspective the person picked for their card. */
   perspectiveIndex: number;
   nextStep: NextStep | null;
-  /** This session has already counted toward the month's free sessions. */
+  /** This session has already counted toward the free sessions. */
   counted: boolean;
   savedId: string | null;
   /**
@@ -50,8 +55,13 @@ export type SessionData = {
 };
 
 /** Everything needed to pick a conversation up again, such as in the chat after a call. */
-export type SessionSnapshot = Omit<SessionData, 'savedId' | 'supportMode' | 'startersHidden'> & {
+export type SessionSnapshot = Omit<
+  SessionData,
+  'savedId' | 'supportMode' | 'startersHidden' | 'sessionKey'
+> & {
   savedId?: string | null;
+  /** Missing from sessions kept before the free trial. */
+  sessionKey?: string | null;
   /** Missing from sessions kept before support modes. */
   supportMode?: SupportMode | null;
 };
@@ -61,6 +71,7 @@ let nextId = 0;
 export const newId = (prefix: string) => `${prefix}${Date.now().toString(36)}${(nextId += 1)}`;
 
 export const EMPTY_SESSION: SessionData = {
+  sessionKey: null,
   callId: null,
   text: '',
   messages: [],
@@ -160,6 +171,7 @@ export function snapshotOf(state: SessionData): SessionSnapshot {
   const { feelings, needs, lines, perspectiveIndex, nextStep, counted, savedId, supportMode } =
     state;
   return {
+    sessionKey: state.sessionKey,
     callId,
     text,
     messages,

@@ -180,10 +180,11 @@ call screen.
   day. It says "You asked to revisit this today. Would you like to check in?", never arrives
   between 10 pm and 8 am, and shows nothing personal on the lock screen. If notifications are
   off, it waits on Home.
-- **Three free sessions a month.** A session counts once the AI lays it out, and the AI Worker
-  enforces the limit, so nothing on the phone can lift it. When they're used up, the chat says so
-  ("You've used your free Clarity Sessions."), with the server's reset date if it gave one, and
-  only two ways on: View saved Clarity Cards and Return to Home. No purchase is offered anywhere
+- **A free trial: two sessions, once.** A session counts the first time the AI answers in it; a
+  free chat goes up to eight replies, then its card, and a free call up to two minutes, then its
+  card. The AI Worker enforces the sessions and replies (`docs/plans.md`), so nothing on the phone
+  can lift them. When they're used up, the chat says so ("You've used your free Clarity
+  Sessions."), and offers only two ways on: View saved Clarity Cards and Return to Home. No purchase is offered anywhere
   while Plus is off, and saved cards and help are never locked.
 - **Support modes.** Each new session takes a copy of how the person likes to be helped (just
   listen, help me understand, help me decide, help me find the right words; `understand` when

@@ -251,14 +251,14 @@ test('with Plus off, plans never show, and the free limit offers only saved card
     ).toHaveCount(0);
   }
 
-  // This month's free sessions, as if used up.
+  // The free trial's two sessions, as if used up.
   await page.evaluate(() => {
     const now = new Date();
     localStorage.setItem(
       'ngm.plans',
       JSON.stringify({
-        state: { month: `${now.getFullYear()}-${now.getMonth() + 1}`, used: 3, resetsOn: null },
-        version: 3,
+        state: { month: `${now.getFullYear()}-${now.getMonth() + 1}`, used: 2, resetsOn: null },
+        version: 4,
       }),
     );
   });
@@ -266,7 +266,7 @@ test('with Plus off, plans never show, and the free limit offers only saved card
   await tap(page, 'start-session');
   await expect(page.getByText('You’ve used your free Clarity Sessions.')).toBeVisible();
   await expect(page.getByTestId('session-limit-body')).toHaveText(
-    'Your three Clarity Sessions for this month have been used. Your free allowance will become available again when your next monthly cycle begins.',
+    'Your 2 free sessions have been used.',
   );
   await expect(page.getByTestId('chat-input')).toHaveCount(0);
   await expect(page.getByText(/Unlock Plus|Upgrade|Subscribe|See plans/)).toHaveCount(0);

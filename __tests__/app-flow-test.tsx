@@ -229,7 +229,8 @@ describe('a clarity session in the chat', () => {
     expect(screen.getByText(OFFER_CARD.text)).toBeTruthy();
     await send('I’ll just ask Sam if we’re still on');
     expect(await screen.findByText(DEMO_LATER)).toBeTruthy();
-    expect(usePlansStore.getState().used).toBe(0);
+    // The session counted when the guide first answered, once, as the server counts it.
+    expect(usePlansStore.getState().used).toBe(1);
     await send('yes');
 
     const card = await screen.findByTestId('clarity-card');
@@ -417,7 +418,7 @@ describe('a clarity session in the chat', () => {
     expect(screen).toHavePathname('/chat');
     expect(screen.getByText('You’ve used your free Clarity Sessions.')).toBeTruthy();
     expect(screen.getByTestId('session-limit-body')).toHaveTextContent(
-      'Your three Clarity Sessions for this month have been used. Your free allowance will become available again when your next monthly cycle begins.',
+      'Your 2 free sessions have been used.',
     );
     expect(screen.queryByTestId('chat-input')).toBeNull();
     for (const word of [/plus/i, /upgrade/i, /subscribe/i, /plans/i]) {

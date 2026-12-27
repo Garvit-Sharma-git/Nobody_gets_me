@@ -97,6 +97,9 @@ export class Reflect {
       throw crisis();
     }
     await usage.limitRequests(this.db, uid);
+    if (!(await usage.isPlus(this.db, uid))) {
+      return this.onTrial(uid, request);
+    }
     switch (request.action) {
       case 'follow-ups':
         await usage.checkCanStart(this.db, uid);
@@ -113,6 +116,45 @@ export class Reflect {
         return this.draft(request);
       case 'understand':
         return this.understand(request);
+    }
+  }
+
+  /**
+   * A free account's request, within its trial: a session starts the first time the AI answers
+   * in it, and takes one of the trial's sessions; each has up to eight replies, then its card.
+   * Every request also counts toward the account's ceiling. A session whose first turn the AI
+   * couldn't answer is given back.
+   */
+  private async onTrial(uid: string, request: ReflectRequest): Promise<unknown> {
+    await usage.useFreeRequest(this.db, uid);
+    const inSession =
+      request.action === 'converse' ||
+      request.action === 'clarify' ||
+      request.action === 'follow-ups';
+    if (!inSession) {
+      return request.action === 'draft' ? this.draft(request) : this.understand(request);
+    }
+    const sessionId = request.sessionId ?? crypto.randomUUID();
+    const started = await usage.trialTurn(
+      this.db,
+      uid,
+      sessionId,
+      request.action === 'clarify' ? 'card' : 'reply',
+    );
+    try {
+      switch (request.action) {
+        case 'converse':
+          return await this.converse(request);
+        case 'clarify':
+          return await this.clarify(request);
+        case 'follow-ups':
+          return await this.followUps(request);
+      }
+    } catch (error) {
+      if (started) {
+        await usage.giveBackTrial(this.db, uid, sessionId);
+      }
+      throw error;
     }
   }
 

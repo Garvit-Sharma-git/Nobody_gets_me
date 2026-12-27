@@ -1,12 +1,11 @@
 /**
- * The in-app privacy notice.
- *
- * DRAFT FOR LEGAL REVIEW. This text describes the product as built, for the US and the UK,
- * and must be reviewed by a lawyer (US state privacy and consumer health data laws, UK GDPR)
- * before launch. Bump PRIVACY_NOTICE_VERSION whenever the meaning changes: everyone is then
- * asked to agree again.
+ * The in-app privacy notice, the short form of the privacy policy published at
+ * nobodygetsmee.com/privacy (effective December 27, 2026); keep the two saying the same thing.
+ * It describes the product as built, for the US and the UK, and should still be reviewed by a
+ * lawyer (US state privacy and consumer health data laws, UK GDPR). Bump PRIVACY_NOTICE_VERSION
+ * whenever the meaning changes: everyone is then asked to agree again.
  */
-export const PRIVACY_NOTICE_VERSION = '2026-12-25.1-draft';
+export const PRIVACY_NOTICE_VERSION = '2026-12-27.1';
 
 export type NoticeSection = { title: string; paragraphs: string[] };
 
@@ -42,9 +41,8 @@ export const PRIVACY_NOTICE: NoticeSection[] = [
     title: 'Which AI reads your words',
     paragraphs: [
       'To create your session, what you write is sent through our server to Anthropic, the company that makes the Claude AI models. Anthropic processes it under its commercial terms, which don’t allow it to train its models on your words.',
-      'Our server runs on Cloudflare. It passes your words to Anthropic without keeping them, and keeps only how many free sessions your account has used this month.',
+      'Our server runs on Cloudflare. It passes your words to Anthropic without keeping them. It keeps only counts for your account: how many of your free sessions and replies you’ve used, and how many requests you’ve made.',
       'Before anything is sent, the app removes email addresses and phone numbers it can find.',
-      'In this preview, the AI isn’t connected yet. A demo runs on your phone instead, and nothing you write leaves it.',
     ],
   },
   {
@@ -53,6 +51,7 @@ export const PRIVACY_NOTICE: NoticeSection[] = [
       'Sessions you don’t save are kept only in memory and disappear when you close them.',
       'Calls are different: each call’s transcript is saved to History, encrypted on this phone.',
       'Cards you save, and the chats they came from, are encrypted and stored on this phone. You can add an app lock in Settings.',
+      'In the web app, saved cards, chats and calls are kept in your browser’s storage on this device instead, without the app’s own encryption. Logging out removes them.',
       'With your history on every device turned on, your saved chats and calls are also stored with your account, encrypted end to end: only your devices, with your recovery key, can open them.',
       'We never sell your information or use it for advertising.',
     ],
@@ -89,5 +88,11 @@ export const PRIVACY_NOTICE: NoticeSection[] = [
   {
     title: 'Age',
     paragraphs: ['Nobody Gets Me is only for people aged 18 and over.'],
+  },
+  {
+    title: 'Questions',
+    paragraphs: [
+      'Write to us at g3034422@gmail.com, for anything here or a request about your information. The full privacy policy is at nobodygetsmee.com/privacy.',
+    ],
   },
 ];

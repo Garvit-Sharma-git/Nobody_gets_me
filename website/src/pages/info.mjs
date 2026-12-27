@@ -5,7 +5,18 @@
  */
 import { faqGroup, label, pricing } from '../components.mjs';
 import { FACTS } from '../facts.mjs';
-import { startFree } from '../layout.mjs';
+
+const EMAIL = `<a href="mailto:${FACTS.contactEmail}">${FACTS.contactEmail}</a>`;
+
+/** The effective date, under each legal page's headline. */
+const effective = () => `<p class="hero__body">Effective ${FACTS.legalEffective}.</p>`;
+
+/** One section of a legal page: a heading, an optional line, and a short list. */
+const section = (title, items, lead = '') => `<section class="legal__section">
+      <h2>${title}</h2>${lead ? `\n      <p>${lead}</p>` : ''}
+      <ul>${items.map((item) => `\n        <li>${item}</li>`).join('')}
+      </ul>
+    </section>`;
 
 const HELP_LINES = `<ul class="help-lines">
   <li><strong>United States:</strong> call or text <a href="tel:988">988</a> (988 Lifeline), text HOME to <a href="sms:741741">741741</a> (Crisis Text Line), or call <a href="tel:911">911</a> in an emergency.</li>
@@ -16,7 +27,7 @@ const HELP_LINES = `<ul class="help-lines">
 export const pricingPage = {
   path: '/pricing',
   title: 'Pricing',
-  description: `Start free with ${FACTS.freeSessions} Clarity Sessions a month and your saved Clarity Cards. Plus, at ${FACTS.monthly} a month or ${FACTS.yearly} a year, isn’t available to buy yet.`,
+  description: `Try it free: ${FACTS.freeSessions} Clarity Sessions, by chat or call, and your saved Clarity Cards. Plus, at ${FACTS.monthly} a month or ${FACTS.yearly} a year, isn’t available to buy yet.`,
   body: () => `
 <section class="page-hero" aria-labelledby="pricing-page-title">
   <div class="wrap">
@@ -29,7 +40,7 @@ export const pricingPage = {
   <div class="wrap">
     ${pricing({ headingLevel: 2 })}
     <div class="pricing-notes">
-      <p>Free sessions come back every month.</p>
+      <p>Free sessions are a one-time start. They don’t renew.</p>
       <p>Saved cards and crisis help are never locked.</p>
       <p>US dollars. Plus can’t be bought yet.</p>
     </div>
@@ -49,7 +60,7 @@ const FAQ = {
     ],
     [
       'What is a Clarity Session?',
-      `<p>One conversation about one situation, from what happened to a Clarity Card. A session counts toward your ${FACTS.freeSessions} free sessions a month once its card is made, not when you start talking.</p>`,
+      `<p>One conversation about one situation, from what happened to a Clarity Card. By chat or on a call. A session counts toward your ${FACTS.freeSessions} free sessions as soon as the guide first replies in it.</p>`,
     ],
     [
       'What is a Clarity Card?',
@@ -75,7 +86,7 @@ const FAQ = {
     ],
     [
       'Can I save my cards?',
-      '<p>Yes. Saving keeps the card together with the conversation it came from, so you can look back at it. In the web app, saved cards stay in your browser’s storage on your device, not on our servers. Logging out removes them from that device.</p>',
+      '<p>Yes. Saving keeps the card together with the conversation it came from, so you can look back at it. In the web app, saved cards stay in your browser’s storage on your device. If you turn on your history on every device, they’re also kept with your account, encrypted on your device first so only you can open them. Logging out removes them from that device.</p>',
     ],
   ],
   privacy: [
@@ -85,21 +96,21 @@ const FAQ = {
     ],
     [
       'Who can access my information?',
-      '<p>Your saved cards stay on your device. Our account system (Google Firebase) keeps your sign-in details, such as your email address, and that you confirmed you’re 18 or older; our server keeps counts linked to your account, such as how many free sessions you’ve used this month. What you write goes to Anthropic to create replies, and if you choose to talk instead of type, your voice goes to Cartesia, a speech company, to be turned into text, or, if that can’t be reached, to your browser’s or phone’s own speech recognition.</p>',
+      '<p>Your saved cards stay on your device, unless you turn on your history on every device, which stores them with your account, encrypted so only you can read them. Our account system (Google Firebase) keeps your sign-in details, such as your email address, and that you confirmed you’re 18 or older; our server keeps counts linked to your account, such as how many free sessions you’ve used. What you write goes to Anthropic to create replies, and if you choose to talk instead of type, your voice goes to Cartesia, a speech company, to be turned into text, or, if that can’t be reached, to your browser’s or phone’s own speech recognition.</p>',
     ],
     [
       'Can I delete my information?',
-      '<p>Yes. In Settings you can delete all saved chats, all calls, everything on your device, or your account. Deleting your account also removes your account record and your session counts from our server.</p>',
+      '<p>Yes. In Settings you can delete all saved chats, all calls, everything on your device, or your account. Deleting your account also removes your account record, any history kept with your account, and your session counts from our server.</p>',
     ],
     [
       'Is my information used to train AI models?',
-      '<p>We can’t give you a complete answer yet. Our privacy policy, which will set out how each provider we use handles what you send, is still being prepared. Until it’s published, please only share what you’re comfortable sending to an AI service.</p>',
+      '<p>Anthropic processes what you write under its commercial terms, which don’t allow it to train its models on your words. Cartesia handles your voice under its own terms. Our <a href="/privacy">privacy policy</a> sets out who handles what.</p>',
     ],
   ],
   pricing: [
     [
       'What is included in Free?',
-      `<p>${FACTS.freeSessions} Clarity Sessions a month, your saved Clarity Cards, and access to crisis resources. Saved cards and help are never locked.</p>`,
+      `<p>${FACTS.freeSessions} Clarity Sessions, once, by chat or call. A free chat goes up to ${FACTS.freeReplies} replies before its Clarity Card, and a free call lasts up to ${FACTS.freeCallMinutes} minutes. Your saved Clarity Cards and crisis resources are never locked.</p>`,
     ],
     [
       'What does Plus include?',
@@ -107,7 +118,7 @@ const FAQ = {
     ],
     [
       'How do subscriptions work?',
-      '<p>There are no subscriptions yet: Plus can’t be bought, and nothing is charged anywhere in the app. Your free sessions come back at the start of each month.</p>',
+      '<p>There are no subscriptions yet: Plus can’t be bought, and nothing is charged anywhere in the app. Your free sessions are a one-time start and don’t renew. Once they’re used, your saved cards and help lines stay open.</p>',
     ],
   ],
   safety: [
@@ -151,62 +162,204 @@ export const faqPage = {
   faq: FAQ,
 };
 
+const PRIVACY = [
+  section('The short version', [
+    'What you write is used only to help you think it through. Our server passes it on to the AI without keeping it.',
+    'We don’t sell or rent your information, and there are no ads, analytics or tracking tools, on this website or in the app.',
+    'Your saved chats and calls stay on your device, unless you turn on your history on every device. Then they’re encrypted on your device before they’re stored with your account.',
+    'You can delete any of it, or your whole account, in Settings.',
+  ]),
+  section(
+    'Who we are',
+    [
+      `To ask about this policy or your information, email ${EMAIL}.`,
+      'In the app, you can read our shorter privacy notice when you sign up and at any time in Settings.',
+    ],
+    'Nobody Gets Me (“we”, “us”) runs this website and the Nobody Gets Me web app. This policy covers both.',
+  ),
+  section('What we collect, and why', [
+    '<strong>Your account.</strong> Your email address and a scrambled form of your password that can’t be read back. If you sign in with Google, Google shares your email address with us, along with your name and profile picture, which we don’t use. We use these to create your account and sign you in.',
+    '<strong>Your age, as an outcome.</strong> We ask for your birth month and year once, at sign-up, and keep only whether you’re 18 or older and when you confirmed it.',
+    '<strong>How you set up the app.</strong> Which version of the privacy notice you agreed to and when, when you saw that the app isn’t emergency help, whether you finished setting up, the kinds of situations you picked, how you like to be helped, and a few settings (the call voice, sounds, the pause animal, revisit reminders). They’re kept with your account so you don’t set up again on another device. This record never holds anything you write.',
+    '<strong>What you write or say in a session.</strong> The situation, your answers, and any message you ask for help with, or, on a call, what you say, as text. We use it only to create the guide’s replies and your Clarity Card. Before anything is sent, the app removes email addresses and phone numbers it can find.',
+    '<strong>Your voice.</strong> If you talk instead of type, the sound from your microphone streams through our server to Cartesia, which turns it into text. On a call, Cartesia also speaks the guide’s lines.',
+    '<strong>Saved chats and calls.</strong> Cards you save, with the conversation each came from, call transcripts, and any feedback you leave on a response. These stay on your device; in the web app, in your browser’s storage.',
+    '<strong>History on every device, only if you turn it on.</strong> Your saved chats and calls, encrypted on your device, stored with your account so your other devices can open them.',
+    '<strong>Usage counts.</strong> Linked to your account ID: how many free sessions you’ve used, how many replies each free session has had, a random ID for each session, and how many requests you’ve made recently and in all. We use these to run the free trial and keep the service from being misused. They never include what you write.',
+    '<strong>Technical details.</strong> Like any online service, our providers handle details such as your IP address and browser or device type to deliver and protect the service. When something goes wrong, our server logs only the kind of problem, never what you wrote.',
+  ]),
+  section('What we don’t collect', [
+    'No analytics, advertising or tracking tools, on this website or in the app.',
+    'No birth date, only whether you’re 18 or older.',
+    'No recordings. Your voice is never recorded or kept, by the app or by our server.',
+    'Nothing you write is kept on our server. It’s passed to the AI and let go.',
+    'We don’t sell or rent your information, or use it for advertising.',
+  ]),
+  section(
+    'Who handles it for us',
+    [
+      '<strong>Google Firebase</strong> runs accounts and sign-in, keeps your account’s record, and stores your encrypted history if you turn it on.',
+      '<strong>Cloudflare</strong> runs our server, which checks your sign-in, keeps the usage counts, and passes your words and voice on.',
+      '<strong>Anthropic</strong>, the company that makes the Claude AI models, writes the guide’s replies and your Clarity Card. It processes what you write under its commercial terms, which don’t allow it to train its models on your words.',
+      '<strong>Cartesia</strong>, a speech company, turns your speech into text and speaks the guide’s lines.',
+      'If Cartesia can’t be reached, your browser or phone may turn your speech into text itself, on the device where it can, or through its own speech service, under its own terms.',
+    ],
+    'Each handles what it receives under its own terms. These companies are based in the United States, and your information is processed there and wherever they run their services.',
+  ),
+  section('Our lawful bases (UK)', [
+    '<strong>Contract:</strong> to give you the account and the service you asked for.',
+    '<strong>Explicit consent:</strong> for anything you share about your feelings or wellbeing. You give it when you agree to the privacy notice, and you can withdraw it at any time in Settings. The app can’t start new sessions without it.',
+    '<strong>Legitimate interests:</strong> to keep the service secure and working, such as request limits and the free trial’s counts.',
+  ]),
+  section('How long we keep it', [
+    'A chat you don’t save is kept only in memory while the app is open. “New chat” and Done clear it.',
+    'Saved chats and calls stay on your device until you delete them, log out, or delete your account.',
+    'History on every device is kept until you turn it off, choose Delete everything, or delete your account. When you delete one entry, only an unreadable name is left, so your other devices know it’s gone.',
+    'Your account and its record are kept until you delete your account. Delete everything clears your setup and settings from it, and keeps only whether you’re 18 or older.',
+    'Usage counts are kept until you delete your account. Recent request counts are replaced as new ones come in.',
+  ]),
+  section('Your choices and rights', [
+    'In Settings you can change your setup and settings, edit or delete any card or call, delete all saved chats or calls, delete everything, withdraw consent, or delete your account.',
+    'Deleting your account removes your history kept with your account, your usage counts, your account’s record and then the account itself, and clears that device.',
+    `You can also email ${EMAIL} to ask for a copy of what we hold about you, to correct it, or to delete it. We may need to check it’s you first.`,
+    'In the UK, you also have the right to restrict or object to how we use your information, and to complain to the Information Commissioner’s Office (<a href="https://ico.org.uk" rel="noopener">ico.org.uk</a>).',
+    'In the US, depending on your state, you may have the right to know what we hold, and to access, correct or delete it. We don’t sell your information or share it for targeted advertising, so there’s nothing to opt out of. Using your rights never changes how the app treats you.',
+  ]),
+  section('Only for adults', [
+    'Nobody Gets Me is only for people aged 18 and over.',
+    'Sign-up asks for your birth month and year before any email address. Anyone under 18 can’t go on, and a Google account that sign-in has just made for them is deleted and signed out.',
+    `If you think someone under 18 is using Nobody Gets Me, email ${EMAIL}.`,
+  ]),
+  section('Safety', [
+    'What you write is checked on your device before anything is sent. If it suggests you might be in danger, the app stops and shows free help lines instead. Our server checks again.',
+    'If you describe being hurt, threatened or controlled, the guide says so plainly and points to help.',
+    'Help lines are always free to reach, in Settings under “Need help now?”.',
+    'Nobody Gets Me can’t respond to emergencies. If you might be in danger, contact your local emergency number.',
+  ]),
+  section('Security', [
+    'Everything between the app, our server and our providers travels over encrypted connections (HTTPS).',
+    'Our server checks your sign-in on every request.',
+    'History on every device is end to end encrypted: it’s sealed on your device with a key that only your devices and your recovery key can open. We can’t read it, and neither can Google. If you lose your recovery key, nobody can recover your history.',
+    'In the web app, saved chats and calls sit in your browser’s storage, so anyone who can use your browser may be able to see them. On a shared computer, log out when you’re done.',
+    'No service can promise perfect security. If you find a problem, please tell us.',
+  ]),
+  section('Changes to this policy', [
+    'If we change this policy, we’ll update it here and change the date at the top.',
+    'If a change matters to how your information is handled, the app will ask you to agree again.',
+  ]),
+  section('Contact', [`Email ${EMAIL} with any question or request about your information.`]),
+];
+
 export const privacyPage = {
   path: '/privacy',
   title: 'Privacy',
   description:
-    'How Nobody Gets Me handles what you write today, in plain words. The full privacy policy is being prepared.',
+    'The Nobody Gets Me privacy policy: what we collect and why, who handles it (Firebase, Cloudflare, Anthropic, Cartesia), how long it’s kept, and your rights.',
   body: () => `
 <section class="page-hero" aria-labelledby="privacy-title">
   <div class="wrap">
-    ${label('Privacy')}
+    ${label('Privacy policy')}
     <h1 class="h-page" id="privacy-title">Your thoughts deserve to be handled with care.</h1>
+    ${effective()}
   </div>
 </section>
 <section class="chapter section--flush-top">
   <div class="wrap legal">
-    <div class="notice" role="note">
-      <h2>Our privacy policy is being prepared</h2>
-      <p>The full privacy policy is still being written and reviewed, and isn’t published yet. Until it is, this page sets out only what we’ve checked in how the app works today. It isn’t the complete policy, and we don’t claim any part of the service is perfectly secure.</p>
-    </div>
-    <h2>What we can tell you now</h2>
-    <h3>Your account</h3>
-    <p>Accounts run on Google Firebase. It keeps your sign-in details, such as your email address, and that you confirmed you’re 18 or older. You give your birth month and year once, at sign-up, and only the outcome is kept, never the date.</p>
-    <h3>What you write</h3>
-    <p>A conversation you don’t save is kept only while the app is open. To create each reply, what you write is sent through our server to Anthropic, the company that makes the Claude AI models. Before anything is sent, the app removes email addresses and phone numbers it can find. Our server passes your words on without storing them. It keeps only counts linked to your account: the free sessions used this month, and recent requests, so the service can’t be misused.</p>
-    <h3>Saved cards and calls</h3>
-    <p>Cards you choose to save, with the conversations they came from, and the transcripts of calls are kept on your device, in the web app’s storage in your browser. They aren’t sent to our servers. Logging out removes them from that device.</p>
-    <h3>Talking instead of typing</h3>
-    <p>If you choose to talk, with the mic or on a call, the sound from your microphone is sent through our server to Cartesia, a speech company, which turns it into text as you speak and speaks the guide’s replies. Neither the app nor our server records or keeps the audio. If our speech service can’t be reached, the app may use your browser’s or phone’s own speech recognition instead, which your browser or phone handles under its own terms.</p>
-    <h3>What isn’t in the app</h3>
-    <p>The app has no advertising or analytics tools built in.</p>
-    <h3>Deleting</h3>
-    <p>In Settings you can delete all saved chats, all calls, everything on your device, or your account. Deleting your account removes your account record and your session counts from our server.</p>
-    <h3>Not emergency help</h3>
-    <p>Nobody Gets Me can’t respond to emergencies. If you might be in danger, contact your local emergency number or a crisis line.</p>
+    ${PRIVACY.join('\n    ')}
   </div>
 </section>`,
 };
+
+const TERMS = [
+  section('Agreeing to these terms', [
+    'These terms are between you and Nobody Gets Me (“we”, “us”), and cover this website and the Nobody Gets Me web app.',
+    'By creating an account or using Nobody Gets Me, you agree to them and to our <a href="/privacy">privacy policy</a>. If you don’t agree, please don’t use it.',
+  ]),
+  section('Only for adults', [
+    'You must be 18 or older to use Nobody Gets Me. By using it, you confirm you are.',
+    'We may close an account that we learn belongs to someone under 18.',
+  ]),
+  section('What Nobody Gets Me is', [
+    'A tool for thinking a situation through. It helps you notice what you feel and need, separate what you know from what you might be assuming, consider other ways to see it, and choose your own next step. Each session ends at a Clarity Card.',
+  ]),
+  section('What it isn’t', [
+    'It isn’t therapy or counseling, and it isn’t medical, mental health, legal, financial or other professional advice. It doesn’t diagnose, treat or assess anyone.',
+    'It isn’t for emergencies. It can’t respond to one or contact anyone for you. If you might be in danger, call 911 in the US or 999 in the UK, or a crisis line such as <a href="tel:988">988</a> in the US or Samaritans on <a href="tel:116123">116 123</a> in the UK. Settings → “Need help now?” shows free lines for your region at any time.',
+    'It isn’t a friend or a companion, or a stand-in for the people in your life.',
+  ]),
+  section('The AI can be wrong', [
+    'The guide’s replies, perspectives and Clarity Cards are written by AI. They can be wrong, incomplete, or not fit your situation.',
+    'They’re possibilities to consider, never facts about you or anyone else.',
+    'You make every decision, and what you choose to do or say is up to you. Nothing is ever sent to anyone on your behalf.',
+  ]),
+  section('The free trial and Plus', [
+    `Every account gets ${FACTS.freeSessions} free Clarity Sessions, once, by chat or call. They don’t renew. A session counts as soon as the guide first replies in it.`,
+    `A free chat goes up to ${FACTS.freeReplies} replies before its Clarity Card. A free call lasts up to ${FACTS.freeCallMinutes} minutes.`,
+    'Our server keeps the count, and limits how many requests any account can make, so the service keeps working for everyone.',
+    `Plus (${FACTS.monthly} a month or ${FACTS.yearly} a year) isn’t available to buy yet, and nothing is charged. We’ll update these terms with its billing, renewal and cancellation before it goes on sale.`,
+    'Saved Clarity Cards and help lines are never locked.',
+  ]),
+  section(
+    'Using it fairly',
+    [
+      'use it for anything unlawful;',
+      'use it to harass, threaten, stalk, deceive or harm anyone, or to plan to;',
+      'try to get around the free trial, request limits or safety checks, including by making extra accounts;',
+      'scrape, copy, overload, probe or disrupt the service or our server, or reach it in ways we don’t offer;',
+      'try to make the AI produce harmful content;',
+      'use someone else’s account, or let someone under 18 use yours.',
+    ],
+    'Please don’t:',
+  ),
+  section('Your content', [
+    'What you write and say, and your Clarity Cards, are yours.',
+    'You let us, and the providers named in our privacy policy, process it only to provide the service to you: to write replies, make your card, turn speech into text, and keep your history if you turn that on.',
+    'Please share only what you need about other people. The app removes email addresses and phone numbers it can find.',
+  ]),
+  section('Our part', [
+    'The website, the app, their design and the guide’s wording belong to Nobody Gets Me. You may use them for your own personal use, under these terms.',
+  ]),
+  section('Your account, and ending it', [
+    'Keep your sign-in details to yourself. You’re responsible for what’s done with your account.',
+    'You can stop using Nobody Gets Me at any time, and delete your account in Settings.',
+    'We may suspend or close an account that breaks these terms, abuses the service, or puts others at risk. Where we reasonably can, we’ll tell you why.',
+  ]),
+  section('Changes and availability', [
+    'Nobody Gets Me is new and still changing. Features may be added, changed or removed, and the service may sometimes be unavailable, or may stop.',
+    'In the web app, saved chats and calls live in your browser. Clearing your browser’s data, or logging out, removes them from that device.',
+  ]),
+  section('Disclaimers', [
+    'Nobody Gets Me is provided “as is” and “as available”. To the extent the law allows, we make no warranties of any kind, express or implied, including that it’s fit for a particular purpose.',
+    'We don’t promise that it will always be available or free of errors, or that its replies will be accurate, complete or right for you.',
+  ]),
+  section('Limitation of liability', [
+    'To the extent the law allows, we aren’t liable for indirect, incidental, special or consequential losses, for lost data, or for decisions you make or actions you take based on the service.',
+    'To the extent the law allows, our total liability for any claim is limited to the greater of what you paid us in the 12 months before it and US$50.',
+    'Nothing in these terms limits anything the law doesn’t allow to be limited, such as liability for death or personal injury caused by negligence, or for fraud, or your statutory rights as a consumer.',
+  ]),
+  section('Changes to these terms', [
+    'If we change these terms, we’ll update them here and change the date at the top. If a change is significant, we’ll let you know in the app or by email before it takes effect.',
+    'If you keep using Nobody Gets Me after a change takes effect, the new terms apply.',
+  ]),
+  section('Contact', [`Email ${EMAIL}.`]),
+];
 
 export const termsPage = {
   path: '/terms',
   title: 'Terms',
   description:
-    'The terms of service for Nobody Gets Me are being prepared and require legal review.',
+    'The Nobody Gets Me terms of service: who it’s for, what it is and isn’t, the free trial, fair use, your content, and our responsibilities.',
   body: () => `
 <section class="page-hero" aria-labelledby="terms-title">
   <div class="wrap">
     ${label('Terms')}
     <h1 class="h-page" id="terms-title">Terms of service.</h1>
+    ${effective()}
   </div>
 </section>
 <section class="chapter section--flush-top">
   <div class="wrap legal">
-    <div class="notice" role="note">
-      <h2>Our terms are being prepared</h2>
-      <p>The terms of service for Nobody Gets Me are still being written and require legal review before they’re published. Nothing on this page is a contract, and we haven’t published refund, cancellation or other commitments yet.</p>
-    </div>
-    <p>Until the terms are published: Nobody Gets Me is for people aged 18 and over, it isn’t therapy or emergency help, and Plus can’t be bought yet, so nothing is charged.</p>
+    ${TERMS.join('\n    ')}
   </div>
 </section>`,
 };
@@ -214,24 +367,22 @@ export const termsPage = {
 export const contactPage = {
   path: '/contact',
   title: 'Contact',
-  description: 'How to reach Nobody Gets Me. A contact address isn’t available yet.',
+  description:
+    'How to reach Nobody Gets Me: email us with feedback, privacy requests, safety concerns, or anything that isn’t working.',
   body: () => `
 <section class="page-hero" aria-labelledby="contact-title">
   <div class="wrap">
     ${label('Contact')}
     <h1 class="h-page" id="contact-title">Let’s talk.</h1>
+    <p class="hero__body">Feedback, privacy requests, safety concerns, or something that isn’t working.</p>
   </div>
 </section>
 <section class="chapter section--flush-top">
   <div class="wrap legal">
-    <div class="notice" role="note">
-      <h2>Contact details aren’t available yet</h2>
-      <p>We don’t have a public contact address or form ready yet. We’ll add one here as soon as there’s someone ready to read and answer what you send.</p>
-    </div>
+    <p class="legal__cta"><a class="btn btn--primary btn--lg contact__email" href="mailto:${FACTS.contactEmail}">${FACTS.contactEmail}</a></p>
     <h2>If you need help now</h2>
     <p>Nobody Gets Me can’t respond to emergencies. If you might be in danger, contact your local emergency number.</p>
     ${HELP_LINES}
-    <p class="legal__cta">${startFree('btn btn--primary', 'signup_start')}</p>
   </div>
 </section>`,
 };

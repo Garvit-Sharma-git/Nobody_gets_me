@@ -1,4 +1,5 @@
 import { createCall } from '@/application/calls/call-controller';
+import { FREE_CALL_SECONDS } from '@/domain/plans/plans';
 import { createOpenCallInChat } from '@/application/calls/open-call-in-chat';
 import { createSavedCards } from '@/application/cards/saved-cards';
 import { createDictation } from '@/application/dictation/dictation';
@@ -76,6 +77,9 @@ export const newCall = (voice: CallVoice, opening: CallOpening = 'usual') =>
       calls: useCallsStore,
       listener: speechListener,
       voiceOut: speechVoice,
+      // Every account is on the free trial while Plus can't be bought (docs/plans.md); once it
+      // can, a Plus account's calls get no limit here.
+      limitSeconds: FREE_CALL_SECONDS,
     },
     voice,
     opening,

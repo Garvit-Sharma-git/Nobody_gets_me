@@ -1765,7 +1765,11 @@ test.describe('other pages', () => {
     await expect(page.locator('h1')).toHaveText('Make room for a little more clarity.');
     const plans = page.locator('.plans');
     await expect(plans).toContainText('$0');
-    await expect(plans).toContainText('3 Clarity Sessions per month.');
+    await expect(plans).toContainText('2 Clarity Sessions, by chat or call.');
+    await expect(plans).toContainText('Chats up to 8 replies. Calls up to 2 minutes.');
+    // The free sessions are a one-time trial: nothing about them is monthly.
+    await expect(page.locator('.plan:not(.plan--plus)')).not.toContainText(/month/i);
+    await expect(page.locator('.pricing-notes')).toContainText('They don’t renew.');
     await expect(plans).toContainText('$5.99');
     await expect(plans).toContainText('$39.99');
     await expect(plans).not.toContainText(/unlimited|trial|discount/i);
@@ -1797,18 +1801,43 @@ test.describe('other pages', () => {
     await expect(page.getByRole('link', { name: '988' }).first()).toBeVisible();
   });
 
-  test('Privacy, Terms and Contact say plainly what isn’t ready', async ({ page }) => {
+  test('Privacy, Terms and Contact are published, with a way to reach us', async ({ page }) => {
+    const email = 'g3034422@gmail.com';
     await page.goto('/privacy');
     await expect(page.locator('h1')).toHaveText('Your thoughts deserve to be handled with care.');
-    await expect(page.locator('.notice')).toContainText('being written and reviewed');
-    await expect(page.locator('main')).not.toContainText(
-      /encrypted|never sold|100% secure|completely private|fully secure/i,
+    await expect(page.locator('.page-hero')).toContainText('Effective December 27, 2026.');
+    await expect(page.locator('.notice')).toHaveCount(0);
+    const privacy = page.locator('main');
+    for (const provider of ['Anthropic', 'Cartesia', 'Cloudflare', 'Google Firebase']) {
+      await expect(privacy).toContainText(provider);
+    }
+    await expect(privacy).toContainText('Information Commissioner’s Office');
+    await expect(privacy.locator(`a[href="mailto:${email}"]`).first()).toBeVisible();
+    // Encryption is claimed only for history on every device, which is end to end encrypted.
+    await expect(privacy).toContainText('History on every device is end to end encrypted');
+    await expect(privacy).not.toContainText(
+      /never sold|100% secure|completely private|fully secure/i,
     );
     await page.goto('/terms');
-    await expect(page.locator('.notice')).toContainText('require legal review');
+    await expect(page.locator('.page-hero')).toContainText('Effective December 27, 2026.');
+    await expect(page.locator('.notice')).toHaveCount(0);
+    const terms = page.locator('main');
+    await expect(terms).toContainText('It isn’t therapy');
+    await expect(terms).toContainText('It isn’t for emergencies.');
+    await expect(terms).toContainText('Every account gets 2 free Clarity Sessions, once');
+    await expect(terms).toContainText('A free chat goes up to 8 replies');
+    await expect(terms).toContainText('A free call lasts up to 2 minutes.');
+    await expect(terms).toContainText('isn’t available to buy yet');
+    await expect(terms.locator(`a[href="mailto:${email}"]`)).toHaveCount(1);
     await page.goto('/contact');
     await expect(page.locator('h1')).toHaveText('Let’s talk.');
-    await expect(page.locator('.notice')).toContainText('aren’t available yet');
+    await expect(page.locator('.notice')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: email })).toHaveAttribute(
+      'href',
+      `mailto:${email}`,
+    );
+    await expect(page.getByRole('heading', { name: 'If you need help now' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '988' }).first()).toBeVisible();
     await expect(page.locator('form')).toHaveCount(0);
   });
 });
