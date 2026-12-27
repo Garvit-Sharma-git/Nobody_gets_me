@@ -192,7 +192,14 @@ call screen.
   it in Settings affects new sessions only.
 - **The app lock** covers sheets too. After five wrong PINs each further try waits, from 30
   seconds up to 15 minutes. A forgotten PIN can't be read back, so "Forgot your PIN?" logs out and
-  clears the phone. If the keystore can't be read, a phone with a lock set stays locked.
+  clears the phone. If the keystore can't be read, a phone with a lock set stays locked. The PIN is
+  kept only as a salted scrypt hash (`src/infrastructure/storage/pin-hash.ts`), in the keystore on a
+  phone. A lock set before scrypt is upgraded the next time the app opens, with the same PIN. The
+  lock keeps out someone holding the phone; four digits can't stop someone who can copy the hash.
+- **Android never backs the app up** or copies its data to a new phone
+  (`plugins/with-no-android-backup.js`), so what people save stays on the one phone. Saved cards and
+  calls are sealed with a key that can't leave the phone, so a copy could never be opened. A new or
+  reset phone starts with no saved cards; the account brings back only how the app was set up.
 - **Safety words count everywhere**, not only in the first message: later replies, reworded lines,
   card edits, look backs, message drafts and feedback are all checked on the phone. Phrases the
   check must catch, or must let through, live in `__tests__/safety-phrases-test.ts`.

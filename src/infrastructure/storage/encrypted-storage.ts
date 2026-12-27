@@ -6,10 +6,10 @@ import * as SecureStore from 'expo-secure-store';
  * Key-value storage that encrypts every value at rest.
  *
  * Firebase Auth keeps the signed-in session, including the refresh token, in this storage.
- * AsyncStorage is plain text on disk and can be included in Android backups, so values are
- * sealed with AES-256-GCM before they are written. The key lives in the platform keystore
- * through expo-secure-store, whose config plugin excludes it from backups, so a restored
- * backup on another device cannot be decrypted.
+ * AsyncStorage is plain text on disk, so values are sealed with AES-256-GCM before they are
+ * written. The key lives in the platform keystore through expo-secure-store and can't leave an
+ * Android phone. Neither the key nor the sealed values go into Android backups
+ * (`plugins/with-no-android-backup.js`).
  *
  * A value that fails to decrypt, for example because a reinstall wiped the key, is deleted
  * and reported as missing. The user is signed out instead of the app crashing. When the keystore
