@@ -47,7 +47,7 @@ async function asBefore(page: Page) {
   await page.evaluate(
     ({ at, card, call }) => {
       const setup = {
-        privacyConsent: { version: '2026-12-24.1-draft', acceptedAt: at },
+        privacyConsent: { version: '2026-12-27.4-draft', acceptedAt: at },
         safetyAcknowledgedAt: at,
         completedAt: at,
         interests: [],
@@ -162,7 +162,7 @@ test('logging out clears what was moved', async ({ page }) => {
   expect(plain).not.toContain('Maya');
   await page.evaluate((at) => {
     const setup = {
-      privacyConsent: { version: '2026-12-24.1-draft', acceptedAt: at },
+      privacyConsent: { version: '2026-12-27.4-draft', acceptedAt: at },
       safetyAcknowledgedAt: at,
       completedAt: at,
       interests: [],

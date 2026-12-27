@@ -15,7 +15,7 @@ async function asSignedIn(page: Page, lock: object | null) {
   await page.evaluate(
     ({ at, lock }) => {
       const setup = {
-        privacyConsent: { version: '2026-12-24.1-draft', acceptedAt: at },
+        privacyConsent: { version: '2026-12-27.4-draft', acceptedAt: at },
         safetyAcknowledgedAt: at,
         completedAt: at,
         interests: [],
