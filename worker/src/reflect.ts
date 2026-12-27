@@ -47,6 +47,14 @@ function personsWords(request: ReflectRequest): string[] {
   }
 }
 
+/** Answers with the support screen, before anything else, when the person's words show a crisis. */
+export function stopForCrisis(request: ReflectRequest): void {
+  const words = personsWords(request);
+  if ([...words, words.join('\n')].some((text) => detectSafetyConcern(text) === 'crisis')) {
+    throw crisis();
+  }
+}
+
 /** Length as the app counts it, in UTF-16 code units, so an emoji is two or more. */
 function shorten(text: string, limit: number): string {
   let trimmed = text.trim();
@@ -91,11 +99,8 @@ export class Reflect {
   ) {}
 
   async handle(uid: string, request: ReflectRequest): Promise<unknown> {
-    const words = personsWords(request);
     // First, so help is never held back by a limit, a plan or an outage.
-    if ([...words, words.join('\n')].some((text) => detectSafetyConcern(text) === 'crisis')) {
-      throw crisis();
-    }
+    stopForCrisis(request);
     await usage.limitRequests(this.db, uid);
     switch (request.action) {
       case 'follow-ups':

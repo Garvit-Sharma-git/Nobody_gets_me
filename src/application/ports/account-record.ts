@@ -4,6 +4,8 @@ import type { AccountSetup } from '@/domain/onboarding/types';
 export type AccountRecordChanges = Partial<AccountSetup> & {
   /** Written only while the account doesn't say yet; the age outcome never changes after that. */
   adultConfirmedAt?: string;
+  /** Written once, only to an account with no age outcome. Nothing can change after it. */
+  ageBlockedAt?: string;
 };
 
 /**

@@ -8,6 +8,11 @@ export type AuthUser = {
   /** When they confirmed they're 18 or older, at sign-up. Kept with the account. */
   adultConfirmedAt: string | null;
   /**
+   * When this account's age step said under 18. Kept with the account, so the app stays closed to
+   * it on any phone or browser. Never set beside `adultConfirmedAt`.
+   */
+  ageBlockedAt: string | null;
+  /**
    * How they set the app up, as their account remembers it, read once when they sign in. Null
    * when the account has nothing yet, or it couldn't be read.
    */

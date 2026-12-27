@@ -44,7 +44,12 @@ beforeEach(async () => {
   await env.clearFirestore();
 });
 
-const as = (uid) => env.authenticatedContext(uid).firestore();
+/** Someone signed in by email, as Firebase's token says it. */
+const byEmail = (uid, email_verified) =>
+  env
+    .authenticatedContext(uid, { email_verified, firebase: { sign_in_provider: 'password' } })
+    .firestore();
+const as = (uid) => byEmail(uid, true);
 const anonymous = () => env.unauthenticatedContext().firestore();
 /** A record that's already there, written past the rules, as if by an earlier version. */
 const existing = (uid, data) =>
@@ -103,6 +108,86 @@ describe('whose record', () => {
   test('nothing else in the database can be read or written', async () => {
     await assertFails(as('alice').doc('sessions/alice').set({ text: 'hello' }));
     await assertFails(as('alice').collection('users').get());
+  });
+});
+
+describe('a confirmed email', () => {
+  const mine = (db) => db.doc('users/alice');
+
+  test('until it’s confirmed, an account can’t read, make, change or delete even its own', async () => {
+    await assertFails(mine(byEmail('alice', false)).get());
+    await assertFails(mine(byEmail('alice', false)).set({ adultConfirmedAt: now() }));
+    await existing('alice', { adultConfirmedAt: now() });
+    await assertFails(mine(byEmail('alice', false)).get());
+    await assertFails(mine(byEmail('alice', false)).set(setup(), { merge: true }));
+    await assertFails(mine(byEmail('alice', false)).delete());
+  });
+
+  test('a token that doesn’t say, or says it in another shape, counts as not confirmed', async () => {
+    await existing('alice', { adultConfirmedAt: now() });
+    await assertFails(mine(env.authenticatedContext('alice').firestore()).get());
+    await assertFails(mine(byEmail('alice', 'true')).get());
+    const guest = { firebase: { sign_in_provider: 'anonymous' } };
+    await assertFails(mine(env.authenticatedContext('alice', guest).firestore()).get());
+  });
+
+  test('once it is, a record from before works as it did', async () => {
+    await existing('alice', { adultConfirmedAt: '2024-03-01T10:00:00.000Z', ...setup() });
+    await assertSucceeds(mine(as('alice')).get());
+    await assertSucceeds(mine(as('alice')).set({ supportMode: 'listen' }, { merge: true }));
+    await assertSucceeds(mine(as('alice')).delete());
+  });
+
+  test('Google vouches for the email, but never for someone else’s record', async () => {
+    const google = env
+      .authenticatedContext('alice', { firebase: { sign_in_provider: 'google.com' } })
+      .firestore();
+    await assertSucceeds(mine(google).set({ adultConfirmedAt: now() }));
+    await assertSucceeds(mine(google).get());
+    await existing('bob', { adultConfirmedAt: now() });
+    await assertFails(google.doc('users/bob').get());
+    await assertFails(google.doc('users/bob').set(setup(), { merge: true }));
+  });
+
+  test('records are read one at a time, never searched, even for one’s own', async () => {
+    await existing('alice', { adultConfirmedAt: now() });
+    await assertFails(as('alice').collection('users').where('supportMode', '==', 'listen').get());
+    await assertFails(as('alice').collection('users').limit(1).get());
+  });
+});
+
+describe('under 18', () => {
+  const block = (at = now()) => ({ ageBlockedAt: at });
+  const mine = () => as('alice').doc('users/alice');
+
+  test('an account with no age outcome can be marked, with or without a record', async () => {
+    await assertSucceeds(mine().set(block(), { merge: true }));
+    await env.clearFirestore();
+    await existing('alice', setup());
+    await assertSucceeds(mine().set(block(), { merge: true }));
+  });
+
+  test('after that, nothing in it can change: not the mark, an age outcome or the setup', async () => {
+    await existing('alice', block());
+    await assertFails(mine().set({ adultConfirmedAt: now() }, { merge: true }));
+    await assertFails(mine().set({ adultConfirmedAt: now() }));
+    await assertFails(mine().set({ ageBlockedAt: null }, { merge: true }));
+    await assertFails(mine().set(setup(), { merge: true }));
+    await assertFails(as('bob').doc('users/alice').set(block(), { merge: true }));
+  });
+
+  test('it can still be read, and deleted with the account', async () => {
+    await existing('alice', block());
+    await assertSucceeds(mine().get());
+    await assertSucceeds(mine().delete());
+  });
+
+  test('never beside an age outcome, and never a birth date', async () => {
+    await existing('bob', { adultConfirmedAt: now() });
+    await assertFails(as('bob').doc('users/bob').set(block(), { merge: true }));
+    await assertFails(mine().set({ ...block(), adultConfirmedAt: now() }));
+    await assertFails(mine().set(block('2010-05-01T00:00:00.000Z')));
+    await assertFails(mine().set({ ageBlockedAt: true }));
   });
 });
 

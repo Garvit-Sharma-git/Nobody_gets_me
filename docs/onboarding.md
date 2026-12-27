@@ -12,7 +12,7 @@ Clarity Card.
 | Screen | What people see | What it records |
 | --- | --- | --- |
 | Hook (`auth/index`) | "Nobody Gets Me", three worries drifting slowly round a brain, "One text. A hundred theories." and "Let's figure out what actually happened." **Let's untangle it** pops the worries into "Clarity." (under a second) and opens the age step. **Already have an account? Log in** goes straight to logging in. | Nothing |
-| Age (`auth/age`) | A birth month and year, asked neutrally. Under 18 goes to the under-18 screen before any email. | Only that they're 18 or older (`adultConfirmedAt`), never the month or year |
+| Age (`auth/age`) | A birth month and year, asked neutrally, and the day only if they'd turn 18 this month. Under 18 goes to the under-18 screen before any email. | Only that they're 18 or older (`adultConfirmedAt`), never the date |
 | Exercise (`auth/try`) | "A QUICK EXERCISE · What do you actually know?" A sent message with no reply, and three thoughts. Picking one explains it right under it: "That's a fact." or "That's an assumption.", the same calm colour either way. It can be changed; Skip is top right. | Nothing: made up, never scored, saved, sent to the AI or used for anything else |
 | Sign up (`auth/sign-up`) | "Let's make this yours." **Continue with Google**, **Continue with email** (which opens the form), and **I already have an account**. | The account (see `docs/accounts.md`) |
 
@@ -85,8 +85,8 @@ guide how new Clarity Sessions begin. They won't change conversations you've alr
   onboarding" there; store builds have no way past it.
 - **Signed in without an age on the account** (someone new from Google's log-in screen, or an older
   account): onboarding opens on the same age step. Under 18, a Google account that sign-in just
-  made is deleted and signed out, with no record ever made (see `docs/accounts.md`); an established
-  account is blocked but never deleted by itself, and the under-18 screen offers Delete my account
+  made is deleted and signed out, with no record made (see `docs/accounts.md`); an established
+  account is blocked, on the account too, but never deleted by itself, and the under-18 screen offers Delete my account
   and Log out.
 - **Closed or refreshed mid-way:** before agreeing, they come back to the consent step; after it,
   to the questions with their picks. On the web, a refresh stays on the same step.

@@ -89,7 +89,11 @@ const FAQ = {
     ],
     [
       'Can I delete my information?',
-      '<p>Yes. In Settings you can delete all saved chats, all calls, everything on your device, or your account. Deleting your account also removes your account record and your session counts from our server.</p>',
+      '<p>Yes. In Settings you can delete all saved chats, all calls, everything on your device, or your account. Deleting your account also removes your account record and your session counts from our server. The steps are on the <a href="/privacy#delete-your-account">Privacy page</a>.</p>',
+    ],
+    [
+      'Can I get a copy of my information?',
+      '<p>Yes. In Settings, choose Download my data. You get one file with your saved chats and cards, calls, account details and settings, to read or to take to another service. It’s made on your device.</p>',
     ],
     [
       'Is my information used to train AI models?',
@@ -151,6 +155,14 @@ export const faqPage = {
   faq: FAQ,
 };
 
+/** Where to write about privacy, or that there's nowhere yet. */
+const privacyContact = () =>
+  FACTS.contactEmail
+    ? `<h3>Questions and requests</h3>
+    <p>For anything about your privacy, or if you can’t get into your account, write to <a href="mailto:${FACTS.contactEmail}">${FACTS.contactEmail}</a> from the email you signed up with. We answer within one month.</p>`
+    : `<h3>Questions and requests</h3>
+    <p>There’s no address for privacy questions yet. Until there is, you can download or delete everything yourself in Settings.</p>`;
+
 export const privacyPage = {
   path: '/privacy',
   title: 'Privacy',
@@ -171,7 +183,7 @@ export const privacyPage = {
     </div>
     <h2>What we can tell you now</h2>
     <h3>Your account</h3>
-    <p>Accounts run on Google Firebase. It keeps your sign-in details, such as your email address, and that you confirmed you’re 18 or older. You give your birth month and year once, at sign-up, and only the outcome is kept, never the date.</p>
+    <p>Accounts run on Google Firebase. It keeps your sign-in details, such as your email address, and that you confirmed you’re 18 or older. You give your birth month and year once, at sign-up (and the day only if you’d turn 18 that month), and only the outcome is kept, never the date. If you already have an account and are under 18, that outcome is kept with it until the account is deleted.</p>
     <h3>What you write</h3>
     <p>A conversation you don’t save is kept only while the app is open. To create each reply, what you write is sent through our server to Anthropic, the company that makes the Claude AI models. Before anything is sent, the app removes email addresses and phone numbers it can find. Our server passes your words on without storing them. It keeps only counts linked to your account: the free sessions used this month, and recent requests, so the service can’t be misused.</p>
     <h3>Saved cards and calls</h3>
@@ -180,8 +192,20 @@ export const privacyPage = {
     <p>If you choose to talk, with the mic or on a call, the sound from your microphone is sent through our server to Cartesia, a speech company, which turns it into text as you speak and speaks the guide’s replies. Neither the app nor our server records or keeps the audio. If our speech service can’t be reached, the app may use your browser’s or phone’s own speech recognition instead, which your browser or phone handles under its own terms.</p>
     <h3>What isn’t in the app</h3>
     <p>The app has no advertising or analytics tools built in.</p>
-    <h3>Deleting</h3>
-    <p>In Settings you can delete all saved chats, all calls, everything on your device, or your account. Deleting your account removes your account record and your session counts from our server.</p>
+    <h3>How long it’s kept</h3>
+    <p>What you save on your device stays until you delete it or log out. Your account stays until you delete it. Our server deletes your free-session count once its month is over, the list of sessions it counted after 30 days, and its counts of recent requests within about a day.</p>
+    <h3>A copy of your data</h3>
+    <p>In Settings, choose Download my data. You get one file with your saved chats and cards, calls, account details and settings, as plain text to read or as JSON to take to another service. It’s made on your device. Anyone who has the file can read it, so keep it somewhere private.</p>
+    <h2 id="delete-your-account">Delete your account</h2>
+    <ol>
+      <li><a href="${FACTS.appUrl}${FACTS.logInPath}">Log in</a> to the app. If you logged in more than a few minutes ago, log out and back in first.</li>
+      <li>Open Settings, and find Account at the top.</li>
+      <li>Tap Delete my account, then tap it again to confirm.</li>
+    </ol>
+    <p>That deletes your sign-in, your account’s record, your session counts on our server, and everything saved on the device you’re using. The app says your account is deleted only once all of it is done. Another device you’re logged in on keeps what was saved there until you log out on it.</p>
+    <p>Backups our providers make can hold what was deleted a little longer: up to 7 days for session counts, and up to 180 days for sign-in details.</p>
+    <p>To keep your account and delete only some of it, Settings also has Delete all saved chats, Delete all calls and Delete everything.</p>
+    ${privacyContact()}
     <h3>Not emergency help</h3>
     <p>Nobody Gets Me can’t respond to emergencies. If you might be in danger, contact your local emergency number or a crisis line.</p>
   </div>
@@ -214,7 +238,9 @@ export const termsPage = {
 export const contactPage = {
   path: '/contact',
   title: 'Contact',
-  description: 'How to reach Nobody Gets Me. A contact address isn’t available yet.',
+  description: FACTS.contactEmail
+    ? 'How to reach Nobody Gets Me, including with questions about your privacy.'
+    : 'How to reach Nobody Gets Me. A contact address isn’t available yet.',
   body: () => `
 <section class="page-hero" aria-labelledby="contact-title">
   <div class="wrap">
@@ -224,10 +250,14 @@ export const contactPage = {
 </section>
 <section class="chapter section--flush-top">
   <div class="wrap legal">
-    <div class="notice" role="note">
+    ${
+      FACTS.contactEmail
+        ? privacyContact()
+        : `<div class="notice" role="note">
       <h2>Contact details aren’t available yet</h2>
       <p>We don’t have a public contact address or form ready yet. We’ll add one here as soon as there’s someone ready to read and answer what you send.</p>
-    </div>
+    </div>`
+    }
     <h2>If you need help now</h2>
     <p>Nobody Gets Me can’t respond to emergencies. If you might be in danger, contact your local emergency number.</p>
     ${HELP_LINES}

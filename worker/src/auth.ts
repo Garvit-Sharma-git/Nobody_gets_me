@@ -4,6 +4,7 @@
  */
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 
+import { requireAdult } from './age.js';
 import { emailNotConfirmed, notSignedIn } from './errors.js';
 import { tokenOf } from './tokens.js';
 
@@ -13,8 +14,21 @@ const GOOGLE_KEYS = createRemoteJWKSet(
   ),
 );
 
-/** The signed-in person's id, once their email is confirmed or Google vouched for it. */
+/**
+ * The signed-in person's id, once their account has also confirmed being 18 or older. Everything
+ * the Worker does for a person goes through this, unless it has a reason to use `signedInAnyAge`.
+ */
 export async function signedIn(request: Request, projectId: string): Promise<string> {
+  const uid = await signedInAnyAge(request, projectId);
+  await requireAdult(uid, tokenOf(request) ?? '', projectId);
+  return uid;
+}
+
+/**
+ * The signed-in person's id, once their email is confirmed or Google vouched for it, whatever
+ * their age: for deleting an account, and for spotting a crisis before anything else is checked.
+ */
+export async function signedInAnyAge(request: Request, projectId: string): Promise<string> {
   const token = tokenOf(request);
   if (!token) {
     throw notSignedIn();

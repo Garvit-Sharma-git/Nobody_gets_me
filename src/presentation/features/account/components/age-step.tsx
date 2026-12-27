@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { isAdult, isPlausibleBirthYear } from '@/domain/account/account';
+import { isAdult, isPlausibleBirthYear, isRealDay, needsBirthDay } from '@/domain/account/account';
 import { Button } from '@/presentation/components/button';
 import { Chip } from '@/presentation/components/chip';
 import { ThemedText } from '@/presentation/components/themed-text';
@@ -30,7 +30,8 @@ const MONTH_NAMES = [
 /**
  * A birth month and year, asked the same way wherever it's needed: before signing up, and for
  * someone new who signed in with Google straight from the log-in screen. The question doesn't hint
- * at an answer, and the date itself is never kept or passed on: only whether it's 18 or older.
+ * at an answer, and the date itself is never kept or passed on: only whether it's 18 or older. The
+ * day is asked only when the month and year can't settle it.
  */
 export function AgeStep({
   onAdult,
@@ -47,7 +48,9 @@ export function AgeStep({
 }) {
   const [month, setMonth] = useState<number | null>(null);
   const [year, setYear] = useState('');
+  const [day, setDay] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
+  const asksDay = month !== null && year.length === 4 && needsBirthDay(Number(year), month);
 
   const go = () => {
     const born = Number(year);
@@ -55,7 +58,11 @@ export function AgeStep({
       setProblem('Pick the month, and type the year as four digits, like 2001.');
       return;
     }
-    if (isAdult(born, month)) {
+    if (asksDay && !isRealDay(born, month, Number(day))) {
+      setProblem('Type the day of the month as a number, like 14.');
+      return;
+    }
+    if (isAdult(born, month, asksDay ? Number(day) : null)) {
       onAdult();
     } else {
       onUnder();
@@ -70,7 +77,7 @@ export function AgeStep({
         <Button
           testID="age-continue"
           label={saving ? 'Saving…' : failed ? 'Retry' : 'Continue'}
-          disabled={month === null || year.length !== 4 || saving}
+          disabled={month === null || year.length !== 4 || (asksDay && !day) || saving}
           onPress={go}
         />
       }>
@@ -107,6 +114,22 @@ export function AgeStep({
         }}
         onSubmitEditing={go}
       />
+      {asksDay ? (
+        <AuthField
+          testID="age-day"
+          label="Day"
+          placeholder="DD"
+          keyboardType="number-pad"
+          maxLength={2}
+          autoComplete="birthdate-day"
+          value={day}
+          onChangeText={(text) => {
+            setProblem(null);
+            setDay(text.replace(/\D/g, ''));
+          }}
+          onSubmitEditing={go}
+        />
+      ) : null}
       {problem ? <AuthNote text={problem} /> : null}
       {failed && !problem ? <AuthNote text={SAVE_PROBLEM} /> : null}
     </AuthScreen>

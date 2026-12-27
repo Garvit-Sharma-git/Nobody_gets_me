@@ -35,7 +35,7 @@ const layers = [
   ),
   only(
     ['src/app/**', 'src/presentation/**'],
-    '^(\\.|@/infrastructure/|zustand|zod|firebase|@react-native-google-signin/|@react-native-async-storage/|expo-(crypto|secure-store|notifications|local-authentication|localization|speech|image-picker|file-system|text-extractor))',
+    '^(\\.|@/infrastructure/|zustand|zod|firebase|@react-native-google-signin/|@react-native-async-storage/|expo-(crypto|secure-store|notifications|local-authentication|localization|speech|image-picker|file-system|sharing|text-extractor))',
     'Screens reach stores, use cases and the phone through @/composition.',
   ),
 ];

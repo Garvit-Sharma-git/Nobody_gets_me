@@ -14,6 +14,7 @@ export function ConfirmButton({
   confirmLabel,
   onConfirm,
   variant = 'danger',
+  busyLabel = null,
   testID,
 }: {
   label: string;
@@ -21,6 +22,8 @@ export function ConfirmButton({
   onConfirm: () => void;
   /** Quiet suits a choice that isn't destructive, only final. */
   variant?: 'danger' | 'quiet';
+  /** Set while it's being done: shown instead of the label, and nothing can be tapped. */
+  busyLabel?: string | null;
   testID?: string;
 }) {
   const [armedAt, setArmedAt] = useState<number | null>(null);
@@ -32,7 +35,8 @@ export function ConfirmButton({
     <Button
       testID={testID}
       variant={variant}
-      label={armed ? confirmLabel : label}
+      label={busyLabel ?? (armed ? confirmLabel : label)}
+      disabled={busyLabel !== null}
       accessibilityHint={armed ? 'Tap again to confirm' : undefined}
       onPress={() => {
         if (armedAt === null) {
