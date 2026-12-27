@@ -209,8 +209,8 @@ call screen.
   both.
 - **Photos stay on the phone.** A photo the person picks is read on the phone, its words go
   into the message box for them to check, and the picker's copy is deleted straight away. The
-  photo is never uploaded, sent to the AI or kept; only the words they send are used, with emails,
-  numbers, links and handles removed as usual. Voice typing records nothing either.
+  photo is never uploaded, sent to the AI or kept; only the words they send are used, with names,
+  addresses, emails, numbers, links and handles hidden as usual. Voice typing records nothing either.
 - **Safety comes first.** What someone writes is checked on the phone before any AI call. Crisis
   words open a support screen with free lines and no analysis. Abuse or control is named plainly,
   the right lines are offered, and other perspectives are left out (`withSafety`).
@@ -227,7 +227,16 @@ The app only talks to `reflectionEngine`, chosen in `src/composition/backend.ts`
   developers who set `EXPO_PUBLIC_DEMO_AI=1`. It never reaches people: a build without the AI set
   up says it couldn't reach the AI instead of answering with a script.
 - **Real AI:** the AI Worker's `/reflect` (`worker/`), on with `EXPO_PUBLIC_USE_REMOTE_AI=1` and
-  `EXPO_PUBLIC_AI_URL` once Firebase is configured. Emails, phone numbers and chat names are removed on the phone first.
+  `EXPO_PUBLIC_AI_URL` once Firebase is configured. Personal details are hidden on the phone first.
+
+**Hiding who people are** (`src/domain/privacy/mask.ts`): `createMasker` reads the whole request, so
+the same person is `[Person 1]` in every turn, and hides street addresses, emails, phone and account
+numbers, links and social handles as `[address]`, `[email]` and so on. The phone puts names back into
+the answer, and a detail when the request held only one of its kind; what each stands for never leaves
+the phone. Names come from a list (`names.ts`) and from the words around them ("my friend Zorin"), so
+it isn't complete: a rare name with no such clue, a name in another script, workplaces, schools and
+towns still get through. The Worker repeats it from copies in `worker/src/shared/`, for apps that
+missed something. What must be hidden, and what must be left alone, is in `__tests__/mask-test.ts`.
 
 The function receives `{ action, ...payload }`. Answers are validated against `src/infrastructure/ai/schemas.ts`.
 
