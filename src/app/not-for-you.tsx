@@ -11,9 +11,10 @@ import { Icon } from '@/presentation/components/icon';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { AUTH_ERROR_TEXT } from '@/presentation/features/account/auth-errors';
 import { AuthNote } from '@/presentation/features/account/components/auth-note';
+import { DeletedNote } from '@/presentation/features/account/components/deleted-note';
 import { OnboardingScreen } from '@/presentation/features/onboarding/components/onboarding-screen';
 import { HelplineList } from '@/presentation/features/safety/helpline-list';
-import { useAuthUser } from '@/presentation/hooks/use-auth';
+import { useAccountDeletion, useAuthUser } from '@/presentation/hooks/use-auth';
 import { useTheme } from '@/presentation/hooks/use-theme';
 import { radius, spacing } from '@/presentation/theme/tokens';
 
@@ -27,6 +28,7 @@ export default function NotForYouScreen() {
   const { colors } = useTheme();
   const help = localHelp();
   const user = useAuthUser();
+  const deleting = useAccountDeletion() === 'working';
   const [problem, setProblem] = useState<string | null>(null);
   return (
     <OnboardingScreen
@@ -40,6 +42,7 @@ export default function NotForYouScreen() {
                 testID="under-18-delete-account"
                 label="Delete my account"
                 confirmLabel="Tap again to delete your account for good"
+                busyLabel={deleting ? 'Deleting your account…' : null}
                 onConfirm={() => {
                   setProblem(null);
                   void deleteAccount().then((result) => {
@@ -53,11 +56,14 @@ export default function NotForYouScreen() {
                 testID="under-18-log-out"
                 variant="quiet"
                 label="Log out"
+                disabled={deleting}
                 onPress={() => void logOut()}
               />
               {problem ? <AuthNote text={problem} /> : null}
             </>
-          ) : null}
+          ) : (
+            <DeletedNote />
+          )}
           {__DEV__ ? (
             <Button
               testID="dev-restart-onboarding"

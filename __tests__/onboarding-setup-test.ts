@@ -9,6 +9,7 @@ import type { ReflectionEngine } from '@/application/ports/reflection-engine';
 import { useOnboardingStore } from '@/composition/stores';
 import { ENABLE_PLUS_PURCHASES } from '@/config/features';
 import {
+  getAppStatus,
   initialOnboardingData,
   ONBOARDING_STEPS,
   STEP_LABELS,
@@ -47,6 +48,7 @@ const user = (setup: AccountSetup | null, adultConfirmedAt: string | null = at):
   id: 'u1',
   email: 'sam@example.com',
   adultConfirmedAt,
+  ageBlockedAt: null,
   setup,
   newAccount: false,
 });
@@ -112,10 +114,13 @@ describe('what the account remembers', () => {
     expect(withAccountSetup(local, user(null))).toEqual({ ...local, adultConfirmedAt: at });
   });
 
-  test('being under 18 is only ever the phone’s to say', () => {
+  test('being under 18 is kept from either, so cleared storage doesn’t open the app again', () => {
     const blocked = { ...initialOnboardingData, ageBlockedAt: at };
     expect(withAccountSetup(blocked, user(finished)).ageBlockedAt).toBe(at);
     expect(withAccountSetup(initialOnboardingData, user(finished)).ageBlockedAt).toBeNull();
+    const account = { ...user(null, null), ageBlockedAt: later };
+    const merged = withAccountSetup(initialOnboardingData, account);
+    expect(getAppStatus(merged, 'v2', true)).toBe('blocked');
   });
 
   test('anything out of shape in the record counts as not chosen', () => {
@@ -151,6 +156,8 @@ describe('what the account remembers', () => {
     });
   });
 });
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('onboarding’s choices, confirmed by the account', () => {
   function setUp(signedIn: AuthUser | null = user(null)) {
@@ -267,6 +274,45 @@ describe('onboarding’s choices, confirmed by the account', () => {
     const { onboarding, saved } = setUp(user(null, at));
     expect(await onboarding.confirmAdult()).toBe(true);
     expect(saved).toEqual([]);
+  });
+
+  test('under 18 closes the phone at once, then the account, once', async () => {
+    const { onboarding, saved } = setUp(user(null, null));
+    onboarding.blockAsUnderage();
+    expect(useOnboardingStore.getState().ageBlockedAt).not.toBeNull();
+    await flush();
+    expect(saved).toEqual([{ ageBlockedAt: later }]);
+  });
+
+  test('an under-18 answer the account didn’t get is told again when the app opens', async () => {
+    const { onboarding, saved, fail } = setUp(user(null, null));
+    fail();
+    onboarding.blockAsUnderage();
+    await flush();
+    expect(saved).toEqual([]);
+    onboarding.adopt(user(null, null));
+    await flush();
+    expect(saved).toEqual([{ ageBlockedAt: later }]);
+    expect(useOnboardingStore.getState().ageBlockedAt).not.toBeNull();
+  });
+
+  test('an account that’s 18 or older, or just made, is never marked under 18', async () => {
+    const adult = setUp(user(null));
+    adult.onboarding.blockAsUnderage();
+    adult.onboarding.adopt(user(null));
+    const fresh = setUp({ ...user(null, null), newAccount: true });
+    fresh.onboarding.blockAsUnderage();
+    await flush();
+    expect([...adult.saved, ...fresh.saved]).toEqual([]);
+  });
+
+  test('an existing user whose age outcome never reached the account tells it on opening', async () => {
+    const { onboarding, saved } = setUp(user(finished, null));
+    useOnboardingStore.setState({ ...initialOnboardingData, adultConfirmedAt: at });
+    onboarding.adopt(user(finished, null));
+    await flush();
+    expect(saved).toEqual([{ adultConfirmedAt: later }]);
+    expect(useOnboardingStore.getState()).toMatchObject({ adultConfirmedAt: at, completedAt: at });
   });
 
   test('nothing is written before there’s an account', async () => {

@@ -808,6 +808,7 @@ describe('settings and privacy', () => {
 
     expect(await screen.findByTestId('auth-create')).toBeTruthy();
     expect(auth.user()).toBeNull();
+    expect(await screen.findByText(/^Your account is deleted, and so is/)).toBeTruthy();
   });
 
   test('withdrawing consent goes back to the promise step', async () => {

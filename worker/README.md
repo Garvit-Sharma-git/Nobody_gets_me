@@ -6,13 +6,16 @@ Spark plan. A port of the FastAPI server in `server/`.
 | Endpoint | What it does |
 | --- | --- |
 | `POST /reflect` | `converse`, `follow-ups`, `clarify`, `draft` and `understand`, as in `docs/core-app.md`. Checks for crisis words before anything else, counts three free sessions a month, limits requests, and holds every answer to the app's contract and tone rules. |
-| `POST /forget` | Deletes what's kept for an account, when the person deletes it. |
+| `POST /forget` | Deletes what's kept for an account, when the person deletes it. Works at any age. |
 | `POST /speak` | `{ text, voice: { gender, style }, language? }`: one of the guide's lines, spoken by Cartesia, as an MP3 stream. Emails and phone numbers are removed first. |
 | `GET /listen` | A WebSocket (`?sample_rate=16000&language=en`) handed straight to Cartesia's streaming speech to text, with the key added. The phone sends 16-bit mono sound and gets Cartesia's `transcript` and `done` messages back. |
 
 All need the person's Firebase ID token as `Authorization: Bearer <token>`. It's checked
 against Google's public keys for Firebase, so the Worker holds no Google secret, and `/reflect`
-also needs a confirmed email (or Google). The only secrets are the Claude and Cartesia API keys.
+also needs a confirmed email (or Google). All but `/forget` also need the account's Firestore
+record to say the person is 18 or older (`src/age.ts`), read with that same token; otherwise the
+answer is `age_not_confirmed` or `under_age`. Deploy the Firestore rules and the app before a
+Worker with this check, so accounts whose age never reached their record can put it there first. The only secrets are the Claude and Cartesia API keys.
 The voice endpoints have their own limit: 60 requests a minute and 1,500 a day for each person.
 
 ## Support modes

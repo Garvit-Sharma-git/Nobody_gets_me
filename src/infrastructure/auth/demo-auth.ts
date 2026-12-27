@@ -4,6 +4,7 @@ import type { AccountRecord } from '@/application/ports/account-record';
 import type { AuthResult, AuthService, AuthUser } from '@/application/ports/auth';
 import {
   adultOf,
+  blockedOf,
   CLEARED_SETUP,
   setupOf,
   type StoredRecord,
@@ -71,6 +72,7 @@ async function signIn(
     id: `demo-${email}`,
     email,
     adultConfirmedAt: adultOf(record),
+    ageBlockedAt: blockedOf(record),
     setup: setupOf(record),
     newAccount,
   };
@@ -97,7 +99,12 @@ export const demoAuth: AuthService = {
         // A session saved before accounts remembered how the app was set up has no `setup`.
         cell.set(
           user
-            ? { ...user, setup: user.setup ?? null, newAccount: user.newAccount ?? false }
+            ? {
+                ...user,
+                ageBlockedAt: user.ageBlockedAt ?? null,
+                setup: user.setup ?? null,
+                newAccount: user.newAccount ?? false,
+              }
             : null,
         );
       } catch {

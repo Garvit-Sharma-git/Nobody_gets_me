@@ -2,7 +2,8 @@ rules_version = '2';
 
 // Each account may read and change only its own record, and delete it with the account. The
 // record holds when the person confirmed they're 18 or older (never their birthday), which can't
-// change once it's there, and how they set the app up: when they agreed to the privacy notice and
+// change once it's there, or that their age step said under 18, after which nothing in it can
+// change; and how they set the app up: when they agreed to the privacy notice and
 // which version, when they finished onboarding, up to three kinds of situation, and what helps
 // them most. Free-session counts, request limits and plans are kept by the AI Worker, not here, so
 // nothing in this record can unlock anything. Nothing anyone writes is stored here: saved chats
@@ -32,6 +33,7 @@ service cloud.firestore {
       function validRecord(data) {
         return data.keys().hasOnly([
             'adultConfirmedAt',
+            'ageBlockedAt',
             'privacyConsent',
             'safetyAcknowledgedAt',
             'onboardingCompletedAt',
@@ -39,6 +41,7 @@ service cloud.firestore {
             'supportMode'
           ])
           && optionalMoment(data, 'adultConfirmedAt')
+          && optionalMoment(data, 'ageBlockedAt')
           && optionalMoment(data, 'safetyAcknowledgedAt')
           && optionalMoment(data, 'onboardingCompletedAt')
           && (!('privacyConsent' in data)
@@ -77,14 +80,30 @@ service cloud.firestore {
           && (before == null || !('adultConfirmedAt' in before) || before.adultConfirmedAt == null);
       }
 
+      function isSet(data, key) {
+        return key in data && data[key] != null;
+      }
+
+      // Under 18: only for an account with no age outcome, dated as it happens. The record can
+      // then only be read, or deleted with the account.
+      function mayBlock(before, after) {
+        return !isSet(after, 'ageBlockedAt')
+          || (!isSet(after, 'adultConfirmedAt')
+            && (before == null || !isSet(before, 'adultConfirmedAt'))
+            && isRecentConfirmation(after.ageBlockedAt));
+      }
+
       allow read: if isOwner();
       allow create: if isOwner()
         && validRecord(request.resource.data)
+        && mayBlock(null, request.resource.data)
         && (!addsAgeOutcome(null, request.resource.data)
           || isRecentConfirmation(request.resource.data.adultConfirmedAt));
       // The age outcome is written once: an update may add it, never change or remove it.
       allow update: if isOwner()
+        && !isSet(resource.data, 'ageBlockedAt')
         && validRecord(request.resource.data)
+        && mayBlock(resource.data, request.resource.data)
         && (!('adultConfirmedAt' in resource.data)
           || resource.data.adultConfirmedAt == null
           || request.resource.data.adultConfirmedAt == resource.data.adultConfirmedAt)

@@ -4,13 +4,16 @@
  * - `POST /forget`: deletes what's kept for an account, when the person deletes it.
  * - `POST /speak`: one of the guide's lines, spoken by Cartesia, as MP3.
  * - `GET /listen`: a WebSocket to Cartesia's speech to text, for calls and voice typing.
- * All need the person's Firebase ID token as `Authorization: Bearer <token>`.
+ * All need the person's Firebase ID token as `Authorization: Bearer <token>`, and all but `/forget`
+ * an account that confirmed being 18 or older (age.ts).
  */
 import { DEFAULT_MODEL } from './ai.js';
-import { signedIn } from './auth.js';
+import { forgetAge, requireAdult } from './age.js';
+import { signedIn, signedInAnyAge } from './auth.js';
 import { requestSchema } from './contract.js';
 import { ApiError, invalidRequest } from './errors.js';
-import { Reflect } from './reflect.js';
+import { Reflect, stopForCrisis } from './reflect.js';
+import { tokenOf } from './tokens.js';
 import { forget, limitRequests } from './usage.js';
 import { listen, speak, speakSchema, type VoiceEnv } from './voice.js';
 
@@ -82,7 +85,7 @@ export default {
         return json(405, { error: { code: 'method_not_allowed', message: 'Use POST.' } }, cors);
       }
       if (path === '/reflect') {
-        const uid = await signedIn(request, env.FIREBASE_PROJECT_ID);
+        const uid = await signedInAnyAge(request, env.FIREBASE_PROJECT_ID);
         const parsed = requestSchema.safeParse(await readBody(request));
         if (!parsed.success) {
           // The issue paths only, never the values, which could be what someone wrote.
@@ -94,6 +97,9 @@ export default {
           );
           throw invalidRequest();
         }
+        // Crisis words come first, so help is never held back by the age check.
+        stopForCrisis(parsed.data);
+        await requireAdult(uid, tokenOf(request) ?? '', env.FIREBASE_PROJECT_ID);
         const reflect = new Reflect(
           env.DB,
           env.ANTHROPIC_API_KEY ?? '',
@@ -113,7 +119,9 @@ export default {
         return spoken;
       }
       if (path === '/forget') {
-        await forget(env.DB, await signedIn(request, env.FIREBASE_PROJECT_ID));
+        const uid = await signedInAnyAge(request, env.FIREBASE_PROJECT_ID);
+        await forget(env.DB, uid);
+        forgetAge(uid);
         return json(200, { forgotten: true }, cors);
       }
       return json(404, { error: { code: 'not_found', message: 'Nothing here.' } }, cors);

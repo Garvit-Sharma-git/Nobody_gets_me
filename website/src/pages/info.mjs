@@ -171,7 +171,7 @@ export const privacyPage = {
     </div>
     <h2>What we can tell you now</h2>
     <h3>Your account</h3>
-    <p>Accounts run on Google Firebase. It keeps your sign-in details, such as your email address, and that you confirmed you’re 18 or older. You give your birth month and year once, at sign-up, and only the outcome is kept, never the date.</p>
+    <p>Accounts run on Google Firebase. It keeps your sign-in details, such as your email address, and that you confirmed you’re 18 or older. You give your birth month and year once, at sign-up (and the day only if you’d turn 18 that month), and only the outcome is kept, never the date. If you already have an account and are under 18, that outcome is kept with it until the account is deleted.</p>
     <h3>What you write</h3>
     <p>A conversation you don’t save is kept only while the app is open. To create each reply, what you write is sent through our server to Anthropic, the company that makes the Claude AI models. Before anything is sent, the app removes email addresses and phone numbers it can find. Our server passes your words on without storing them. It keeps only counts linked to your account: the free sessions used this month, and recent requests, so the service can’t be misused.</p>
     <h3>Saved cards and calls</h3>

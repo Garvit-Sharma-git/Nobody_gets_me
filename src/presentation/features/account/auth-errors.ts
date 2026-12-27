@@ -13,6 +13,8 @@ export const AUTH_ERROR_TEXT: Record<AuthError, string> = {
   cancelled: 'Google sign-in was closed before it finished.',
   'needs-recent-login':
     'For your safety, log out and log back in, then delete your account straight away.',
+  'delete-unfinished':
+    'Your account isn’t fully deleted yet. Check your internet, then tap Delete my account again to finish.',
   'google-unavailable':
     'Google sign-in can’t open here. Use your email instead, or try again later.',
   unknown: 'Something went wrong on our side. Please try again.',

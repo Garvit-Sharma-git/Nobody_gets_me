@@ -106,6 +106,41 @@ describe('whose record', () => {
   });
 });
 
+describe('under 18', () => {
+  const block = (at = now()) => ({ ageBlockedAt: at });
+  const mine = () => as('alice').doc('users/alice');
+
+  test('an account with no age outcome can be marked, with or without a record', async () => {
+    await assertSucceeds(mine().set(block(), { merge: true }));
+    await env.clearFirestore();
+    await existing('alice', setup());
+    await assertSucceeds(mine().set(block(), { merge: true }));
+  });
+
+  test('after that, nothing in it can change: not the mark, an age outcome or the setup', async () => {
+    await existing('alice', block());
+    await assertFails(mine().set({ adultConfirmedAt: now() }, { merge: true }));
+    await assertFails(mine().set({ adultConfirmedAt: now() }));
+    await assertFails(mine().set({ ageBlockedAt: null }, { merge: true }));
+    await assertFails(mine().set(setup(), { merge: true }));
+    await assertFails(as('bob').doc('users/alice').set(block(), { merge: true }));
+  });
+
+  test('it can still be read, and deleted with the account', async () => {
+    await existing('alice', block());
+    await assertSucceeds(mine().get());
+    await assertSucceeds(mine().delete());
+  });
+
+  test('never beside an age outcome, and never a birth date', async () => {
+    await existing('bob', { adultConfirmedAt: now() });
+    await assertFails(as('bob').doc('users/bob').set(block(), { merge: true }));
+    await assertFails(mine().set({ ...block(), adultConfirmedAt: now() }));
+    await assertFails(mine().set(block('2010-05-01T00:00:00.000Z')));
+    await assertFails(mine().set({ ageBlockedAt: true }));
+  });
+});
+
 describe('what a record may hold', () => {
   beforeEach(async () => {
     await existing('alice', { adultConfirmedAt: now() });

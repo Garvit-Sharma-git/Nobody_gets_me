@@ -422,9 +422,39 @@ describe('onboarding', () => {
     expect(await screen.findByText('Come back at 18')).toBeTruthy();
     expect(discard).not.toHaveBeenCalled();
     expect(auth.user()).not.toBeNull();
-    // The existing way to delete an account is there, and nothing new is saved.
+    // The existing way to delete an account is there. The account keeps the outcome only, so
+    // clearing this browser's storage and signing in again doesn't open the app.
     expect(screen.getByTestId('under-18-delete-account')).toBeTruthy();
-    expect(await record()).toEqual({});
+    await settle();
+    expect(await record()).toEqual({ ageBlockedAt: expect.any(String) });
+    await act(async () => {
+      await auth.logOut();
+      useOnboardingStore.getState().reset();
+      await auth.logIn('sam@example.com', 'a-good-password');
+    });
+    expect(await screen.findByText('Come back at 18')).toBeTruthy();
+  });
+
+  test('someone turning 18 this month is asked the day, and is 18 only from the birthday', async () => {
+    const realNow = Date.now();
+    try {
+      await signIn({ age: false });
+      await renderRouter(routes, { initialUrl: '/' });
+      jest.setSystemTime(new Date(2026, 11, 20, 12));
+      await fireEvent.press(await screen.findByTestId('age-month-11'));
+      await fireEvent.changeText(screen.getByTestId('age-year'), '2008');
+      expect(screen.queryByTestId('age-day')).toBeNull();
+      await fireEvent.press(screen.getByTestId('age-month-12'));
+      expect(screen.getByTestId('age-continue')).toBeDisabled();
+      await fireEvent.changeText(screen.getByTestId('age-day'), '32');
+      await fireEvent.press(screen.getByTestId('age-continue'));
+      expect(screen.getByText(/Type the day of the month/)).toBeTruthy();
+      await fireEvent.changeText(screen.getByTestId('age-day'), '21');
+      await fireEvent.press(screen.getByTestId('age-continue'));
+      expect(await screen.findByText('Come back at 18')).toBeTruthy();
+    } finally {
+      jest.setSystemTime(realNow);
+    }
   });
 
   test('an account that gave its age isn’t asked again', async () => {

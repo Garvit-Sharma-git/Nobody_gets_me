@@ -22,6 +22,7 @@ import {
 } from '@/composition/stores';
 import type { CallOpening, CallVoice } from '@/domain/calls/types';
 import { reminderScheduler } from '@/infrastructure/device/reminders';
+import { clearing, eraseSaved } from '@/infrastructure/storage/erase';
 
 const guideDeps = {
   engine: reflectionEngine,
@@ -91,12 +92,61 @@ const clearEverything = createDeleteEverything(everythingOnThisPhone);
 /**
  * Logging out, or after deleting the account: this phone only. Being under 18 stays, so logging
  * out, or deleting an account, never opens the app to someone it turned away.
+ *
+ * What's on screen is cleared at once. Then the saved entries themselves are removed, and true
+ * means each was checked to be gone. If not, or if the app closes first, `finishClearing` carries
+ * on the next time it opens.
  */
-export function clearThisPhone(): void {
+export async function clearThisPhone(): Promise<boolean> {
+  const started = clearing.start();
   const { ageBlockedAt } = useOnboardingStore.getState();
   clearEverything();
   if (ageBlockedAt) {
     useOnboardingStore.setState({ ageBlockedAt });
+  }
+  await started;
+  const erased = await eraseSaved();
+  if (erased) {
+    await clearing.done();
+  }
+  return erased;
+}
+
+const sealedStores = [useReflectionsStore, useCallsStore, useFeedbackStore];
+
+/** How long to wait for a store that can't be read, such as while the keystore is unavailable. */
+const READ_WITHIN_MS = 3000;
+
+const hydrated = (store: (typeof sealedStores)[number]) =>
+  new Promise<void>((resolve) => {
+    if (store.persist.hasHydrated()) {
+      resolve();
+      return;
+    }
+    const finish = () => {
+      stop();
+      clearTimeout(timer);
+      resolve();
+    };
+    const stop = store.persist.onFinishHydration(finish);
+    const timer = setTimeout(finish, READ_WITHIN_MS);
+  });
+
+/**
+ * As the app opens: finishes clearing this phone if that was started and never confirmed. Does
+ * nothing otherwise, so nobody's saved chats are ever touched by simply opening the app.
+ */
+export async function finishClearing(): Promise<void> {
+  if (!(await clearing.wasStarted())) {
+    return;
+  }
+  // Reading the old entries finishes first, so it can't bring them back.
+  await Promise.all(sealedStores.map(hydrated));
+  savedCards.removeAll();
+  useCallsStore.getState().clear();
+  useFeedbackStore.getState().clear();
+  if (await eraseSaved()) {
+    await clearing.done();
   }
 }
 
@@ -110,6 +160,6 @@ export async function deleteEverything(): Promise<boolean> {
   if (!(await onboarding.forgetSetup())) {
     return false;
   }
-  clearThisPhone();
+  await clearThisPhone();
   return true;
 }
