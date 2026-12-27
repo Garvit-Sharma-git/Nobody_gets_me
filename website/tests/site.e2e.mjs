@@ -1804,6 +1804,12 @@ test.describe('other pages', () => {
     await expect(page.locator('main')).not.toContainText(
       /encrypted|never sold|100% secure|completely private|fully secure/i,
     );
+    // The footer's link lands on the steps, which send people into the app to log in.
+    await page.locator('footer').getByRole('link', { name: 'Delete your account' }).click();
+    await expect(page).toHaveURL(/\/privacy#delete-your-account$/);
+    await expect(page.locator('#delete-your-account')).toBeInViewport();
+    await expect(page.locator('.legal ol li')).toHaveCount(3);
+    await expect(page.locator('.legal ol a')).toHaveAttribute('href', /\/auth\/log-in$/);
     await page.goto('/terms');
     await expect(page.locator('.notice')).toContainText('require legal review');
     await page.goto('/contact');

@@ -60,6 +60,17 @@ for (const [key, value] of Object.entries({ freeSessions, monthly, yearly })) {
   }
 }
 
+// The privacy address, from the app's own setting, so both always show the same one.
+const contact = readFileSync(
+  fileURLToPath(new URL('../../src/domain/privacy/contact.ts', import.meta.url)),
+  'utf8',
+).match(/PRIVACY_CONTACT_EMAIL: string \| null = (?:null|'([^'\s@]+@[^'\s@]+)');/);
+if (!contact) {
+  throw new Error(
+    "website/src/facts.mjs: couldn't read the address in src/domain/privacy/contact.ts",
+  );
+}
+
 export const FACTS = {
   site: 'https://nobodygetsmee.com',
   name: 'Nobody Gets Me',
@@ -75,10 +86,11 @@ export const FACTS = {
   habits,
   /** No payment provider is connected, so Plus can't be bought yet. */
   plusPurchasable: false,
-  /** No approved privacy policy, terms of service or contact address exists yet. */
+  /** No approved privacy policy or terms of service exists yet. */
   privacyPolicyApproved: false,
   termsApproved: false,
-  contactEmail: null,
+  /** Null until there's an inbox someone reads (src/domain/privacy/contact.ts). */
+  contactEmail: contact[1] ?? null,
   /** The phone apps aren't published in either store. */
   storeListings: { appStore: null, googlePlay: null },
 };

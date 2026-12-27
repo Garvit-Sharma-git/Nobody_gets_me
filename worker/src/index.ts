@@ -2,10 +2,13 @@
  * The AI behind a Nobody Gets Me session, on Cloudflare Workers:
  * - `POST /reflect`: follow-ups, clarify, draft and understand, as in docs/core-app.md.
  * - `POST /forget`: deletes what's kept for an account, when the person deletes it.
+ * - `POST /my-data`: what's kept for an account, for the person's own copy of their data.
  * - `POST /speak`: one of the guide's lines, spoken by Cartesia, as MP3.
  * - `GET /listen`: a WebSocket to Cartesia's speech to text, for calls and voice typing.
  * All need the person's Firebase ID token as `Authorization: Bearer <token>`, and all but `/forget`
- * an account that confirmed being 18 or older (age.ts).
+ * and `/my-data` an account that confirmed being 18 or older (age.ts).
+ *
+ * Every hour it also deletes what's no longer needed (upkeep.ts).
  */
 import { DEFAULT_MODEL } from './ai.js';
 import { forgetAge, requireAdult } from './age.js';
@@ -14,7 +17,8 @@ import { requestSchema } from './contract.js';
 import { ApiError, invalidRequest } from './errors.js';
 import { Reflect, stopForCrisis } from './reflect.js';
 import { tokenOf } from './tokens.js';
-import { forget, limitRequests } from './usage.js';
+import { upkeep } from './upkeep.js';
+import { forget, held, limitRequests } from './usage.js';
 import { listen, speak, speakSchema, type VoiceEnv } from './voice.js';
 
 type Env = VoiceEnv & {
@@ -23,6 +27,10 @@ type Env = VoiceEnv & {
   FIREBASE_PROJECT_ID: string;
   ALLOWED_ORIGINS: string;
   AI_MODEL?: string;
+  /** "delete" to delete accounts whose email was never confirmed; anything else only counts them. */
+  UNCONFIRMED_ACCOUNTS?: string;
+  /** A Google service account's key, as JSON, that may only list and delete accounts. */
+  FIREBASE_UPKEEP_KEY?: string;
 };
 
 const MAX_BODY_BYTES = 256 * 1024;
@@ -62,6 +70,10 @@ async function readBody(request: Request): Promise<unknown> {
 }
 
 export default {
+  async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
+    await upkeep(env);
+  },
+
   async fetch(request: Request, env: Env): Promise<Response> {
     const cors = corsHeaders(request, env);
     if (request.method === 'OPTIONS') {
@@ -117,6 +129,12 @@ export default {
         const spoken = await speak(env, parsed.data);
         Object.entries(cors).forEach(([name, value]) => spoken.headers.set(name, value));
         return spoken;
+      }
+      if (path === '/my-data') {
+        // At any age, as deleting is: it's the person's own.
+        const uid = await signedInAnyAge(request, env.FIREBASE_PROJECT_ID);
+        await limitRequests(env.DB, uid);
+        return json(200, await held(env.DB, uid), cors);
       }
       if (path === '/forget') {
         const uid = await signedInAnyAge(request, env.FIREBASE_PROJECT_ID);

@@ -104,7 +104,7 @@ function footer() {
     <nav class="footer__cols" aria-label="Footer">
       <div><h2>Product</h2><a href="/how-it-works">How It Works</a><a href="/pricing">Pricing</a><a href="/faq">FAQ</a></div>
       <div><h2>Explore</h2><a href="/vision">Vision</a><a href="/about">About</a><a href="/journal">Journal</a></div>
-      <div><h2>Trust</h2><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/contact">Contact</a></div>
+      <div><h2>Trust</h2><a href="/privacy">Privacy</a><a href="/privacy#delete-your-account">Delete your account</a><a href="/terms">Terms</a><a href="/contact">Contact</a></div>
     </nav>
   </div>
   <div class="wrap footer__word" aria-hidden="true">Nobody Gets Me</div>

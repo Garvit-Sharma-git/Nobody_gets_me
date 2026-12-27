@@ -1,3 +1,5 @@
+import { PRIVACY_CONTACT_EMAIL } from '@/domain/privacy/contact';
+
 /**
  * The in-app privacy notice.
  *
@@ -6,7 +8,7 @@
  * before launch. Bump PRIVACY_NOTICE_VERSION whenever the meaning changes: everyone is then
  * asked to agree again.
  */
-export const PRIVACY_NOTICE_VERSION = '2026-12-27.1-draft';
+export const PRIVACY_NOTICE_VERSION = '2026-12-27.2-draft';
 
 export type NoticeSection = { title: string; paragraphs: string[] };
 
@@ -71,11 +73,35 @@ export const PRIVACY_NOTICE: NoticeSection[] = [
     ],
   },
   {
+    title: 'How long it’s kept',
+    paragraphs: [
+      'What you save on this phone stays until you delete it or log out.',
+      'Your account and its record stay until you delete your account.',
+      'Our server deletes your free-session count once its month is over, the list of sessions it counted after 30 days, and its counts of recent requests within about a day.',
+      'When something is deleted from our server, a backup our provider Cloudflare makes can hold it for up to 7 more days. Google can take up to 180 days to remove a deleted sign-in from its backups.',
+    ],
+  },
+  {
+    title: 'Where in the world',
+    paragraphs: [
+      'The companies that run our accounts, our server and the AI work in the United States and other countries. If you’re in the UK, your account details and what you write in a session leave the UK.',
+    ],
+  },
+  {
     title: 'Your choices',
     paragraphs: [
       'You can edit or delete any card or call, delete everything, or delete your account, in Settings.',
+      'You can download a copy of everything kept about you: Settings, Your data, Download my data. The file is made on your phone and isn’t encrypted, so keep it somewhere only you can open.',
       'You can withdraw your consent at any time. The app can’t start new sessions without it, and you can delete your saved cards instead.',
       'Depending on where you live, you may have more rights, such as asking what we hold about you. In the UK, you can also complain to the Information Commissioner’s Office.',
+    ],
+  },
+  {
+    title: 'Questions and requests',
+    paragraphs: [
+      PRIVACY_CONTACT_EMAIL
+        ? `For anything about your privacy, including a copy or deletion of your information, write to ${PRIVACY_CONTACT_EMAIL} from the email you signed up with. We answer within one month.`
+        : 'There’s no address for privacy questions yet. Until there is, you can download or delete everything yourself in Settings.',
     ],
   },
   {

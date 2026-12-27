@@ -111,6 +111,7 @@ export default function RootLayout() {
               }}
             />
             <Stack.Screen name="privacy-notice" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="your-data" options={{ presentation: 'modal' }} />
           </Stack>
           <LockGate />
           <StatusBar style="dark" />

@@ -117,6 +117,12 @@ export default function PromiseScreen() {
           </ThemedText>
           {returning ? (
             <>
+              <Button
+                testID="promise-your-data"
+                variant="quiet"
+                label="Download my data"
+                onPress={() => router.navigate('/your-data')}
+              />
               <ConfirmButton
                 testID="promise-delete"
                 label="Delete my data instead"

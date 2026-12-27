@@ -5,8 +5,9 @@ import { createDictation } from '@/application/dictation/dictation';
 import { createGuide } from '@/application/guide/guide';
 import { createOnboarding } from '@/application/onboarding/onboarding';
 import { createDeleteEverything } from '@/application/privacy/delete-everything';
+import { createExportData } from '@/application/privacy/export-data';
 import { createEveningCall } from '@/application/reminders/evening-call';
-import { accountRecord, auth } from '@/composition/account';
+import { accountRecord, auth, heldElsewhere } from '@/composition/account';
 import { reflectionEngine } from '@/composition/backend';
 import { speechListener, speechVoice } from '@/composition/device';
 import {
@@ -22,6 +23,7 @@ import {
 } from '@/composition/stores';
 import type { CallOpening, CallVoice } from '@/domain/calls/types';
 import { reminderScheduler } from '@/infrastructure/device/reminders';
+import { fileHandover } from '@/infrastructure/files/file-handover';
 import { clearing, eraseSaved } from '@/infrastructure/storage/erase';
 
 const guideDeps = {
@@ -99,6 +101,7 @@ const clearEverything = createDeleteEverything(everythingOnThisPhone);
  */
 export async function clearThisPhone(): Promise<boolean> {
   const started = clearing.start();
+  fileHandover.clear();
   const { ageBlockedAt } = useOnboardingStore.getState();
   clearEverything();
   if (ageBlockedAt) {
@@ -131,6 +134,25 @@ const hydrated = (store: (typeof sealedStores)[number]) =>
     const stop = store.persist.onFinishHydration(finish);
     const timer = setTimeout(finish, READ_WITHIN_MS);
   });
+
+/** "Download my data", in Settings: everything kept about the person, in a file they keep. */
+export const exportData = createExportData({
+  cards: useReflectionsStore,
+  calls: useCallsStore,
+  feedback: useFeedbackStore,
+  plans: usePlansStore,
+  preferences: usePreferencesStore,
+  onboarding: useOnboardingStore,
+  readable: async () => {
+    await Promise.all(sealedStores.map(hydrated));
+    return sealedStores.every((store) => store.persist.hasHydrated());
+  },
+  elsewhere: heldElsewhere,
+  files: fileHandover,
+});
+
+/** As the app opens: a file made for them that was still here when the app last closed. */
+export const clearExportedFiles = () => fileHandover.clear();
 
 /**
  * As the app opens: finishes clearing this phone if that was started and never confirmed. Does

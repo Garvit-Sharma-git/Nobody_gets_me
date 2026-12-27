@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -25,6 +26,7 @@ import { radius, spacing } from '@/presentation/theme/tokens';
  * can start onboarding again, so testing this path never locks anyone out.
  */
 export default function NotForYouScreen() {
+  const router = useRouter();
   const { colors } = useTheme();
   const help = localHelp();
   const user = useAuthUser();
@@ -51,6 +53,13 @@ export default function NotForYouScreen() {
                     }
                   });
                 }}
+              />
+              <Button
+                testID="under-18-your-data"
+                variant="quiet"
+                label="Download my data"
+                disabled={deleting}
+                onPress={() => router.navigate('/your-data')}
               />
               <Button
                 testID="under-18-log-out"

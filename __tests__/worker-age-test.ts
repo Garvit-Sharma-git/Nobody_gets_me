@@ -170,6 +170,42 @@ describe('the age check on the server', () => {
   });
 });
 
+describe('a copy of what’s kept', () => {
+  test('is only the caller’s own, at any age', async () => {
+    const add = (sql: string) => sqlite.prepare(sql).run();
+    for (const [owner, used] of [
+      [uid, 2],
+      ['someone-else', 3],
+    ]) {
+      add(`INSERT INTO usage VALUES ('${owner}', 'free', '2026-12', ${used})`);
+      add(`INSERT INTO counted_sessions VALUES ('${owner}', 's-${owner}', ${used}, 0)`);
+    }
+    record({ ageBlockedAt: '2026-12-27T00:00:00.000Z' });
+    const { status, answer } = await call('/my-data', uid);
+    expect(status).toBe(200);
+    expect(answer).toEqual({
+      plan: 'free',
+      month: '2026-12',
+      sessionsUsed: 2,
+      countedSessions: [{ at: '1970-01-01T00:00:00.000Z', readings: 2 }],
+      // Asking for the copy is itself counted.
+      requests: expect.arrayContaining([
+        { period: 'minute', count: 1 },
+        { period: 'day', count: 1 },
+      ]),
+    });
+  });
+
+  test('is empty for an account with nothing kept', async () => {
+    expect((await call('/my-data', uid)).answer).toMatchObject({
+      plan: 'free',
+      month: null,
+      sessionsUsed: 0,
+      countedSessions: [],
+    });
+  });
+});
+
 describe('forgetting an account', () => {
   test('deletes every row it has, in every table with accounts in it, and nobody else’s', async () => {
     const tables = sqlite

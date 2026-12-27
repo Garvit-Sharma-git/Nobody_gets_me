@@ -169,7 +169,7 @@ call screen.
 | Help me say it | The person's draft and a suggested version side by side. "Keep mine" and "Use this one" are equal choices; both copy. Nothing is ever sent. |
 | Feedback | Not helpful, Got it wrong, Felt judgmental, Unsafe or harmful, and an optional note. "Unsafe" shows help lines. Kept encrypted on the phone until the backend exists. |
 | Plans | Off for now: `ENABLE_PLUS_PURCHASES = false` hides every plans screen and purchase, and a link to one goes Home. The code is kept for when a store is connected and the owner approves (see `docs/plans.md`). |
-| Settings | The last tab. App lock, Face ID or fingerprint, privacy notice, call voice, the evening call and its time, revisit reminders, your starting point (interests and what helps most), plan, help lines, delete all saved chats, delete all calls, delete everything, withdraw consent. |
+| Settings | The last tab. App lock, Face ID or fingerprint, privacy notice, call voice, the evening call and its time, revisit reminders, your starting point (interests and what helps most), plan, help lines, download my data (`/your-data`: one file, as text or JSON, made on the phone), delete all saved chats, delete all calls, delete everything, withdraw consent. |
 
 ## Rules that shape the experience
 
@@ -239,7 +239,7 @@ always the person's choice.
 
 ## Not built yet
 
-- Voice notes, weekly reflection and export beyond sharing a card as text (P1).
+- Voice notes and weekly reflection (P1).
 - Understanding a screenshot beyond its words, such as who said what, and pattern insights (P2).
 - Sign in with Apple, needed alongside Google before an iOS release (`docs/accounts.md`).
 - Server storage and store payments: they need the backend and a development build.
