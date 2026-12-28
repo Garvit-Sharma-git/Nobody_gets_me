@@ -22,6 +22,9 @@ and the journal's articles are the places for longer text.
 
 ## The design: one continuous story, from a clutter of thoughts to clarity
 
+This is every page but the homepage, which is a dithered collage of its own (see "The homepage"
+below).
+
 The site tells one idea: something on your mind sets off a crowd of thoughts, and saying it out
 loud, one question at a time, turns them into a clearer picture. It looks like the app, because it is the app's own theme: one warm, light sheet
 of paper, white things on it, one deep teal, soft pastels as light, and a soft serif for what
@@ -51,29 +54,58 @@ matters. Someone arriving upset should find it calm, modern and private, never l
   icon (`mark()` in `website/src/layout.mjs`, the same path as
   `src/presentation/components/untangle-mark.tsx`). It is the only logo. The favicon and touch
   icons are the app icon itself, the thread in lilac to peach on deep teal (`appIcon()`). The
-  footer sets the wordmark large in Teal Soft.
+  footer sets the wordmark large in the Stage's dark green.
 - **Motion**: the Thought Field's own engine for the field, GSAP and ScrollTrigger for the
   sequences, CSS transitions for everything else (160ms buttons, 240ms UI, 280ms the menu,
-  500–800ms sections), all eased out with no bounce. Scroll is never hijacked. On the homepage
-  two things are held on screen (CSS sticky) while the story plays them: the phone, while a
-  session plays in it, and the Clarity Card, while it assembles. Reduced motion turns every
+  500–800ms sections), all eased out with no bounce. Scroll is never hijacked. Reduced motion turns every
   sequence off; every demo still works.
 
-## The session, in the phone
+## The homepage: a dithered collage
 
-Right after the hero, one phone is held on screen while six moments of a Clarity Session scroll
-past it (`session()` in `website/src/components.mjs`, `website/src/styles/session.css`), each the
-app's own screen drawn in real text, never a picture: Home (a thought for today, Start a chat),
-the first message, the guide's one question, what's known on mint apart from what's guessed on
-lavender with its thinking habit, the Clarity Card, and the same conversation as a call. One
-short line beside each (`SESSION_STEPS`). Reaching a step (`data-story-mark="session-k"`, when
-its top passes the middle of the screen) swaps the phone to its screen with a fade and a small
-settle, and the screen's pieces come up in turn; earlier screens step back behind. It follows the
-story's progress, the same both ways. The phone is `aria-hidden` and takes no tap or tab stop;
-the steps carry the words. With reduced motion, or without the story, the phone shows the card
-and every step reads. On phones the phone takes the top of the screen and each step the room
-under it; from 1024px the steps run down the left and the phone holds on the right, drawn a
-little smaller on short windows so it's always whole.
+The homepage (`website/src/pages/home.mjs`, `website/src/styles/zine.css`,
+`website/src/scripts/zine.js`) is a lo-fi, risograph-style collage: newsprint paper (`#F5EEE2`)
+under a fixed stippled grain, cut-out scraps with ink borders and hard ink shadows, masking tape,
+mono stickers and a pink highlighter, over soft blobs of colour dithered through a Bayer matrix
+onto low-resolution canvases (drawn once, never moving, thinning out before a section's edge). Its
+styles are scoped to `.page-zine`; every other page keeps the app's own theme.
+
+It's about clarity and getting to know how you think, never about a message: no "why didn't they
+reply" thoughts, and a test checks the page never says reply, ignore or a label for anyone.
+
+One pixel lotus and one brain tell it, as you scroll:
+
+1. **Hero** ("Get to know *how you think.*"): a pink pixel lotus on a teal pad, held on screen
+   (sticky, a 250vh runway). Each petal is shaded on a scratch canvas, dithered into a short
+   palette and outlined in ink, at a whole number of screen pixels per art pixel so it stays crisp.
+   It opens a little over the runway while a brain rises out of it, turning once (0 to 360°) with
+   the scroll; nothing of the brain shows below the petals' base.
+2. **The call** ("Some thoughts only untangle *out loud.*"): past the hero the brain jumps into the
+   page, somersaulting, and grows comic eyes, a mouth, rubber-hose arms with white gloves and legs
+   with sneakers. It lands waving on a polaroid of a call: a looping pixel picture drawn at ten
+   frames a second like a GIF (the voice's light pulsing, bars moving with whoever talks, Speaker,
+   Mute and End), never captions, questions or a card. Three reasons beside it (`CALL_POINTS`):
+   faster than typing, no one taking sides, hearing your own patterns. "Calls are in the free plan.
+   The audio is never kept."
+3. **Sound familiar?** ("Some thoughts never *get finished.*"): five scraps (`FAMILIAR`), each a
+   thought, never a person: a foggy head, not being able to pick a way, blunt thoughts, a thought
+   left halfway, no words for it. The brain hops to each one and points at it.
+4. **Why it matters** ("A thought you haven't finished is *hard to say.*"), on a torn scrap of ink.
+5. **The last call to action** ("Finish the thought."), the brain pointing at Start Free.
+
+The brain is one absolutely placed element in `main` (`data-brain-runner`). Every place it goes is
+a `data-brain-spot` inside a `data-brain-zone`; it moves to a zone once the zone's top passes 55%
+of the screen, in a hop timed by distance, with squash and stretch, and back the same way. The
+spot's CSS says how it stands there (`--brain-pose`: rest, point, pointdown or wave;
+`--brain-face`; `--brain-scale`), so phones can stand it on a scrap's top edge pointing down. A test
+checks it lands on every spot and never covers a card's words or a button. The brain is the
+visitor's own mind, never the guide: it has no name, never speaks, and is decoration
+(`aria-hidden`, no taps). The call picture is one `role="img"` with a plain label.
+
+The pause control holds the lotus, the brain where it is (it scrolls away with the page) and the
+call's picture; let go, the brain hops on to where the page now is. The call's picture only plays
+while it's on screen, the tab is open and motion isn't held. With reduced motion, or without
+scripts, there's no runway: the lotus is open, the brain stands above it, and a still comic brain
+stands at every spot instead. Nothing plays a sound.
 
 ## The Thought Field
 
@@ -91,39 +123,6 @@ thoughts are already moving, compiles its shaders before its first frame, and co
 the window crosses 768px. Phones get the same sixteen thoughts and motion without WebGL (and never
 download Three.js).
 
-## The hero: say it out loud, see it clearly
-
-The hero says what the app is for before anything else, and leads with the call, the way most
-people will want to start: the tagline as its label, "Say it out loud. *See it clearly.*" (the
-second line in Fraunces' own italic, in teal), one line on what it's for ("Call and talk through
-whatever's on your mind: a message, a decision, a thought on repeat…"), Start Free and "See a
-call" (which jumps to the whole call below), and "Free to start, calls included. Not therapy, and
-never a stand-in for it." From 1024px the words sit on the left and the call on the right;
-narrower, the call follows the words, so a phone's first screen is the tagline, the headline,
-what it's for and both buttons (checked at 390 × 844 and 360 × 800).
-
-The call (`heroCall()` in `components.mjs`, `website/src/styles/hero.css`) is a phone on the
-app's own call screen: the time and the voice ("Warm voice", described by sound, never named),
-the mark in a teal circle whose light breathes while the guide speaks, the words appearing as
-they're said, and Speaker, Mute and End. It plays a short call on a loop (`HERO_CALL`, about
-something said at work, so the hero isn't about a text message): the guide asks, the person
-answers, and the four thoughts around the phone (`HERO_THOUGHTS`, quiet italic pills) go into
-the call two at a time as they're said out loud; when it ends, the Clarity Card it leaves
-settles in at the phone's edge, then it starts again. Its clock only runs while the hero is on
-screen, the tab is open and motion isn't held. It's `aria-hidden` and takes no tap; with reduced
-motion it's the guide's first line, still. Nothing plays a sound.
-
-The Thought Field stays out of the hero, so the call has the screen to itself: its thoughts and
-the message aren't drawn there. As the hero leaves they come in from the edges and wait there,
-quiet, until the session takes the message into its phone.
-
-Thoughts never cover what you read or use. On the homepage the field measures the page's words
-(line by line), controls, cards, the timer and the navigation, and a thought fades out before it
-would touch any of them (by 14px), then back once it's clear. The Clarity Card, held on screen
-while it assembles, the session's phone, and the card's rows are measured live, so a
-thought waiting beside a row gives way the moment the row can be seen. The field is drawn behind
-the page, and never takes a tap.
-
 With reduced motion the field is still, the closing fields are calm, and nothing moves.
 
 Every page with a field has a pause control in the navigation (WCAG 2.2.2). Its accessible name
@@ -131,47 +130,12 @@ is always "Pause motion" and `aria-pressed` says whether motion is held (a scree
 "Pause motion, toggle button, pressed" while it is). A small visible tip, shown on hover and
 keyboard focus and hidden from screen readers, reads "Pause motion" or, while held, "Resume
 motion"; Escape puts it away. It holds every thought, the particles, every looping animation, and
-everything the scroll moves (the homepage's story, Vision's stories) where it is; links and demos
-keep working; on the homepage the held field scrolls away with the page, so nothing it holds ends
-up over what you scroll to. Let go, everything eases on from where it was to where the page now
+everything the scroll moves (the homepage's lotus and brain, Vision's stories) where it is; links
+and demos keep working. Let go, everything eases on from where it was to where the page now
 is. Looping animations also rest while they're off screen. With reduced motion there's nothing to
 pause, so it isn't shown. The field reads the page's layout only after a scroll or resize
 (and every half second), and once the opening is over and nothing is changing it draws every
 other frame.
-
-On the homepage the field is one fixed layer behind the whole page (`aria-hidden`, never taking a
-tap), and the whole page tells one story with **one master controller**,
-`website/src/scripts/story.js`: a single GSAP ScrollTrigger and a single progress value, 0 at the
-top of the page and 1 when the final call to action is centred under the navigation. The Thought
-Field, the session in the phone, the Clarity Card and the philosophy’s statements all read that one value
-(`window.nobodyGetsMeStory`); nothing else on the homepage makes a ScrollTrigger or watches the
-scroll to drive what you see.
-
-The progress is the story's own timeline, not a share of the page's height. Each chapter is a
-landmark on it (`data-story-at`: the progress when the chapter's top reaches the middle of the
-screen), the card adds two (its hold starts at 67.5%, and its assembly is done at 85%), and
-between landmarks the progress follows the scroll evenly. So the chapters keep the order they're
-written in, and each owns its stretch of the story, whatever the screen. The value follows the
-scroll, eased a little (the same both ways), and a load, refresh, link to a section or back and
-forward sets it straight to where the page is. Each band moves the field to its state over its
-first stretch and holds it there (`stateAt()` in `field.js`); `data-anchor` marks what the
-thoughts gather around, and `data-story-mark` the points the session’s steps and the statements are
-reached.
-
-| Progress | Chapter | The field |
-| --- | --- | --- |
-| 0–12% | Say it out loud. See it clearly. Then the whole call: Some things are easier to say than to type. | Not drawn in the hero, which is the call's. As the hero leaves the thoughts come in from the edges and wait there, quiet, keeping clear of the call screen and its card |
-| 12–40% | Here's what a session looks like. (the phone) | The message goes into the phone. The thoughts gather loosely either side of it and drain into it one by one over the first half of the band, as the person types them in; on narrower screens they wait at the edges |
-| 40–52% | One moment. So many possible meanings. | They gather beside the reading they feed; the situation's own three thoughts float just under the tabs and change with the situation; choosing a reading brings its thoughts forward |
-| 52–64% | What happened isn't always what you think happened. | The message becomes the demo's own message, the one thing known; the thoughts, every one a guess, line up beyond the assumptions' column |
-| 64–85% | Leave with a clearer picture. | The card is held on screen. 64–68% the thoughts gather beside it, each by the row it will become, and the message comes back into the empty card; 68–71% its outline; 71–74% the situation and the feeling; 74–77% what's known, and the assumption, apart and still floating; 77–80% another perspective and what matters; 80–83% the next step, last, from below; 83–85% it settles into the finished white card. Each row's thoughts go into the card with it |
-| 85–92% | You don't have to react right now (the one-minute pause). An AI that helps you think. Not one that thinks for you. | The finished card stays a moment to be read; the thoughts come back out of it and wait at the edges, far back and quiet, while you take the pause and read what the app is (its six statements rise in as you reach them) |
-| 92–100% | Before you react, see it from another perspective. | Six calm thoughts, in order, either side of the message, around the last call to action; pricing follows, after the story has ended |
-
-The card's hold is a runway (`clarityCard({ story: true })`): the card is `position: sticky` for
-just what it needs, about 1.3 screen-heights of scroll to assemble and 0.6 more to be read, so on
-every screen it's held from 67.5% to about 86% of the story. With reduced motion, or without
-scripts, there's no runway.
 
 The other pages' heroes (Vision, How It Works) and closing calls to action have a field of their
 own (`heroField()`), the clutter turning calm on its own clock; it stops while it's off screen.
@@ -193,9 +157,8 @@ The interactive demos are DOM, so they work everywhere and stay accessible:
   lets go of a thought; after the last one, focus moves to "Try it again". No score.
 - **The Clarity Card.** Its outline appears, then each section arrives as a dark fragment from
   beside the card and becomes a row, in order (the assumption floats in and stays a little apart;
-  the next step settles in last, from below), and the whole card resolves to white. On the
-  homepage that follows the story, in its band; elsewhere it plays in about four seconds when the
-  card comes into view. Once it's finished, "Assemble it again" plays it once more. It's labelled
+  the next step settles in last, from below), and the whole card resolves to white. It plays in
+  about four seconds when the card comes into view. Once it's finished, "Assemble it again" plays it once more. It's labelled
   "Example Clarity Card" and nothing about it is kept.
 - **Thinking habits.** A guess placed in the fact board shows the thinking habit behind it
   ("Thinking habit: Taking it personally"), and Vision lists all eight. The names and meanings
@@ -203,23 +166,11 @@ The interactive demos are DOM, so they work everywhere and stay accessible:
   `website/src/facts.mjs`, and the build stops if the site names a habit the app doesn't. A habit
   names a way of reading a moment, never a person.
 - **The one-minute pause**: sixty ticks around a dial; start, pause and reset are yours.
-- **The call** (`voiceCall()`), right after the hero, is the homepage's headline feature: the
-  way most people will want to start. The hero names it ("Call and say it out loud, or type
-  it", and "See a call", which jumps to it), and the chapter has the larger page-size heading,
-  a soft pastel halo behind the call, and its own sign-up ("Try a call free", noting calls are
-  in the free plan). An example call about the hero's own message plays when most of its
-  screen is in view. Each line's words come up as they're said, the voice's bars move with
-  whoever is talking (the guide in teal, you in a brighter teal), a pause hands the turn over.
-  Beside it the Clarity Card is there from the start, an outline with an empty slot per row,
-  and each row lands as the talk reaches it (the assumption with its thinking habit); when the
-  call ends it settles into the white card, its next step left open. Four short lines under it
-  (`CALL_AFTER`) say what a call is like: a voice picked by how it sounds, one question at a
-  time with a pause handing the turn back, a Clarity Card at the end, and the audio never kept.
-  It has no chapter landmark of its own, so it shares the hero's stretch of the story. Its
-  clock runs only while it's on screen, the tab is open and motion isn't held; the captions
-  move inside a window of fixed size and the replay button's place is kept, so the page never
-  changes height under the story, and the browser's scroll anchoring is off for it. Nothing
-  plays a sound. With reduced motion, or without scripts, it's the whole call, ended.
+- **Not on any page right now**: the phone session (`session()`), the calls (`heroCall()`,
+  `voiceCall()`), the homepage's Thought Field layer (`fieldLayer()`), the one-minute pause
+  (`pause()`) and the old homepage's scroll story (`story.js`, `hero.css`, `session.css`) stayed
+  in the code when the homepage became a collage. `scroll-review.mjs` and the story moments in
+  `sequences.mjs` drive that old story, so they won't run against today's homepage.
 
 ## How it's built
 
@@ -231,9 +182,9 @@ website/src/layout.mjs      The head (SEO, social tags, structured data), naviga
 website/src/components.mjs  Thought Field, the session in the phone, fact demo, perspective selector, Clarity Card, plans, pause, FAQ
 website/src/pages/*.mjs     The pages
 website/src/content/journal/*.md   The journal's articles (front matter + Markdown)
-website/src/styles/          tokens.css, base.css, components.css, session.css
-website/src/scripts/         story.js (the homepage's one scroll story), site.js (interactions), thoughts.mjs,
-                             field.js and field-gl.js (the Thought Field)
+website/src/styles/          tokens.css, base.css, components.css, hero.css, session.css, zine.css (the homepage)
+website/src/scripts/         zine.js (the homepage's lotus, brain and call), site.js (interactions),
+                             thoughts.mjs, field.js and field-gl.js (the Thought Field), story.js (unused)
 website/scripts/build.mjs    Writes the pages, CSS, scripts, vendored Three.js and GSAP, fonts,
                              sitemap.xml and robots.txt into website/
 website/scripts/render.mjs   Renders the journal covers, Open Graph images and icons

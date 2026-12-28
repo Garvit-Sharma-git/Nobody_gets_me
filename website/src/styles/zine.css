@@ -1,0 +1,1064 @@
+/*
+ * The homepage as a dithered collage (pages/home.mjs, scripts/zine.js): newsprint paper under a
+ * stippled grain, cut-out scraps with ink borders and hard shadows, tape, stickers and a pink
+ * highlighter, over soft blobs of colour dithered onto canvases. Everything here is scoped to
+ * .page-zine; the other pages keep the app's own light theme.
+ *
+ * Contrast: ink on paper 14.9:1, ink-muted on paper 6:1, ink on pink 6.5:1, paper on ink 14.9:1.
+ * The pink, butter, mint and tape are decoration and behind text only with ink on them.
+ */
+.page-zine {
+  --z-paper: #f5eee2;
+  --z-paper-light: #fffaf1;
+  --z-pink: #ff8fbd;
+  --z-pink-hot: #ff6fae;
+  --z-butter: #f8d66d;
+  --z-mint: #9fd3c7;
+  --z-tape: rgba(240, 224, 182, 0.86);
+  --z-mono: ui-monospace, 'SFMono-Regular', 'SF Mono', Menlo, Consolas, monospace;
+  --z-hard: 6px 6px 0 var(--ink);
+  --brain-size: clamp(92px, calc(40px + 8vw), 156px);
+  background: var(--z-paper);
+}
+
+html:has(.page-zine) {
+  background: var(--z-paper);
+}
+
+.page-zine .footer {
+  background: transparent;
+}
+
+/* The grain: a fixed stipple over the whole page, never moving, never taking a tap. */
+.page-zine::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.12 0 0 0 0 0.1 0 0 0 0 0.09 0 0 0 2.2 -1.15'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  opacity: 0.32;
+  mix-blend-mode: multiply;
+}
+
+.page-zine main {
+  position: relative;
+  overflow-x: clip;
+}
+
+.page-zine main > section {
+  position: relative;
+}
+
+/* The dithered blobs behind a section. */
+.dither {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+/* ---------- Type, stickers, highlighter ---------- */
+
+.zhero__title,
+.ztitle,
+.zstatement {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.zhero__title em,
+.ztitle em,
+.zstatement em {
+  font-style: italic;
+  font-weight: 500;
+}
+
+.ztitle {
+  font-size: clamp(36px, calc(22px + 2.6vw), 60px);
+  line-height: 1.05;
+  max-width: 15ch;
+}
+
+.ztitle--big {
+  font-size: clamp(48px, calc(26px + 4.4vw), 92px);
+  line-height: 1;
+  margin-inline: auto;
+}
+
+.marker {
+  padding: 0 0.06em;
+  background: linear-gradient(
+    176deg,
+    transparent 56%,
+    var(--z-pink) 56%,
+    var(--z-pink) 88%,
+    transparent 88%
+  );
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.zlead {
+  max-width: 38ch;
+  margin: 16px auto 0;
+  color: var(--ink-muted);
+}
+
+.zfine {
+  margin: 14px 0 0;
+  font-size: var(--fs-support);
+  color: var(--ink-muted);
+}
+
+.sticker {
+  display: inline-block;
+  margin: 0 0 20px;
+  padding: 7px 12px 6px;
+  font: 600 12px/1.2 var(--z-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--z-butter);
+  border: 1.5px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  transform: rotate(-2deg);
+}
+
+.sticker--pink {
+  background: var(--z-pink);
+  transform: rotate(1.5deg);
+}
+
+.sticker--small {
+  margin: 0;
+  padding: 5px 8px 4px;
+  font-size: 11px;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+/* Masking tape, with torn ends. */
+.tape {
+  position: absolute;
+  z-index: 2;
+  width: 96px;
+  height: 28px;
+  background: var(--z-tape);
+  box-shadow: 0 1px 2px rgba(var(--shadow-ink), 0.14);
+  clip-path: polygon(
+    3% 0,
+    97% 0,
+    100% 18%,
+    96% 36%,
+    100% 54%,
+    96% 72%,
+    100% 90%,
+    97% 100%,
+    3% 100%,
+    0 84%,
+    4% 66%,
+    0 48%,
+    4% 30%,
+    0 12%
+  );
+}
+
+/* ---------- Buttons, as stickers with a hard shadow ---------- */
+
+.page-zine main .btn--primary {
+  background: var(--ink);
+  color: #fff;
+  border: 2px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--z-pink-hot);
+}
+
+.page-zine main .btn--ghost {
+  background: var(--z-paper-light);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+@media (hover: hover) {
+  .page-zine main .btn--primary:hover,
+  .page-zine main .btn--ghost:hover {
+    transform: translate(-1px, -1px);
+  }
+
+  .page-zine main .btn--primary:hover {
+    box-shadow: 6px 6px 0 var(--z-pink-hot);
+  }
+
+  .page-zine main .btn--ghost:hover {
+    box-shadow: 6px 6px 0 var(--ink);
+  }
+}
+
+.page-zine main .btn--primary:active,
+.page-zine main .btn--ghost:active {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+/* ---------- The hero: the lotus, held while it opens ---------- */
+
+html.js:not(.zine-still) .zhero {
+  height: 250vh;
+}
+
+.zhero__stage {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding-top: var(--nav-h);
+  overflow: hidden;
+  display: flex;
+}
+
+html.js:not(.zine-still) .zhero__stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+}
+
+.zhero__inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding-block: 20px 12px;
+  text-align: center;
+}
+
+.zhero__copy {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.zhero__sticker {
+  margin-bottom: 16px;
+}
+
+.zhero__title {
+  font-size: clamp(40px, calc(22px + 4.4vw), 88px);
+  line-height: 1;
+  max-width: 12ch;
+}
+
+.zhero__body {
+  max-width: 34ch;
+  margin: 14px 0 0;
+  font-size: clamp(16px, calc(14px + 0.45vw), 20px);
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.zhero__ctas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.zhero__note {
+  margin: 14px 0 0;
+  text-wrap: balance;
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+
+.lotus {
+  flex: 1 1 auto;
+  min-height: 200px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.lotus__art {
+  position: relative;
+  flex: none;
+  width: min(78vw, 420px);
+  aspect-ratio: 1;
+}
+
+.lotus__layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.lotus__brain {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 81.25%;
+  aspect-ratio: 280 / 240;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+html:not(.js) .lotus__brain {
+  left: 9.4%;
+  top: -6%;
+}
+
+.lotus__brain svg {
+  transform-origin: 50% 48.3%;
+}
+
+.lotus__brain.is-away {
+  visibility: hidden;
+}
+
+.zhero__hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  font: 600 11px/1 var(--z-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.zhero__hint svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: zine-nudge 1.8s var(--ease-in-out) infinite;
+}
+
+.zine-still .zhero__hint,
+html:not(.js) .zhero__hint {
+  display: none;
+}
+
+@keyframes zine-nudge {
+  50% {
+    transform: translateY(4px);
+  }
+}
+
+@media (min-width: 1024px) {
+  .zhero__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    align-items: center;
+    height: 100%;
+    gap: 40px;
+    text-align: left;
+  }
+
+  .zhero__copy {
+    align-items: flex-start;
+  }
+
+  .zhero__ctas {
+    justify-content: flex-start;
+  }
+
+  .lotus {
+    height: 100%;
+    justify-content: center;
+  }
+}
+
+/* ---------- The call ---------- */
+
+.zcall {
+  padding-block: clamp(96px, 16vh, 168px);
+}
+
+.zcall__inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 64px;
+  align-items: center;
+}
+
+.zcall__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.polaroid {
+  position: relative;
+  width: min(100%, 360px);
+  margin: calc(var(--brain-size) * 0.5) auto 0;
+  padding: 14px 14px 0;
+  background: #fffdf9;
+  border: 1px solid var(--line);
+  box-shadow:
+    0 18px 40px rgba(var(--shadow-ink), 0.16),
+    0 2px 6px rgba(var(--shadow-ink), 0.1);
+  transform: rotate(-3deg);
+}
+
+.polaroid__frame {
+  aspect-ratio: 112 / 128;
+  background: #fbe3ec;
+  overflow: hidden;
+}
+
+.polaroid__gif {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  image-rendering: pixelated;
+}
+
+.polaroid__caption {
+  padding: 14px 0 18px;
+  font: italic 500 22px/1 var(--font-display);
+  text-align: center;
+  color: var(--ink-muted);
+}
+
+.polaroid .tape--left {
+  top: -10px;
+  left: -26px;
+  transform: rotate(-34deg);
+}
+
+.polaroid .tape--right {
+  top: -10px;
+  right: -26px;
+  transform: rotate(30deg);
+}
+
+.points {
+  display: grid;
+  gap: 22px;
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.points__item {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.points__n {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--z-pink);
+  box-shadow: 2px 2px 0 var(--ink);
+  font: 600 20px/1 var(--font-display);
+}
+
+.points__item:nth-child(2) .points__n {
+  background: var(--z-butter);
+}
+
+.points__item:nth-child(3) .points__n {
+  background: var(--z-mint);
+}
+
+.points h3 {
+  margin: 6px 0 4px;
+  font: 600 clamp(20px, calc(16px + 0.5vw), 24px) / 1.2 var(--font-display);
+}
+
+.points p {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.zcall__start {
+  margin-top: 36px;
+}
+
+@media (min-width: 1024px) {
+  .zcall__inner {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+    gap: 96px;
+  }
+}
+
+/* ---------- Sound familiar: the scraps ---------- */
+
+.zfamiliar {
+  padding-block: 120px 40px;
+}
+
+.zhead {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.zhead .ztitle {
+  margin-inline: auto;
+}
+
+.scraps {
+  position: relative;
+  z-index: 1;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scraps__item {
+  display: flex;
+  align-items: center;
+  min-height: 56vh;
+  padding-top: calc(var(--brain-size) * 0.8);
+}
+
+.scraps__item--right {
+  justify-content: flex-end;
+}
+
+.scrap {
+  position: relative;
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  column-gap: 18px;
+  align-items: start;
+  width: min(100%, 500px);
+  padding: 28px 24px 30px;
+}
+
+/* The scrap's own paper, over the sheet under it (the scrap is its own stacking context). */
+.scrap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--z-paper-light);
+  border: 2px solid var(--ink);
+  box-shadow: var(--z-hard);
+}
+
+/* A second, halftone sheet under each scrap, cut a little askew: the collage's layers. */
+.scrap::before {
+  content: '';
+  position: absolute;
+  inset: 14px -18px -20px 22px;
+  z-index: -1;
+  background-color: var(--z-paper);
+  background-image: radial-gradient(var(--scrap-tint, var(--z-pink)) 1.6px, transparent 2px);
+  background-size: 7px 7px;
+  border: 1.5px solid var(--ink);
+  transform: rotate(3deg);
+}
+
+.scraps__item--right .scrap::before {
+  inset: 18px 24px -18px -20px;
+  transform: rotate(-3.5deg);
+}
+
+.scrap--2 {
+  --scrap-tint: var(--z-mint);
+}
+
+.scrap--3 {
+  --scrap-tint: #b9aee8;
+}
+
+.scrap--4 {
+  --scrap-tint: var(--z-butter);
+}
+
+.scrap--1 {
+  transform: rotate(-1.6deg);
+}
+
+.scrap--2 {
+  transform: rotate(1.4deg);
+}
+
+.scrap--3 {
+  transform: rotate(-0.8deg);
+}
+
+.scrap--4 {
+  transform: rotate(1.8deg);
+}
+
+.scrap--5 {
+  transform: rotate(-1.2deg);
+}
+
+.scrap .tape {
+  top: -15px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-3deg);
+}
+
+.scrap__tag {
+  position: absolute;
+  right: 18px;
+  bottom: -13px;
+}
+
+.scrap__doodle {
+  grid-row: span 2;
+  width: 56px;
+  height: 56px;
+  padding: 2px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  background-image: radial-gradient(var(--z-pink) 1.3px, transparent 1.7px);
+  background-size: 6px 6px;
+  border-radius: 50%;
+}
+
+.scrap__doodle .fill {
+  fill: var(--z-pink-hot);
+}
+
+.scrap__title {
+  margin: 0 0 6px;
+  font: 600 clamp(22px, calc(17px + 1vw), 30px) / 1.15 var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+.scrap__line {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+@media (min-width: 768px) {
+  .scraps__item {
+    padding-top: 0;
+  }
+
+  .scraps__item--left {
+    padding-left: 4%;
+  }
+
+  .scraps__item--right {
+    padding-right: 4%;
+  }
+
+  .scrap {
+    grid-template-columns: 64px minmax(0, 1fr);
+    column-gap: 22px;
+    padding: 30px 30px 32px;
+  }
+
+  .scrap__doodle {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .scraps__item--left {
+    padding-left: 10%;
+  }
+
+  .scraps__item--right {
+    padding-right: 10%;
+  }
+}
+
+/* ---------- Why it matters: a torn scrap of ink ---------- */
+
+.zmatters {
+  padding-block: 120px 80px;
+}
+
+.torn {
+  position: relative;
+  max-width: 760px;
+  margin: calc(var(--brain-size) * 0.7) auto 0;
+  padding: 64px 32px 68px;
+  color: var(--z-paper-light);
+  text-align: center;
+}
+
+.torn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ink);
+  transform: rotate(-1deg);
+  clip-path: polygon(
+    0 4%,
+    8% 0,
+    17% 3%,
+    27% 0,
+    38% 4%,
+    49% 1%,
+    60% 4%,
+    71% 0,
+    82% 3%,
+    92% 0,
+    100% 4%,
+    100% 96%,
+    91% 100%,
+    80% 97%,
+    69% 100%,
+    58% 96%,
+    47% 99%,
+    36% 96%,
+    25% 100%,
+    14% 97%,
+    6% 100%,
+    0 96%
+  );
+}
+
+.torn .sticker {
+  margin-bottom: 22px;
+}
+
+.zstatement {
+  max-width: 18ch;
+  margin-inline: auto;
+  font-size: clamp(32px, calc(20px + 2.4vw), 54px);
+  line-height: 1.08;
+}
+
+.torn .marker {
+  color: var(--ink);
+  background: var(--z-pink);
+  padding: 0 0.14em;
+}
+
+.torn .zlead {
+  color: #e6ddd0;
+}
+
+@media (min-width: 768px) {
+  .torn {
+    padding: 72px 64px 76px;
+  }
+}
+
+/* ---------- The last call to action ---------- */
+
+.zstart {
+  padding-block: 140px 160px;
+}
+
+.zstart__inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.zstart__action {
+  position: relative;
+  margin-top: 32px;
+}
+
+/* ---------- The brain's spots ---------- */
+
+.brain-spot {
+  position: absolute;
+  z-index: 3;
+  width: calc(var(--brain-size) * var(--brain-scale, 1));
+  aspect-ratio: 280 / 240;
+  pointer-events: none;
+}
+
+.brain-spot__still {
+  display: none;
+  width: 100%;
+  height: 100%;
+  transform: scaleX(var(--brain-face, 1));
+}
+
+html:not(.js) .brain-spot__still,
+.zine-still .brain-spot__still {
+  display: block;
+}
+
+/* Standing on the photo's top edge, waving. */
+.brain-spot--call {
+  --brain-pose: wave;
+  --brain-face: 1;
+  top: calc(var(--brain-size) * -0.75);
+  right: 12%;
+}
+
+/* Beside a scrap, pointing at it; on phones, standing on its top edge, pointing down at it. */
+.brain-spot--scrap {
+  --brain-scale: 0.9;
+  --brain-pose: pointdown;
+  --brain-face: -1;
+  top: calc(var(--brain-size) * var(--brain-scale) * -0.75);
+  right: 10px;
+}
+
+.brain-spot--matters {
+  --brain-scale: 0.95;
+  --brain-pose: pointdown;
+  --brain-face: -1;
+  top: calc(var(--brain-size) * var(--brain-scale) * -0.72);
+  right: 8%;
+}
+
+.brain-spot--start {
+  --brain-scale: 0.85;
+  --brain-pose: point;
+  --brain-face: -1;
+  top: 50%;
+  left: calc(100% + 2px);
+  translate: 0 -54%;
+}
+
+@media (min-width: 768px) {
+  .brain-spot--scrap {
+    --brain-scale: 1;
+    --brain-pose: point;
+    top: 50%;
+    translate: 0 -54%;
+  }
+
+  .brain-spot--right {
+    --brain-face: -1;
+    right: auto;
+    left: calc(100% + 4px);
+  }
+
+  .brain-spot--left {
+    --brain-face: 1;
+    right: calc(100% + 4px);
+  }
+}
+
+@media (min-width: 1024px) {
+  .brain-spot--matters {
+    --brain-scale: 1;
+    --brain-pose: point;
+    top: 50%;
+    right: auto;
+    left: calc(100% + 4px);
+    translate: 0 -54%;
+  }
+
+  .torn {
+    margin-top: 0;
+  }
+}
+
+/* ---------- The brain ---------- */
+
+.brain-runner {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 30;
+  width: var(--brain-size);
+  aspect-ratio: 280 / 240;
+  pointer-events: none;
+  visibility: hidden;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+.brain-runner.is-on {
+  visibility: visible;
+}
+
+.brain-runner > div,
+.brain-runner > div > div,
+.brain-runner > div > div > div,
+.brain-runner > div > div > div > div {
+  width: 100%;
+  height: 100%;
+}
+
+.brain-runner__flip {
+  transition: transform 180ms var(--ease-out);
+}
+
+.brain-runner__squash {
+  transform-origin: 50% 88%;
+}
+
+.brain-runner__spin {
+  transform-origin: 50% 48.3%;
+}
+
+.brain-runner__bob {
+  animation: brain-bob 2.6s var(--ease-in-out) infinite;
+}
+
+.brain-runner.is-air .brain-runner__bob {
+  animation: none;
+}
+
+@keyframes brain-bob {
+  50% {
+    transform: translateY(-5%);
+  }
+}
+
+.brain {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  overflow: visible;
+}
+
+.brain g {
+  transform-box: view-box;
+}
+
+.brain__face {
+  transform-origin: 100px 104px;
+  transition:
+    transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1) 120ms,
+    opacity 160ms linear 120ms;
+}
+
+.brain__arm,
+.brain__leg {
+  transition: transform 460ms cubic-bezier(0.34, 1.56, 0.64, 1) 220ms;
+}
+
+.brain__leg {
+  transition-delay: 300ms;
+}
+
+.brain__arm--l {
+  transform-origin: 34px 116px;
+}
+
+.brain__arm--r {
+  transform-origin: 166px 112px;
+}
+
+.brain__leg--l {
+  transform-origin: 86px 144px;
+}
+
+.brain__leg--r {
+  transform-origin: 114px 144px;
+}
+
+.brain:not(.is-comic) .brain__face {
+  opacity: 0;
+  transform: scale(0);
+  transition-delay: 0ms;
+}
+
+.brain:not(.is-comic) .brain__arm,
+.brain:not(.is-comic) .brain__leg {
+  transform: scale(0);
+  transition-delay: 0ms;
+  transition-duration: 200ms;
+}
+
+.brain__hand {
+  display: none;
+}
+
+.brain[data-pose='rest'] .brain__hand--rest,
+.brain[data-pose='point'] .brain__hand--point,
+.brain[data-pose='pointdown'] .brain__hand--point,
+.brain[data-pose='wave'] .brain__hand--wave {
+  display: inline;
+}
+
+.brain.is-comic[data-pose='pointdown'] .brain__arm--r {
+  transform: rotate(38deg);
+}
+
+.brain.is-comic[data-pose='wave'] .brain__arm--r {
+  animation: brain-wave 1.3s var(--ease-in-out) infinite;
+}
+
+.brain.is-comic .brain__eyes {
+  transform-origin: 100px 100px;
+  animation: brain-blink 4.6s linear infinite;
+}
+
+/* In the air: legs tucked, arms up. */
+.is-air .brain.is-comic .brain__leg--l {
+  transform: rotate(26deg);
+}
+
+.is-air .brain.is-comic .brain__leg--r {
+  transform: rotate(-26deg);
+}
+
+.is-air .brain.is-comic .brain__arm--l {
+  transform: rotate(58deg);
+}
+
+.is-air .brain.is-comic .brain__arm--r {
+  transform: rotate(-58deg);
+}
+
+@keyframes brain-wave {
+  0%,
+  100% {
+    transform: rotate(-12deg);
+  }
+  50% {
+    transform: rotate(10deg);
+  }
+}
+
+@keyframes brain-blink {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+
+/* The pause control holds every loop; reduced motion has none. */
+.motion-paused .page-zine *,
+.motion-paused .page-zine *::before,
+.motion-paused .page-zine *::after {
+  animation-play-state: paused !important;
+}
+
+.zine-still .page-zine *,
+.zine-still .page-zine *::before,
+.zine-still .page-zine *::after {
+  animation: none !important;
+}

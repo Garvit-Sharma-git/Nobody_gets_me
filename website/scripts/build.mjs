@@ -176,8 +176,8 @@ export async function build({ quiet = false } = {}) {
   const css = compactCss(
     (
       await Promise.all(
-        ['tokens.css', 'base.css', 'components.css', 'hero.css', 'session.css'].map((name) =>
-          readFile(at('src', 'styles', name), 'utf8'),
+        ['tokens.css', 'base.css', 'components.css', 'hero.css', 'session.css', 'zine.css'].map(
+          (name) => readFile(at('src', 'styles', name), 'utf8'),
         ),
       )
     ).join('\n'),
@@ -198,6 +198,7 @@ export async function build({ quiet = false } = {}) {
     ['field.js', true],
     ['story.js', false],
     ['site.js', false],
+    ['zine.js', false],
   ];
   for (const [name, isModule, output = name] of scripts) {
     let source = await readFile(at('src', 'scripts', name), 'utf8');

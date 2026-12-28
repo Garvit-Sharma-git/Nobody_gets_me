@@ -118,8 +118,8 @@ function footer() {
 /**
  * A whole page. `scripts` lists what it needs beyond the shared script: `gsap` for timeline
  * sequences, `scroll` for ScrollTrigger as well, `story` for the homepage's one scroll story
- * (story.js), `field` for the Thought Field (and its pause control), and `gl` for its WebGL
- * depth (homepage).
+ * (story.js), `field` for the Thought Field (and its pause control), `gl` for its WebGL
+ * depth, and `zine` for the homepage's lotus and brain (zine.js, with the pause control).
  */
 export function page({
   path,
@@ -150,6 +150,7 @@ export function page({
     ...jsonLd,
   ];
   const field = scripts.includes('field');
+  const zine = scripts.includes('zine');
   const gl = scripts.includes('gl');
   const storyScript = scripts.includes('story');
   const scroll = scripts.includes('scroll') || storyScript;
@@ -190,7 +191,7 @@ ${
 ${ld.map((item) => `<script type="application/ld+json">${JSON.stringify(item)}</script>`).join('\n')}
 </head>
 <body class="${bodyClass}">
-${header(path, { motion: field })}
+${header(path, { motion: field || zine })}
 <main id="main"${story ? ' data-story' : ''}>
 ${body}
 </main>
@@ -199,6 +200,7 @@ ${gsap ? `<script src="${asset('/vendor/gsap/gsap.min.js')}" defer></script>` : 
 ${scroll ? `<script src="${asset('/vendor/gsap/ScrollTrigger.min.js')}" defer></script>` : ''}
 ${storyScript ? `<script src="${asset('/assets/js/story.js')}" defer></script>` : ''}
 <script src="${asset('/assets/js/site.js')}" defer></script>
+${zine ? `<script src="${asset('/assets/js/zine.js')}" defer></script>` : ''}
 ${field ? `<script type="module" src="${asset('/assets/js/field.js')}" async></script>` : ''}
 </body>
 </html>

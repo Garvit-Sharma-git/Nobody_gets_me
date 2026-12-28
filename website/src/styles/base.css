@@ -626,7 +626,7 @@ button {
   font-weight: 600;
   letter-spacing: -0.03em;
   white-space: nowrap;
-  color: var(--teal-soft);
+  color: var(--stage);
 }
 
 .footer__inner {
