@@ -4,6 +4,7 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
 import { waitAfter } from '@/domain/lock/rules';
+import { encryptedStorage } from '@/infrastructure/storage/encrypted-storage';
 import {
   createPinHash,
   matchesPin,
@@ -13,8 +14,8 @@ import {
 } from '@/infrastructure/storage/pin-hash';
 
 /**
- * The app lock's PIN, kept only as a salted scrypt hash in the device keystore. The web preview has
- * no keystore, so it falls back to plain storage there.
+ * The app lock's PIN, kept only as a salted scrypt hash in the device keystore. A browser has no
+ * keystore, so there it goes in the encrypted storage, which also moves over a plain copy from before.
  */
 const KEY = 'ngm.lock';
 /** Says only that a lock was set, so the app stays locked if the keystore can't be read. */
@@ -35,11 +36,13 @@ export type StoredLock = {
 export type PinCheck = { ok: boolean; waitUntil: number };
 
 const read = (key: string) =>
-  Platform.OS === 'web' ? AsyncStorage.getItem(key) : SecureStore.getItemAsync(key);
+  Platform.OS === 'web' ? encryptedStorage.getItem(key) : SecureStore.getItemAsync(key);
 const write = (key: string, value: string) =>
-  Platform.OS === 'web' ? AsyncStorage.setItem(key, value) : SecureStore.setItemAsync(key, value);
+  Platform.OS === 'web'
+    ? encryptedStorage.setItem(key, value)
+    : SecureStore.setItemAsync(key, value);
 const remove = (key: string) =>
-  Platform.OS === 'web' ? AsyncStorage.removeItem(key) : SecureStore.deleteItemAsync(key);
+  Platform.OS === 'web' ? encryptedStorage.removeItem(key) : SecureStore.deleteItemAsync(key);
 
 /**
  * Changes to the lock run one at a time. Hashing takes a moment, so without this several PINs tried
