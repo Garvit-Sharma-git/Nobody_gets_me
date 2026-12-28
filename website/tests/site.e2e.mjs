@@ -303,6 +303,9 @@ test.describe('the homepage', () => {
     const headings = await page.locator('main h1, main h2').allTextContents();
     expect(headings.map((text) => text.replace(/\s+/g, ' ').trim())).toEqual([
       'Get to know how you think.',
+      'See it from another side.',
+      'Some days it’s all in pieces.',
+      'Talk it through, piece by piece.',
       'Some thoughts only untangle out loud.',
       'Some thoughts never get finished.',
       'A thought you haven’t finished is hard to say.',
@@ -346,14 +349,17 @@ test.describe('the homepage', () => {
     }
   });
 
-  test('the lotus opens a little, and the brain rises out of it turning once', async ({ page }) => {
+  test('the brain turns once over the hero, comes apart and back, and the lotus opens', async ({
+    page,
+  }) => {
     await page.goto('/');
     await expect.poll(() => zine(page, 'spot')).toBe('hero');
     expect(await zine(page, 'turn')).toBe(0);
     const front = page.locator('[data-lotus-front]');
     const bud = await front.evaluate((canvas) => canvas.toDataURL());
-    // At the top the brain is still inside: nothing of it shows below the petals.
-    await expect(page.locator('[data-hero-brain]')).not.toHaveCSS('clip-path', 'none');
+    const beat = (name) => page.locator(`[data-beat="${name}"]`);
+    await expect(beat('open')).toHaveCSS('opacity', '1');
+    await expect(beat('pieces')).toHaveCSS('opacity', '0');
     // The lotus is drawn crisp: whole screen pixels per art pixel.
     const pixels = await page.locator('[data-lotus-art]').evaluate((art) => {
       const size = art.getBoundingClientRect().width * window.devicePixelRatio;
@@ -369,6 +375,8 @@ test.describe('the homepage', () => {
     expect(await zine(page, 'turn')).toBe(360);
     expect(await zine(page, 'spot')).toBe('hero');
     expect(await front.evaluate((canvas) => canvas.toDataURL())).not.toBe(bud);
+    await expect(beat('whole')).toHaveCSS('opacity', '1');
+    await expect(beat('open')).toHaveCSS('opacity', '0');
     // Halfway back, halfway round.
     await page.evaluate(() => {
       const hero = document.querySelector('[data-zhero]');
@@ -378,6 +386,42 @@ test.describe('the homepage', () => {
     const turn = await zine(page, 'turn');
     expect(turn).toBeGreaterThan(90);
     expect(turn).toBeLessThan(270);
+    // A little further on it's in pieces, with those words alone on screen.
+    await page.evaluate(() => {
+      const hero = document.querySelector('[data-zhero]');
+      window.scrollTo(0, (hero.offsetHeight - innerHeight) * 0.66);
+    });
+    await expect(beat('pieces')).toHaveCSS('opacity', '1');
+    await expect(beat('turn')).toHaveCSS('opacity', '0');
+    await expect(beat('whole')).toHaveCSS('opacity', '0');
+  });
+
+  test('the hero’s brain is made of pieces, or drawn where WebGL would be slow', async ({
+    page,
+  }) => {
+    // These tests draw in software, which the page counts as slow.
+    await page.goto('/');
+    const hero = page.locator('[data-zhero]');
+    const drawn = page.locator('[data-hero-brain] svg');
+    await expect.poll(() => zine(page, 'spot')).toBe('hero');
+    await expect(drawn).toBeVisible();
+    await expect(hero).not.toHaveClass(/has-pieces/);
+
+    // With a graphics card it's in pieces, and the drawn one steps aside.
+    await page.addInitScript(() => {
+      const real = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (kind, options) {
+        return real.call(this, kind, { ...options, failIfMajorPerformanceCaveat: false });
+      };
+      const extension = WebGL2RenderingContext.prototype.getExtension;
+      WebGL2RenderingContext.prototype.getExtension = function (name) {
+        return name === 'WEBGL_debug_renderer_info' ? null : extension.call(this, name);
+      };
+    });
+    await page.reload();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-zhero]').classList.contains('has-pieces'),
+    );
   });
 
   test('the brain jumps into the page, comic, and points at every card', async ({ page }) => {

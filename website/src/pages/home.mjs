@@ -3,8 +3,9 @@
  * risograph-style grain (zine.css), with one pixel lotus and one brain telling the story as you
  * scroll (zine.js):
  *
- *   hero      a pink pixel lotus, held on screen, opens a little; a brain rises out of it,
- *             turning once (360°) with the scroll
+ *   hero      on ink, held on screen: a large brain of small shells (brain-pieces.js) over a
+ *             pink pixel lotus. As you scroll it turns to face you and crosses the screen, breaks
+ *             into pieces, and comes together over the open lotus, once round (360°)
  *   call      the brain jumps into the page, now a comic character with eyes, hands and legs,
  *             and lands on the call: a looping picture of a call, and three reasons to talk
  *   familiar  five scraps (a foggy head, a choice, blunt thoughts, a thought left halfway, no
@@ -162,6 +163,14 @@ const DOODLES = {
 const doodle = (name) =>
   `<svg class="scrap__doodle" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${DOODLES[name]}</svg>`;
 
+/** A few outlined triangles adrift behind the hero's brain, like shells that got away. */
+const TRIANGLES = [1, 2, 3, 4, 5]
+  .map(
+    (n) =>
+      `<svg class="zhero__tri zhero__tri--${n}" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M6 10L34 14L18 34ZM6 10L20 19L34 14M20 19L18 34" /></svg>`,
+  )
+  .join('');
+
 export const home = {
   path: '/',
   title: 'Nobody Gets Me',
@@ -173,8 +182,17 @@ export const home = {
 <section class="zhero" aria-labelledby="hero-title" data-zhero data-brain-zone="hero">
   <div class="zhero__stage">
     <canvas class="dither" data-dither="hero" aria-hidden="true"></canvas>
+    ${TRIANGLES}
+    <canvas class="zhero__pieces" data-brain-pieces aria-hidden="true"></canvas>
+    <div class="lotus" data-lotus>
+      <div class="lotus__art" data-lotus-art>
+        <canvas class="lotus__layer" data-lotus-back aria-hidden="true"></canvas>
+        <canvas class="lotus__layer" data-lotus-front aria-hidden="true"></canvas>
+      </div>
+    </div>
+    <div class="zhero__brain" data-hero-brain data-brain-spot="hero">${brain({ id: 'hero' })}</div>
     <div class="wrap zhero__inner">
-      <div class="zhero__copy">
+      <div class="zhero__copy" data-beat="open">
         <p class="sticker sticker--butter zhero__sticker">Clarity before you react.</p>
         <h1 class="zhero__title" id="hero-title">Get to know <em class="marker">how you think.</em></h1>
         <p class="zhero__body">Talk through what’s on your mind, out loud, with no one taking sides. Start to notice your own thinking patterns.</p>
@@ -184,15 +202,20 @@ export const home = {
         </div>
         <p class="zhero__note">Free to start. Not therapy, and never a stand-in for it.</p>
       </div>
-      <div class="lotus" data-lotus>
-        <div class="lotus__art" data-lotus-art>
-          <canvas class="lotus__layer" data-lotus-back aria-hidden="true"></canvas>
-          <div class="lotus__brain" data-hero-brain data-brain-spot="hero">${brain({ id: 'hero' })}</div>
-          <canvas class="lotus__layer" data-lotus-front aria-hidden="true"></canvas>
-        </div>
-        <p class="zhero__hint" aria-hidden="true"><span>scroll</span><svg viewBox="0 0 24 24"><path d="M12 4v15M6 13l6 6 6-6" /></svg></p>
+      <div class="zbeat zbeat--side" data-beat="turn">
+        <h2 class="ztitle">See it from <em class="marker">another side.</em></h2>
+        <p class="zlead">The same thought can look different when you turn it over.</p>
+      </div>
+      <div class="zbeat zbeat--middle" data-beat="pieces">
+        <h2 class="ztitle">Some days it’s all <em class="marker">in pieces.</em></h2>
+        <p class="zlead">Half-thoughts, what-ifs, things you meant to say.</p>
+      </div>
+      <div class="zbeat zbeat--start" data-beat="whole">
+        <h2 class="ztitle">Talk it through, <em class="marker">piece by piece.</em></h2>
+        <p class="zlead">One question at a time, until it’s clearer.</p>
       </div>
     </div>
+    <p class="zhero__hint" aria-hidden="true"><span>scroll</span><svg viewBox="0 0 24 24"><path d="M12 4v15M6 13l6 6 6-6" /></svg></p>
   </div>
 </section>
 

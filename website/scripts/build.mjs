@@ -198,6 +198,7 @@ export async function build({ quiet = false } = {}) {
     ['field.js', true],
     ['story.js', false],
     ['site.js', false],
+    ['brain-pieces.js', false],
     ['zine.js', false],
   ];
   for (const [name, isModule, output = name] of scripts) {

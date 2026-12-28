@@ -207,19 +207,53 @@ html:has(.page-zine) {
   box-shadow: 1px 1px 0 var(--ink);
 }
 
-/* ---------- The hero: the lotus, held while it opens ---------- */
+/* ---------- The hero: the brain, on ink, held while its story plays ---------- */
+
+/* Contrast on the ink: paper-light 17:1, the lead 14:1, ink on pink and butter as elsewhere. */
+.zhero {
+  --z-ink: #131016;
+  --z-on-ink: #e6ddd0;
+  background: var(--z-ink);
+  color: var(--z-paper-light);
+}
 
 html.js:not(.zine-still) .zhero {
-  height: 250vh;
+  height: 520vh;
+}
+
+/* The ink is torn off where the paper starts. */
+.zhero::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  z-index: 2;
+  height: 26px;
+  background: var(--z-paper);
+  clip-path: polygon(
+    0 62%,
+    6% 30%,
+    13% 58%,
+    21% 22%,
+    29% 52%,
+    38% 34%,
+    46% 66%,
+    55% 28%,
+    63% 56%,
+    72% 18%,
+    80% 50%,
+    88% 26%,
+    95% 60%,
+    100% 36%,
+    100% 100%,
+    0 100%
+  );
 }
 
 .zhero__stage {
   position: relative;
   min-height: 100vh;
   min-height: 100svh;
-  padding-top: var(--nav-h);
   overflow: hidden;
-  display: flex;
 }
 
 html.js:not(.zine-still) .zhero__stage {
@@ -229,22 +263,28 @@ html.js:not(.zine-still) .zhero__stage {
   height: 100svh;
 }
 
+.zhero__pieces {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  pointer-events: none;
+}
+
 .zhero__inner {
   position: relative;
   z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding-block: 20px 12px;
-  text-align: center;
+  min-height: inherit;
+  height: 100%;
 }
 
 .zhero__copy {
-  flex: none;
   display: flex;
   flex-direction: column;
   align-items: center;
+  padding-top: calc(var(--nav-h) + 18px);
+  text-align: center;
 }
 
 .zhero__sticker {
@@ -257,12 +297,19 @@ html.js:not(.zine-still) .zhero__stage {
   max-width: 12ch;
 }
 
+/* The pink starts below the line above's descenders. */
+.zhero .marker {
+  color: var(--ink);
+  background: linear-gradient(transparent 15%, var(--z-pink) 15%);
+  padding: 0 0.14em;
+}
+
 .zhero__body {
   max-width: 34ch;
   margin: 14px 0 0;
   font-size: clamp(16px, calc(14px + 0.45vw), 20px);
   line-height: 1.5;
-  color: var(--ink-muted);
+  color: var(--z-on-ink);
 }
 
 .zhero__ctas {
@@ -273,27 +320,94 @@ html.js:not(.zine-still) .zhero__stage {
   margin-top: 22px;
 }
 
+.page-zine .zhero .btn--primary {
+  background: var(--z-pink);
+  color: var(--ink);
+  border-color: var(--z-pink);
+  box-shadow: 4px 4px 0 var(--z-butter);
+}
+
+.page-zine .zhero .btn--ghost {
+  background: transparent;
+  color: var(--z-paper-light);
+  border-color: var(--z-paper-light);
+  box-shadow: none;
+}
+
 .zhero__note {
   margin: 14px 0 0;
   text-wrap: balance;
   font-size: 14px;
-  color: var(--ink-muted);
+  color: var(--z-on-ink);
 }
 
+/* The words that change as the brain does. */
+.zbeat {
+  max-width: 560px;
+  margin: 72px auto 0;
+  text-align: center;
+}
+
+.zbeat .ztitle {
+  margin-inline: auto;
+}
+
+.zbeat .zlead {
+  color: var(--z-on-ink);
+}
+
+/* Without the runway nothing turns or breaks, so there's nothing for these words to tell. */
+html:not(.js) .zbeat,
+.zine-still .zbeat {
+  display: none;
+}
+
+html.js:not(.zine-still) .zbeat {
+  position: absolute;
+  inset-inline: var(--pad);
+  margin-inline: auto;
+  margin-top: 0;
+  opacity: 0;
+}
+
+html.js:not(.zine-still) .zbeat--side {
+  bottom: 12%;
+}
+
+html.js:not(.zine-still) .zbeat--middle {
+  top: 50%;
+  translate: 0 -50%;
+}
+
+html.js:not(.zine-still) .zbeat--start {
+  top: calc(var(--nav-h) + 40px);
+}
+
+/* A pool of ink behind the words, so no passing piece makes them hard to read. */
+.zbeat--middle::before {
+  content: '';
+  position: absolute;
+  inset: -22% -12%;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgba(19, 16, 22, 0.94) 62%, rgba(19, 16, 22, 0));
+}
+
+/* The lotus, under the brain. */
 .lotus {
-  flex: 1 1 auto;
-  min-height: 200px;
-  width: 100%;
+  position: absolute;
+  inset: auto 0 34px;
+  height: 17vh;
+  height: 17svh;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
 }
 
 .lotus__art {
   position: relative;
   flex: none;
-  width: min(78vw, 420px);
+  width: 128px;
   aspect-ratio: 1;
 }
 
@@ -305,38 +419,109 @@ html.js:not(.zine-still) .zhero__stage {
   image-rendering: pixelated;
 }
 
-.lotus__brain {
+/* The drawn brain: only where the one in pieces can't be. */
+.zhero__brain {
   position: absolute;
   left: 0;
   top: 0;
-  width: 81.25%;
+  width: 240px;
   aspect-ratio: 280 / 240;
-  transform-origin: 50% 50%;
-  will-change: transform;
+  pointer-events: none;
 }
 
-html:not(.js) .lotus__brain {
-  left: 9.4%;
-  top: -6%;
-}
-
-.lotus__brain svg {
+.zhero__brain svg {
   transform-origin: 50% 48.3%;
 }
 
-.lotus__brain.is-away {
+.has-pieces .zhero__brain svg,
+.zhero__brain.is-away {
   visibility: hidden;
 }
 
+html:not(.js) .zhero__brain {
+  left: calc(50% - 120px);
+  top: 60svh;
+}
+
+.zhero__tri {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: var(--z-butter);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  opacity: 0.55;
+  animation: zine-adrift 17s linear infinite;
+}
+
+.zhero__tri--1 {
+  left: 45%;
+  top: 14%;
+}
+
+.zhero__tri--2 {
+  left: 93%;
+  top: 62%;
+  width: 18px;
+  stroke: var(--z-pink);
+  animation-duration: 23s;
+}
+
+.zhero__tri--3 {
+  left: 5%;
+  top: 88%;
+  width: 20px;
+  stroke: #a08cff;
+  animation-duration: 20s;
+  animation-direction: reverse;
+}
+
+.zhero__tri--4 {
+  left: 88%;
+  top: 17%;
+  width: 16px;
+  animation-duration: 26s;
+}
+
+.zhero__tri--5 {
+  left: 49%;
+  top: 84%;
+  width: 16px;
+  stroke: #a08cff;
+  animation-duration: 29s;
+}
+
+/* On a narrow screen these two would cross the words. */
+@media (max-width: 1023px) {
+  .zhero__tri--1,
+  .zhero__tri--5 {
+    display: none;
+  }
+}
+
+@keyframes zine-adrift {
+  from {
+    transform: rotate(0) translateX(12px) rotate(0);
+  }
+  to {
+    transform: rotate(360deg) translateX(12px) rotate(-200deg);
+  }
+}
+
 .zhero__hint {
+  position: absolute;
+  inset: auto 0 12px;
+  z-index: 1;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  margin: 6px 0 0;
+  margin: 0;
   font: 600 11px/1 var(--z-mono);
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--ink-muted);
+  color: var(--z-on-ink);
 }
 
 .zhero__hint svg {
@@ -362,27 +547,70 @@ html:not(.js) .zhero__hint {
 }
 
 @media (min-width: 1024px) {
-  .zhero__inner {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-    align-items: center;
-    height: 100%;
-    gap: 40px;
-    text-align: left;
-  }
-
   .zhero__copy {
     align-items: flex-start;
+    justify-content: center;
+    width: 44%;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding-top: var(--nav-h);
+    text-align: left;
   }
 
   .zhero__ctas {
     justify-content: flex-start;
   }
 
-  .lotus {
-    height: 100%;
-    justify-content: center;
+  html.js:not(.zine-still) .zbeat--side,
+  html.js:not(.zine-still) .zbeat--start {
+    top: 50%;
+    bottom: auto;
+    translate: 0 -50%;
+    width: 38%;
+    margin-inline: 0;
+    text-align: left;
   }
+
+  html.js:not(.zine-still) .zbeat--side {
+    left: auto;
+    right: var(--pad);
+  }
+
+  html.js:not(.zine-still) .zbeat--start {
+    right: auto;
+  }
+
+  html.js:not(.zine-still) .zbeat--side .ztitle,
+  html.js:not(.zine-still) .zbeat--start .ztitle,
+  html.js:not(.zine-still) .zbeat--side .zlead,
+  html.js:not(.zine-still) .zbeat--start .zlead {
+    margin-inline: 0;
+  }
+
+  html.js:not(.zine-still) .zbeat--middle {
+    max-width: 640px;
+  }
+
+  .lotus {
+    left: 71%;
+    right: auto;
+    width: 400px;
+    height: 24vh;
+    height: 24svh;
+    margin-left: -200px;
+  }
+}
+
+/* The navigation over the ink: light words, and dark glass once it's scrolled. */
+html.js:not(.past-ink) .page-zine .nav {
+  --ink: #fffaf1;
+  --ink-muted: #e6ddd0;
+  color: #fffaf1;
+}
+
+html.js:not(.past-ink) .page-zine .nav.is-scrolled {
+  background: rgba(19, 16, 22, 0.78);
+  border-color: rgba(255, 250, 241, 0.12);
 }
 
 /* ---------- The call ---------- */

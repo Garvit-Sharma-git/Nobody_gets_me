@@ -5,7 +5,10 @@
  *   low-resolution canvases, drawn once (and again on resize). They never move.
  * - The lotus: pixel art, drawn every time the hero's scroll moves it. Each petal is shaded in
  *   grey on a scratch canvas, then dithered into a short palette (pink, teal, butter) and outlined
- *   in ink. It opens a little over the hero's runway, and the brain rises out of it, turning once.
+ *   in ink. It waits under the hero's brain, and has opened a little by the end of the hero.
+ * - The hero's brain (brain-pieces.js, or the drawn one without WebGL 2): one runway of scroll
+ *   turns it to face you, takes it across the screen, breaks it up, and brings it together again
+ *   over the lotus, once round, while the hero's words change with it.
  * - The brain: once you scroll past the hero it jumps into the page, grows its comic eyes, hands
  *   and legs, and hops to each zone's spot as the zone's top passes the middle of the screen.
  *   It's one absolutely placed element in the page, so between hops it scrolls with what it's
@@ -59,9 +62,9 @@
   // by sx and sy; k: how dense at the centre; core: a second colour where it's densest.
   const FIELDS = {
     hero: [
-      { x: 0.74, y: 0.56, r: 0.5, k: 0.95, color: '#ffc2da', core: '#ff8fbd' },
-      { x: 0.06, y: 0.12, r: 0.34, k: 0.55, color: '#cdebe4' },
-      { x: 0.5, y: 1.02, r: 0.6, sx: 2.4, sy: 0.5, k: 0.75, color: '#cdebe4', core: '#9fd3c7' },
+      { x: 0.72, y: 0.46, r: 0.62, k: 0.7, color: '#2c1f38', core: '#3b2448' },
+      { x: 0.04, y: 0.1, r: 0.4, k: 0.55, color: '#1d3234' },
+      { x: 0.3, y: 1, r: 0.6, sx: 2, sy: 0.5, k: 0.6, color: '#1d3234' },
     ],
     call: [
       { x: 0.24, y: 0.5, r: 0.5, k: 0.85, color: '#cdebe4', core: '#9fd3c7' },
@@ -318,20 +321,17 @@
   }
 
   // The lotus is drawn at a whole number of the screen's pixels per art pixel, so it stays crisp.
-  let artScale = 1;
   function fitLotus() {
-    const box = lotusBox.getBoundingClientRect();
-    const hint = lotusBox.querySelector('.zhero__hint');
-    const room = Math.min(box.width, box.height - (hint ? hint.offsetHeight : 0));
+    const box = { width: lotusBox.offsetWidth, height: lotusBox.offsetHeight };
+    const room = Math.min(box.width, box.height);
     const dpr = window.devicePixelRatio || 1;
     const device = Math.max(1, Math.floor((room * dpr) / ART));
     const size = (device * ART) / dpr;
     art.style.width = `${size}px`;
     art.style.height = `${size}px`;
-    artScale = size / ART;
   }
 
-  /* ---------- The hero: the lotus opens, the brain rises and turns ---------- */
+  /* ---------- The hero: the brain turns, breaks up and comes together ---------- */
 
   let progress = 0;
   let shown = -1;
@@ -342,20 +342,71 @@
     return run > 1 ? clamp(-box.top / run) : 1;
   };
 
-  function placeHeroBrain(p) {
-    const rise = smooth(0.16, 0.8, p);
-    spin = 360 * smooth(0.16, 0.92, p);
-    const width = heroBrain.offsetWidth;
-    const height = heroBrain.offsetHeight;
-    const scale = lerp(0.5, 1, rise);
-    const cx = 64 * artScale;
-    const cy = lerp(92, 30, easeOut(rise)) * artScale;
-    heroBrain.style.transform = `translate(${cx - width / 2}px, ${cy - height / 2}px) scale(${scale})`;
-    // Nothing of it shows below the petals' base, over the pad.
-    const top = cy - (height * scale) / 2;
-    const cut = Math.max(0, height - (BASE[1] * artScale - top) / scale);
-    heroBrain.style.clipPath = cut > 0 ? `inset(0 0 ${cut}px 0)` : 'none';
+  const stage = hero.querySelector('.zhero__stage');
+  const piecesCanvas = hero.querySelector('[data-brain-pieces]');
+  const beats = Object.fromEntries(
+    [...hero.querySelectorAll('[data-beat]')].map((element) => [element.dataset.beat, element]),
+  );
+  const hint = hero.querySelector('.zhero__hint');
+  /** When each beat's words are on screen: in from, in by, out from, out by. */
+  const BEATS = {
+    open: [-1, -0.5, 0.06, 0.16],
+    turn: [0.22, 0.31, 0.4, 0.47],
+    pieces: [0.54, 0.62, 0.7, 0.77],
+    whole: [0.85, 0.93, 2, 3],
+  };
+  /** The brain's journey over the hero: where, how large, how far round, how broken. */
+  const brainAt = { x: 0, y: 0, half: 100, apart: 0 };
+
+  function placeBrain(p) {
+    const W = stage.clientWidth;
+    const H = stage.clientHeight;
+    const wide = W >= 1024;
+    // Beside the words on a wide screen; above or below them on a narrow one.
+    const home = wide
+      ? { x: W * 0.71, y: H * 0.43, half: Math.min(W * 0.225, H * 0.37) }
+      : { x: W * 0.5, y: H * 0.715, half: Math.min(W * 0.4, H * 0.17) };
+    const side = wide
+      ? { x: W * 0.29, y: H * 0.52, half: Math.min(W * 0.25, H * 0.42) }
+      : { x: W * 0.5, y: H * 0.36, half: Math.min(W * 0.44, H * 0.22) };
+    const across = still ? 0 : smooth(0.08, 0.32, p) * (1 - smooth(0.72, 0.9, p));
+    const grown = still ? 0 : smooth(0.42, 0.6, p) * (1 - smooth(0.68, 0.84, p));
+    for (const key of ['x', 'y', 'half']) {
+      brainAt[key] = lerp(home[key], side[key], across);
+    }
+    brainAt.x = lerp(brainAt.x, W * 0.5, grown);
+    brainAt.y = lerp(brainAt.y, H * 0.5, grown);
+    brainAt.half *= 1 + grown * 0.7;
+    brainAt.apart = still ? 0 : smooth(0.44, 0.62, p) * (1 - smooth(0.7, 0.92, p));
+    // To face you, a little further while it's in pieces, then the rest of the way round.
+    spin = still
+      ? 0
+      : 72 * smooth(0.08, 0.32, p) + 108 * smooth(0.36, 0.64, p) + 180 * smooth(0.66, 0.97, p);
+
+    // The drawn brain keeps to the same place: it stands in without WebGL, and it's where the
+    // brain that jumps sets off from.
+    const width = brainAt.half * 1.9;
+    heroBrain.style.width = `${width}px`;
+    heroBrain.style.transform = `translate(${brainAt.x - width / 2}px, ${brainAt.y - (width * 6) / 14}px)`;
     heroBrainSvg.style.transform = `rotate(${spin}deg)`;
+    heroBrain.style.opacity = String(1 - brainAt.apart);
+
+    // The lotus sinks away while the brain is off on its own.
+    const near = 1 - smooth(0.06, 0.2, p) * (1 - smooth(0.78, 0.94, p));
+    lotusBox.style.opacity = still ? '1' : near.toFixed(3);
+    lotusBox.style.transform = `translateY(${still ? 0 : ((1 - near) * 40).toFixed(1)}px)`;
+
+    for (const [name, [from, by, out, gone]] of Object.entries(BEATS)) {
+      const on = still ? 1 : smooth(from, by, p) * (1 - smooth(out, gone, p));
+      const element = beats[name];
+      element.style.opacity = on.toFixed(3);
+      element.style.transform = still ? '' : `translateY(${(p < by ? 1 - on : on - 1) * 28}px)`;
+      // Words that aren't on screen can't be pressed.
+      element.style.pointerEvents = on < 0.5 ? 'none' : '';
+      if (name === 'open') {
+        hint.style.opacity = on.toFixed(3);
+      }
+    }
   }
 
   function drawHero(p) {
@@ -363,8 +414,102 @@
       return;
     }
     shown = p;
-    drawLotus(smooth(0.04, 0.6, p));
-    placeHeroBrain(p);
+    drawLotus(still ? 1 : smooth(0.6, 1, p));
+    placeBrain(p);
+  }
+
+  /* ---------- The hero's brain, in pieces (brain-pieces.js) ---------- */
+
+  let pieces = null;
+  let piecesFrame = 0;
+  let piecesLast = 0;
+  let piecesClock = 0;
+  // Slow frames in a row. A device that can't keep up gets the drawn brain instead.
+  let piecesSlow = 0;
+  let heroSeen = true;
+  // 0 before it has come together, 1 while it's here, and back to 0 once it has jumped away.
+  let present = 0;
+
+  function drawPieces() {
+    const here = easeOut(present);
+    pieces.draw({
+      ...brainAt,
+      turn: spin,
+      apart: Math.max(brainAt.apart, (1 - here) * 0.8),
+      light: smooth(0, 0.5, present),
+      seconds: piecesClock,
+    });
+  }
+
+  function dropPieces() {
+    pieces = null;
+    hero.classList.remove('has-pieces');
+    piecesCanvas.hidden = true;
+  }
+
+  function runPieces(time) {
+    piecesFrame = 0;
+    if (!pieces || held() || document.hidden || !heroSeen) {
+      piecesLast = 0;
+      if (pieces && still) {
+        present = 1;
+        drawPieces();
+      }
+      return;
+    }
+    const dt = piecesLast ? Math.min(0.1, (time - piecesLast) / 1000) : 0;
+    piecesLast = time;
+    if (still) {
+      present = 1;
+      drawPieces();
+      return;
+    }
+    piecesSlow = dt > 0.06 ? piecesSlow + 1 : 0;
+    if (piecesSlow > 40) {
+      dropPieces();
+      return;
+    }
+    piecesClock += dt;
+    present = heroBrain.classList.contains('is-away')
+      ? Math.max(0, present - dt * 1.6)
+      : Math.min(1, present + dt * 0.7);
+    drawPieces();
+    piecesFrame = requestAnimationFrame(runPieces);
+  }
+  const playPieces = () => {
+    if (pieces && !piecesFrame) {
+      piecesFrame = requestAnimationFrame(runPieces);
+    }
+  };
+
+  function startPieces() {
+    window.nobodyGetsMeBrain
+      ?.create(piecesCanvas)
+      .then((made) => {
+        pieces = made;
+        if (pieces) {
+          hero.classList.add('has-pieces');
+          playPieces();
+        }
+      })
+      .catch(() => {});
+    piecesCanvas.addEventListener('webglcontextlost', dropPieces);
+    window.addEventListener(
+      'pointermove',
+      (event) => {
+        if (pieces && heroSeen && !held()) {
+          const box = piecesCanvas.getBoundingClientRect();
+          pieces.stir(event.clientX - box.left, event.clientY - box.top);
+        }
+      },
+      { passive: true },
+    );
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(([entry]) => {
+        heroSeen = entry.isIntersecting;
+        playPieces();
+      }).observe(hero);
+    }
   }
 
   /* ---------- The brain that jumps from page to page ---------- */
@@ -510,6 +655,8 @@
   let wasHeld = false;
   function tick(time) {
     frame = 0;
+    // The navigation is light on the hero's ink, and dark on the paper after it.
+    root.classList.toggle('past-ink', hero.getBoundingClientRect().bottom < 40);
     if (still) {
       drawHero(1);
       return;
@@ -735,12 +882,14 @@
     readStyles();
     shown = -1;
     schedule();
+    playPieces();
   }
 
   prepareGif();
   drawGif(gifClock);
   measure();
   progress = heroTarget();
+  startPieces();
 
   let resizing = 0;
   window.addEventListener('resize', () => {
@@ -751,8 +900,12 @@
   window.addEventListener('nobodygetsme:motion', () => {
     schedule();
     playGif();
+    playPieces();
   });
-  document.addEventListener('visibilitychange', playGif);
+  document.addEventListener('visibilitychange', () => {
+    playGif();
+    playPieces();
+  });
   document.fonts?.ready.then(measure);
   if (gif && 'IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => {

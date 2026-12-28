@@ -200,7 +200,12 @@ ${gsap ? `<script src="${asset('/vendor/gsap/gsap.min.js')}" defer></script>` : 
 ${scroll ? `<script src="${asset('/vendor/gsap/ScrollTrigger.min.js')}" defer></script>` : ''}
 ${storyScript ? `<script src="${asset('/assets/js/story.js')}" defer></script>` : ''}
 <script src="${asset('/assets/js/site.js')}" defer></script>
-${zine ? `<script src="${asset('/assets/js/zine.js')}" defer></script>` : ''}
+${
+  zine
+    ? `<script src="${asset('/assets/js/brain-pieces.js')}" defer></script>
+<script src="${asset('/assets/js/zine.js')}" defer></script>`
+    : ''
+}
 ${field ? `<script type="module" src="${asset('/assets/js/field.js')}" async></script>` : ''}
 </body>
 </html>

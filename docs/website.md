@@ -74,11 +74,17 @@ reply" thoughts, and a test checks the page never says reply, ignore or a label 
 
 One pixel lotus and one brain tell it, as you scroll:
 
-1. **Hero** ("Get to know *how you think.*"): a pink pixel lotus on a teal pad, held on screen
-   (sticky, a 250vh runway). Each petal is shaded on a scratch canvas, dithered into a short
-   palette and outlined in ink, at a whole number of screen pixels per art pixel so it stays crisp.
-   It opens a little over the runway while a brain rises out of it, turning once (0 to 360°) with
-   the scroll; nothing of the brain shows below the petals' base.
+1. **Hero** ("Get to know *how you think.*"): a dark ink opening, held on screen (sticky, a 520vh
+   runway). A large brain made of thousands of small shells (`brain-pieces.js`, plain WebGL2, our
+   own shape and shaders) stands beside the words, over a pink pixel lotus. Shells near the pointer
+   lift off, turn pale and settle back. With the scroll it turns to face you and crosses to the
+   other side ("See it from *another side.*"), grows and comes apart across the screen ("Some days
+   it's all *in pieces.*"), then comes back together over the lotus, now open ("Talk it through,
+   *piece by piece.*"). It turns once in all (0 to 360°). The lotus is shaded on a scratch canvas,
+   dithered into a short palette and outlined in ink, at a whole number of screen pixels per art
+   pixel so it stays crisp. Without WebGL, or where it would be
+   drawn in software or can't keep up, the drawn brain takes the same path. The navigation is
+   light until the ink has gone by (`past-ink` on `html`), and the paper starts at a torn edge.
 2. **The call** ("Some thoughts only untangle *out loud.*"): past the hero the brain jumps into the
    page, somersaulting, and grows comic eyes, a mouth, rubber-hose arms with white gloves and legs
    with sneakers. It lands waving on a polaroid of a call: a looping pixel picture drawn at ten
@@ -104,8 +110,8 @@ visitor's own mind, never the guide: it has no name, never speaks, and is decora
 The pause control holds the lotus, the brain where it is (it scrolls away with the page) and the
 call's picture; let go, the brain hops on to where the page now is. The call's picture only plays
 while it's on screen, the tab is open and motion isn't held. With reduced motion, or without
-scripts, there's no runway: the lotus is open, the brain stands above it, and a still comic brain
-stands at every spot instead. Nothing plays a sound.
+scripts, there's no runway and no scroll words: the lotus is open, a still brain stands above it, and a
+still comic brain stands at every spot instead. Nothing plays a sound.
 
 ## The Thought Field
 
@@ -183,7 +189,8 @@ website/src/components.mjs  Thought Field, the session in the phone, fact demo, 
 website/src/pages/*.mjs     The pages
 website/src/content/journal/*.md   The journal's articles (front matter + Markdown)
 website/src/styles/          tokens.css, base.css, components.css, hero.css, session.css, zine.css (the homepage)
-website/src/scripts/         zine.js (the homepage's lotus, brain and call), site.js (interactions),
+website/src/scripts/         zine.js (the homepage's lotus, brain and call), brain-pieces.js (the
+                             hero's brain in WebGL), site.js (interactions),
                              thoughts.mjs, field.js and field-gl.js (the Thought Field), story.js (unused)
 website/scripts/build.mjs    Writes the pages, CSS, scripts, vendored Three.js and GSAP, fonts,
                              sitemap.xml and robots.txt into website/
