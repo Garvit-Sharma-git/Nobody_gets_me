@@ -88,7 +88,15 @@ export const CALL_CARD = [
 ];
 
 /** What a call is like, and what's left when it ends. Each line is true of the app today. */
-export const CALL_AFTER = ['Talk. It listens.', 'One question at a time.', 'Hang up with clarity.'];
+export const CALL_AFTER = [
+  ['Pick a voice by how it sounds.', 'Calm, warm or clear. Change it any time.'],
+  ['Just talk. It asks one thing at a time.', 'A pause hands the turn back. Nothing to hold down.'],
+  [
+    'Hang up with a Clarity Card.',
+    'What you know, what you might be guessing, and a step you choose.',
+  ],
+  ['The audio is never kept.', 'Only the words go to your History, never the sound.'],
+];
 
 const CALL_ICONS = {
   Speaker:
@@ -147,16 +155,92 @@ export function voiceCall() {
 }
 
 /**
+ * The hero's call: a phone on a call, played on a loop while it's on screen. The person says
+ * what's on their mind, the guide asks one thing at a time, and the thoughts they came in with
+ * go into the call as they're said; when it ends, the card it leaves. Not about a message on
+ * purpose: the app is for whatever's on someone's mind. Decorative; the hero's words say it.
+ */
+export const HERO_CALL = [
+  ['guide', 'Hi. What’s on your mind? Take your time.'],
+  ['you', 'I keep replaying something I said at work today.'],
+  [
+    'guide',
+    'That sounds like it’s stayed with you. What do you know for sure about how it landed?',
+  ],
+  ['you', 'Honestly? Nobody said anything about it.'],
+  ['guide', 'So that part might be a guess. Shall I make your card?'],
+];
+
+export const HERO_THOUGHTS = [
+  'Did that come out wrong?',
+  'Everyone noticed.',
+  'I should have said nothing.',
+  'Maybe it was fine?',
+];
+
+const HERO_CONTROLS = [
+  [
+    '',
+    'Speaker',
+    '<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4z" /><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5" /><path d="M18 7a7 7 0 0 1 0 10" />',
+  ],
+  [
+    'is-plain',
+    'Mute',
+    '<rect x="9" y="3.5" width="6" height="11" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5" />',
+  ],
+  ['is-end', 'End', CALL_ICONS.End],
+];
+
+export function heroCall() {
+  const [who, first] = HERO_CALL[0];
+  const words = first
+    .split(' ')
+    .map((word) => `<span class="is-said">${escape(word)}</span>`)
+    .join(' ');
+  return `<div class="hero-call is-speaking" data-hero-call data-anchor="moment" aria-hidden="true">
+  ${HERO_THOUGHTS.map((text) => `<span class="hero-call__thought">${escape(text)}</span>`).join('')}
+  <div class="phone phone--hero">
+    <div class="phone__bezel">
+      <span class="phone__island"></span>
+      <span class="phone__clock">9:41</span>
+      <div class="hc">
+        <p class="hc__time"><b data-hc-time>0:04</b>Warm voice</p>
+        <span class="hc__orb">${mark({ className: 'scr__mark' })}</span>
+        <p class="hc__status" data-hc-status>${who === 'guide' ? 'Speaking' : 'Listening'}</p>
+        <p class="hc__line" data-hc-line>${words}</p>
+        <div class="hc__controls">${HERO_CONTROLS.map(
+          ([tone, name, icon]) =>
+            `<span><i class="${tone}"><svg viewBox="0 0 24 24">${icon}</svg></i>${name}</span>`,
+        ).join('')}</div>
+      </div>
+    </div>
+  </div>
+  <div class="hero-call__card">
+    <span class="hero-call__card-head"><span class="scr__card-mark">${mark({ className: 'scr__mark' })}</span>Clarity Card</span>
+    <p><b>What I know:</b> nobody said anything.</p>
+    <small>Ready when the call ends.</small>
+  </div>
+</div>`;
+}
+
+/**
  * A session, in the phone. One phone is held on screen while the page scrolls past six
  * moments of a Clarity Session, each the app's own screen: Home, the first message, the
  * guide's one question, what's known apart from what's guessed, the Clarity Card, and the same
  * conversation as a call. One short line beside each. The screens are real text, drawn here.
  */
 export const SESSION_STEPS = [
-  ['Open it when something’s on your mind.', 'A thought for today, a minute to breathe, and a place to start.'],
+  [
+    'Open it when something’s on your mind.',
+    'A thought for today, a minute to breathe, and a place to start.',
+  ],
   ['Start with whatever it is.', 'No category, no form. Write it however it comes out.'],
   ['One question at a time.', 'The guide asks, never presses, and waits.'],
-  ['What you know, apart from what you’re guessing.', 'And the thinking habit behind the guess, named. Never you.'],
+  [
+    'What you know, apart from what you’re guessing.',
+    'And the thinking habit behind the guess, named. Never you.',
+  ],
   ['Leave with a Clarity Card.', 'Readable in under a minute. Yours to keep, or not.'],
   ['Or just say it out loud.', 'A call is the same conversation, spoken. It ends on a card too.'],
 ];

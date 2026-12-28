@@ -1,0 +1,486 @@
+/* ========================================================================================= */
+/* Chapter 1: the hero. What it's for, on the left; a call, live in the phone, on the right   */
+/* ========================================================================================= */
+
+.chapter--hero {
+  padding-top: calc(var(--nav-h) + 32px);
+  padding-bottom: 40px;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+  align-items: center;
+}
+
+.hero__copy {
+  display: grid;
+  gap: 20px;
+  justify-items: center;
+  max-width: 620px;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.hero__title {
+  max-width: 11ch;
+}
+
+/* The second line in the face's own italic, in teal: the turn from noise to clarity. */
+.hero__accent {
+  font-style: italic;
+  font-weight: 500;
+  color: var(--teal);
+}
+
+.hero__body {
+  max-width: 34em;
+  font-size: clamp(17px, calc(15.5px + 0.35vw), 20px);
+  line-height: 1.55;
+  color: var(--ink-muted);
+  text-wrap: pretty;
+}
+
+.hero__ctas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+/* Under the buttons: what it costs, and what it isn't, in one quiet line. */
+.hero__note {
+  font-size: var(--fs-support);
+  color: var(--ink-muted);
+}
+
+@media (max-width: 767px) {
+  .chapter--hero {
+    padding-top: calc(var(--nav-h) + 18px);
+  }
+
+  .hero__copy {
+    gap: 16px;
+  }
+
+  .hero__ctas {
+    width: 100%;
+  }
+
+  .hero__ctas .btn {
+    flex: 1 1 100%;
+  }
+}
+
+@media (min-width: 1024px) {
+  .chapter--hero {
+    display: grid;
+    align-items: center;
+    min-height: min(100svh, 940px);
+    padding-bottom: 56px;
+  }
+
+  .hero {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 48px;
+  }
+
+  .hero__copy {
+    justify-items: start;
+    margin-inline: 0;
+    text-align: left;
+  }
+
+  .hero__ctas {
+    justify-content: flex-start;
+  }
+}
+
+/* ----------------------------------------------------------------------------------------- */
+/* The call in the hero: a phone, on a call, with a few thoughts going into it as you talk    */
+/* ----------------------------------------------------------------------------------------- */
+
+.hero-call {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: 640px;
+}
+
+/* Soft light behind the phone; still, decoration only. */
+.hero-call::before {
+  content: '';
+  position: absolute;
+  inset: 4% -6%;
+  z-index: -1;
+  background:
+    radial-gradient(42% 40% at 50% 42%, rgba(205, 235, 228, 0.95), transparent 72%),
+    radial-gradient(34% 30% at 28% 70%, rgba(220, 213, 245, 0.7), transparent 72%),
+    radial-gradient(30% 28% at 76% 24%, rgba(248, 217, 196, 0.75), transparent 72%);
+  pointer-events: none;
+}
+
+.phone--hero {
+  --phone-w: 296px;
+  --phone-h: 612px;
+  z-index: 1;
+}
+
+/* The app's call screen: the time and voice, the mark breathing while it speaks, the words as
+   they're said, and three controls. */
+.hc {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto auto auto 1fr auto;
+  justify-items: center;
+  gap: 10px;
+  padding: 56px 20px 30px;
+  text-align: center;
+  background:
+    radial-gradient(70% 40% at 10% 40%, rgba(205, 235, 228, 0.7), transparent 70%), var(--paper);
+}
+
+.hc__time {
+  display: grid;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.hc__time b {
+  font-size: 15px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.hc__orb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  margin-block: 26px 10px;
+  border-radius: 50%;
+  background: var(--teal);
+  color: var(--on-teal);
+  box-shadow: 0 16px 36px -14px var(--teal-glow);
+}
+
+.hc__orb .scr__mark {
+  width: 38px;
+  height: 38px;
+}
+
+/* While the guide speaks the light around the mark breathes; while you speak it listens. */
+.hc__orb::before,
+.hc__orb::after {
+  content: '';
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  background: rgba(47, 107, 111, 0.1);
+  opacity: 0;
+  transition: opacity var(--t-major) var(--ease-out);
+}
+
+.hc__orb::after {
+  inset: -28px;
+  background: rgba(47, 107, 111, 0.06);
+}
+
+.hero-call.is-speaking .hc__orb::before,
+.hero-call.is-speaking .hc__orb::after {
+  opacity: 1;
+  animation: hc-breathe 2.4s var(--ease-in-out) infinite alternate;
+}
+
+.hero-call.is-speaking .hc__orb::after {
+  animation-delay: 0.4s;
+}
+
+@keyframes hc-breathe {
+  from {
+    transform: scale(0.94);
+  }
+  to {
+    transform: scale(1.06);
+  }
+}
+
+.hc__status {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--teal);
+}
+
+.hc__line {
+  align-self: start;
+  max-width: 15em;
+  min-height: 6.6em;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+/* Your words, as they'd show while you talk: a little quieter than the guide's. */
+.hero-call.is-you .hc__line {
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.hc__line span {
+  opacity: 0.15;
+  transition: opacity 260ms var(--ease-out);
+}
+
+.hc__line span.is-said {
+  opacity: 1;
+}
+
+.hc__controls {
+  display: flex;
+  gap: 24px;
+  font-size: 10px;
+  color: var(--ink-muted);
+}
+
+.hc__controls > span {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.hc__controls i {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--teal);
+  color: var(--on-teal);
+}
+
+.hc__controls i.is-plain {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-raised);
+}
+
+.hc__controls i.is-end {
+  background: #b3261e;
+}
+
+.hc__controls svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hc__controls i.is-end svg {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* The thoughts the person came in with: small, quiet, set around the phone. As each is said
+   out loud it goes into the call, and once the card is ready they're gone. */
+.hero-call__thought {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  max-width: 190px;
+  padding: 8px 14px;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow:
+    var(--shadow-raised),
+    inset 0 0 0 1px var(--line);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(var(--r, 0deg));
+  transition:
+    transform 1.6s var(--ease-in-out),
+    opacity 1.2s var(--ease-out),
+    filter 1.2s var(--ease-out);
+}
+
+.hero-call__thought.is-in {
+  opacity: 0;
+  filter: blur(3px);
+  transform: translate(-50%, calc(-50% - 60px)) scale(0.5);
+}
+
+.hero-call__thought:nth-child(1) {
+  --x: -215px;
+  --y: -205px;
+  --r: -3deg;
+}
+
+.hero-call__thought:nth-child(2) {
+  --x: 205px;
+  --y: -120px;
+  --r: 2deg;
+}
+
+.hero-call__thought:nth-child(3) {
+  --x: -225px;
+  --y: 40px;
+  --r: 2deg;
+}
+
+.hero-call__thought:nth-child(4) {
+  --x: 215px;
+  --y: 150px;
+  --r: -2deg;
+}
+
+/* When the call ends: the card it leaves, settling in at the phone's edge. */
+.hero-call__card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  display: grid;
+  gap: 4px;
+  width: 230px;
+  padding: 14px 16px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lifted);
+  opacity: 0;
+  transform: translate(calc(-50% - 150px), calc(-50% + 230px)) scale(0.96);
+  transition:
+    opacity var(--t-major) var(--ease-out),
+    transform var(--t-major) var(--ease-out);
+}
+
+.hero-call.is-carded .hero-call__card {
+  opacity: 1;
+  transform: translate(calc(-50% - 150px), calc(-50% + 210px));
+}
+
+.hero-call__card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--teal);
+}
+
+.hero-call__card-head .scr__card-mark {
+  width: 20px;
+  height: 20px;
+}
+
+.hero-call__card p {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.hero-call__card small {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+/* Tablets: the phone under the words, a little smaller. */
+@media (max-width: 1023px) {
+  .hero-call {
+    min-height: 600px;
+  }
+}
+
+/* Phones: the phone smaller still, and only the two thoughts that fit above it. */
+@media (max-width: 639px) {
+  .hero-call {
+    min-height: 620px;
+    padding-top: 70px;
+  }
+
+  .phone--hero {
+    --phone-w: 248px;
+    --phone-h: 512px;
+    --phone-r: 40px;
+  }
+
+  .hc__orb {
+    width: 92px;
+    height: 92px;
+    margin-block: 16px 6px;
+  }
+
+  .hc__line {
+    font-size: 14px;
+  }
+
+  .hero-call__thought {
+    font-size: 14px;
+  }
+
+  .hero-call__thought:nth-child(1) {
+    --x: -64px;
+    --y: -300px;
+  }
+
+  .hero-call__thought:nth-child(2) {
+    --x: 70px;
+    --y: -262px;
+  }
+
+  .hero-call__thought:nth-child(3),
+  .hero-call__thought:nth-child(4) {
+    display: none;
+  }
+
+  .hero-call__card,
+  .hero-call.is-carded .hero-call__card {
+    transform: translate(-50%, calc(-50% + 200px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-call.is-speaking .hc__orb::before,
+  .hero-call.is-speaking .hc__orb::after {
+    animation: none;
+  }
+}
+
+/* Held by the pause control, the breathing light rests too. */
+.motion-paused .hc__orb::before,
+.motion-paused .hc__orb::after {
+  animation-play-state: paused;
+}
+
+/* Smaller laptops: the thoughts sit closer in, so they stay clear of the words and the edge. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .hero-call__thought {
+    max-width: 150px;
+    white-space: normal;
+  }
+
+  .hero-call__thought:nth-child(odd) {
+    --x: -160px;
+  }
+
+  .hero-call__thought:nth-child(even) {
+    --x: 160px;
+  }
+}

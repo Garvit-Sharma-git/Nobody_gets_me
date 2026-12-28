@@ -50,7 +50,7 @@ const POINT_FRAGMENT = /* glsl */ `
   varying float vFade;
   void main() {
     float d = length(gl_PointCoord - 0.5);
-    float alpha = smoothstep(0.5, 0.0, d) * 0.55 * vFade;
+    float alpha = smoothstep(0.5, 0.0, d) * 0.28 * vFade;
     gl_FragColor = vec4(vColour, alpha);
     #include <colorspace_fragment>
   }

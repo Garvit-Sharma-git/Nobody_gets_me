@@ -3,7 +3,7 @@
  * Thought Field behind them all (field.js), told by one scroll story (story.js). In the order
  * they're written, each with its stretch of the story:
  *
- *   hero                 0–12%   one text, a hundred theories
+ *   hero, call           0–12%   say it out loud, see it clearly: a call in the phone; then a whole call
  *   session             12–40%   a session, in the phone: six moments of the app, held on screen
  *   meanings            40–52%   one moment, many possible meanings
  *   facts               52–64%   what you know, and what you might be assuming
@@ -16,17 +16,20 @@
  * the screen); data-anchor what the thoughts gather around; data-story-* what else it measures.
  */
 import {
+  CALL_AFTER,
   clarityCard,
   factDemo,
   fieldLayer,
+  heroCall,
   label,
-  momentChip,
   pause,
   perspectiveSelector,
   pricing,
   session,
+  voiceCall,
 } from '../components.mjs';
-import { startFree } from '../layout.mjs';
+import { FACTS } from '../facts.mjs';
+import { appLink, startFree } from '../layout.mjs';
 
 export const STATEMENTS = [
   'Not therapy.',
@@ -41,7 +44,7 @@ export const home = {
   path: '/',
   title: 'Nobody Gets Me',
   description:
-    'One text. A hundred theories. Nobody Gets Me helps you see your thoughts clearly, notice the patterns behind them, and choose your next step. Clarity before you react.',
+    'Say it out loud. See it clearly. Call and talk through whatever’s on your mind, one question at a time, and hang up with a Clarity Card. Clarity before you react.',
   scripts: ['field', 'gl', 'gsap', 'story'],
   bodyClass: 'page-home',
   story: true,
@@ -50,16 +53,33 @@ ${fieldLayer()}
 
 <section class="chapter chapter--hero" aria-labelledby="hero-title">
   <div class="wrap hero">
-    <h1 class="h-hero hero__title" id="hero-title" data-avoid>One text.<br /><span class="hero__accent">A hundred theories.</span></h1>
-    <div class="hero__moment" data-anchor="moment">${momentChip({ className: 'moment--static' })}</div>
-    <p class="hero__sub" data-avoid>Clarity before you react.</p>
-    <p class="hero__body" data-avoid>Talk it through, see what you know apart from what you’re guessing, and choose your own next step.</p>
-    <div class="hero__ctas" data-avoid="boxes">
-      ${startFree('btn btn--primary btn--lg', 'hero_cta_click')}
-      <a class="btn btn--ghost btn--lg" href="#session" data-track="hero_cta_click">See a session</a>
+    <div class="hero__copy">
+      ${label('Clarity before you react.', 'hero__sub')}
+      <h1 class="h-hero hero__title" id="hero-title" data-avoid>Say it out loud. <span class="hero__accent">See it clearly.</span></h1>
+      <p class="hero__body" data-avoid>Call and talk through whatever’s on your mind: a message, a decision, a thought on repeat. One question at a time, and you hang up with a Clarity Card.</p>
+      <div class="hero__ctas" data-avoid="boxes">
+        ${startFree('btn btn--primary btn--lg', 'hero_cta_click')}
+        <a class="btn btn--ghost btn--lg" href="#call" data-track="hero_cta_click"><svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h3.5l1.6 4.3-2.2 1.4a11 11 0 0 0 6.4 6.4l1.4-2.2L20 15.5V19a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z" /></svg>See a call</a>
+      </div>
+      <p class="hero__note" data-avoid>Free to start, calls included. Not therapy, and never a stand-in for it.</p>
     </div>
-    <p class="hero__note" data-avoid>Free to start. Not therapy, and never a stand-in for it.</p>
-    <p class="visually-hidden">Around the message, the thoughts it sets off: did I say something wrong, maybe they’re busy, should I follow up, maybe I’m overthinking, and many more.</p>
+    ${heroCall()}
+  </div>
+</section>
+
+<section class="chapter chapter--call" id="call" aria-labelledby="call-title">
+  <div class="wrap">
+    <header class="chapter__head">
+      ${label('Talk it out loud')}
+      <h2 class="h-section chapter__title" id="call-title">Some things are easier to say than to type.</h2>
+      <p class="chapter__lead">Call, and say it the way it comes out. Hang up with a Clarity Card.</p>
+    </header>
+    <div class="chapter__stage call-stage">${voiceCall()}</div>
+    <ol class="call-after">${CALL_AFTER.map(([title, text]) => `<li><h3>${title}</h3><p>${text}</p></li>`).join('')}</ol>
+    <div class="call-start">
+      ${appLink({ path: FACTS.signUpPath, label: 'Try a call free', className: 'btn btn--primary btn--xl' })}
+      <p class="call-start__note">Calls are in the free plan.</p>
+    </div>
   </div>
 </section>
 

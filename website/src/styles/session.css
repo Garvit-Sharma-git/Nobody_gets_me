@@ -743,3 +743,53 @@
   font-size: var(--fs-support);
   color: var(--ink-muted);
 }
+
+/* ========================================================================================= */
+/* The call, up front: the first thing after the hero                                         */
+/* ========================================================================================= */
+
+/* A soft halo of light behind the call, as if the screen were lit; decoration only. */
+.call-stage {
+  position: relative;
+  isolation: isolate;
+}
+
+.call-stage::before {
+  content: '';
+  position: absolute;
+  inset: -8% 4%;
+  z-index: -1;
+  background:
+    radial-gradient(40% 50% at 32% 50%, rgba(205, 235, 228, 0.9), transparent 70%),
+    radial-gradient(36% 46% at 70% 48%, rgba(220, 213, 245, 0.7), transparent 70%),
+    radial-gradient(30% 40% at 50% 80%, rgba(248, 217, 196, 0.6), transparent 70%);
+  filter: blur(8px);
+  pointer-events: none;
+}
+
+/* Four lines on what a call is like: two by two on tablets, a row of four on larger screens. */
+@media (min-width: 768px) {
+  .call-after {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .call-after {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.call-after h3 {
+  font-size: clamp(20px, calc(18px + 0.4vw), 24px);
+}
+
+/* The phone glyph in "See a call". */
+.btn__icon {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}

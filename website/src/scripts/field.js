@@ -21,12 +21,7 @@
  * through the same camera. Phones get the same field and the same story without it.
  * With reduced motion the field is a still composition in the hero, and nothing moves.
  */
-import {
-  MOMENT,
-  RESOLVED_THOUGHTS,
-  SCENARIO_THOUGHTS,
-  THOUGHTS,
-} from './thoughts.mjs';
+import { MOMENT, RESOLVED_THOUGHTS, SCENARIO_THOUGHTS, THOUGHTS } from './thoughts.mjs';
 
 const root = document.documentElement;
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -199,26 +194,9 @@ function mix(a, b, t) {
 /* ------------------------------------------------------------------------------------------ */
 
 function heroLayout(i, ctx) {
-  const thought = THOUGHTS[i];
-  const anchor = ctx.anchors.moment ?? { x: ctx.W / 2, y: ctx.H / 2 };
-  let point;
-  if (ctx.stacked) {
-    // Packed in rows above and below the moment, from each thought's real size.
-    const spot = ctx.stack?.[i];
-    point = spot
-      ? target(spot.x, spot.y, STACK_DEPTH[thought.tier], thought.r * 0.6, spot.s, spot.o)
-      : target(anchor.x, anchor.y, -6, 0, 0.5, 0);
-  } else {
-    point = target(
-      anchor.x + thought.u * ctx.W * 0.5,
-      anchor.y - thought.v * ctx.H * 0.44,
-      thought.z,
-      thought.r,
-    );
-  }
-  // Once the hero has gone, its thoughts don't go with it: they step back to the edges and
-  // wait there, quieter, while you take a breath.
-  return ctx.away ? mix(point, edgeLayout(i, ctx, { o: 0.34, z: -4 }), ctx.away) : point;
+  // The hero is the call, and it has the screen to itself: the thoughts stay out of it. Once
+  // it has gone they come in from the edges and wait there, quiet, for the story to use them.
+  return edgeLayout(i, ctx, { o: 0.34 * (ctx.away ?? 0), z: -4 });
 }
 
 /** An anchor's height, kept within the screen, so thoughts linger as their chapter leaves. */
@@ -446,8 +424,9 @@ function momentLayout(state, ctx) {
   const a = ctx.anchors;
   const hero = a.moment ?? { x: ctx.W / 2, y: ctx.H / 2 };
   switch (state) {
+    // Not in the hero: the message first appears in the session, already in the phone.
     case 0:
-      return target(hero.x, hero.y, 0, 0, 1, 1);
+      return target(hero.x, hero.y, 0, 0, 1, 0);
     // The message goes into the phone, where the session is about it.
     case 1:
       return a.phone ? target(a.phone.x, a.phone.y, -0.5, 0, 0.8, 0) : target(hero.x, hero.y);
@@ -1176,7 +1155,7 @@ function mountPage(layer, story) {
   const measureZones = () => {
     const pin = main.querySelector('[data-story-pin]');
     // The phone is held on screen too while its session plays: it's measured live as well.
-    const phone = main.querySelector('.phone');
+    const phone = main.querySelector('[data-session] .phone');
     const scope = '.footer, main';
     const boxes = [...document.querySelectorAll(`:is(${scope}) :is(${ZONE_BOXES})`)];
     const texts = [...document.querySelectorAll(`:is(${scope}) :is(${ZONE_TEXT})`)].filter(

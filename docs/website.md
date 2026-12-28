@@ -22,8 +22,8 @@ and the journal's articles are the places for longer text.
 
 ## The design: one continuous story, from a clutter of thoughts to clarity
 
-The site tells one idea: one small moment sets off a crowd of thoughts, and they gradually become
-a clearer picture. It looks like the app, because it is the app's own theme: one warm, light sheet
+The site tells one idea: something on your mind sets off a crowd of thoughts, and saying it out
+loud, one question at a time, turns them into a clearer picture. It looks like the app, because it is the app's own theme: one warm, light sheet
 of paper, white things on it, one deep teal, soft pastels as light, and a soft serif for what
 matters. Someone arriving upset should find it calm, modern and private, never loud.
 
@@ -33,8 +33,9 @@ matters. Someone arriving upset should find it calm, modern and private, never l
   nothing under `main` paints one.
 - **One centre line.** Content sits in a 1240px container (60px side padding on desktop, 36px on
   tablets, 22px on phones). Headings are centred and at most 900px wide, supporting text at most
-  720px, and every demo and visual is centred under them. There is no split hero; the session is
-  the one two-column passage, and only from 1024px.
+  720px, and every demo and visual is centred under them. From 1024px two passages split in two:
+  the hero (its words on the left, the call on the right) and the session (its steps on the left,
+  the phone on the right); narrower, both are one centred column.
 - **Colours**, exactly the app's (`src/presentation/theme/colors.ts`), in
   `website/src/styles/tokens.css`: Paper `#FAF8F5`, Surface white, Surface Muted `#F1EDE7`, Line
   `#E2DCD3`, Ink `#1F1D1A`, Ink Muted `#625C53`, Ink Faint `#8F887D` (decoration and borders
@@ -90,24 +91,40 @@ thoughts are already moving, compiles its shaders before its first frame, and co
 the window crosses 768px. Phones get the same sixteen thoughts and motion without WebGL (and never
 download Three.js).
 
-In the hero the thoughts step aside, by the smallest move that keeps them on screen, from the
-headline, the copy and the buttons (marked `data-avoid`), and they're always kept whole on
-screen. Under 1024px wide, where there's no room beside the words, they're packed from their real
-sizes into rows above and below the message, as many to a row as fit, so no prominent thought
-covers another; if the band is short, the smaller thoughts are drawn a little smaller first.
+## The hero: say it out loud, see it clearly
+
+The hero says what the app is for before anything else, and leads with the call, the way most
+people will want to start: the tagline as its label, "Say it out loud. *See it clearly.*" (the
+second line in Fraunces' own italic, in teal), one line on what it's for ("Call and talk through
+whatever's on your mind: a message, a decision, a thought on repeat…"), Start Free and "See a
+call" (which jumps to the whole call below), and "Free to start, calls included. Not therapy, and
+never a stand-in for it." From 1024px the words sit on the left and the call on the right;
+narrower, the call follows the words, so a phone's first screen is the tagline, the headline,
+what it's for and both buttons (checked at 390 × 844 and 360 × 800).
+
+The call (`heroCall()` in `components.mjs`, `website/src/styles/hero.css`) is a phone on the
+app's own call screen: the time and the voice ("Warm voice", described by sound, never named),
+the mark in a teal circle whose light breathes while the guide speaks, the words appearing as
+they're said, and Speaker, Mute and End. It plays a short call on a loop (`HERO_CALL`, about
+something said at work, so the hero isn't about a text message): the guide asks, the person
+answers, and the four thoughts around the phone (`HERO_THOUGHTS`, quiet italic pills) go into
+the call two at a time as they're said out loud; when it ends, the Clarity Card it leaves
+settles in at the phone's edge, then it starts again. Its clock only runs while the hero is on
+screen, the tab is open and motion isn't held. It's `aria-hidden` and takes no tap; with reduced
+motion it's the guide's first line, still. Nothing plays a sound.
+
+The Thought Field stays out of the hero, so the call has the screen to itself: its thoughts and
+the message aren't drawn there. As the hero leaves they come in from the edges and wait there,
+quiet, until the session takes the message into its phone.
 
 Thoughts never cover what you read or use. On the homepage the field measures the page's words
 (line by line), controls, cards, the timer and the navigation, and a thought fades out before it
-would touch any of them (by 14px), then back once it's clear; the hero's thoughts step aside
-first. The Clarity Card, held on screen while it assembles, and its rows are measured live, so a
+would touch any of them (by 14px), then back once it's clear. The Clarity Card, held on screen
+while it assembles, the session's phone, and the card's rows are measured live, so a
 thought waiting beside a row gives way the moment the row can be seen. The field is drawn behind
 the page, and never takes a tap.
 
-On a phone the hero's first screen holds the headline, the message with its thoughts, the
-tagline and both buttons (checked at 390 × 844 and 360 × 800): the band of thoughts takes what the
-screen has left (never less than 300px), and the longer copy follows the buttons. The opening starts on the first frame anyone sees, so a page opened in a
-background tab still plays it. With reduced motion the field is a still composition in the hero,
-the closing fields are calm, and nothing moves.
+With reduced motion the field is still, the closing fields are calm, and nothing moves.
 
 Every page with a field has a pause control in the navigation (WCAG 2.2.2). Its accessible name
 is always "Pause motion" and `aria-pressed` says whether motion is held (a screen reader hears
@@ -143,7 +160,7 @@ reached.
 
 | Progress | Chapter | The field |
 | --- | --- | --- |
-| 0–12% | One text. A hundred theories. | A quiet moment, then the thoughts arrive from the edges and from depth, crowd around the message as the camera drifts, and step back to frame the headline (about nine seconds); then they keep drifting. As the hero leaves they step back to the edges and wait there, quieter |
+| 0–12% | Say it out loud. See it clearly. Then the whole call: Some things are easier to say than to type. | Not drawn in the hero, which is the call's. As the hero leaves the thoughts come in from the edges and wait there, quiet, keeping clear of the call screen and its card |
 | 12–40% | Here's what a session looks like. (the phone) | The message goes into the phone. The thoughts gather loosely either side of it and drain into it one by one over the first half of the band, as the person types them in; on narrower screens they wait at the edges |
 | 40–52% | One moment. So many possible meanings. | They gather beside the reading they feed; the situation's own three thoughts float just under the tabs and change with the situation; choosing a reading brings its thoughts forward |
 | 52–64% | What happened isn't always what you think happened. | The message becomes the demo's own message, the one thing known; the thoughts, every one a guess, line up beyond the assumptions' column |
@@ -186,7 +203,23 @@ The interactive demos are DOM, so they work everywhere and stay accessible:
   `website/src/facts.mjs`, and the build stops if the site names a habit the app doesn't. A habit
   names a way of reading a moment, never a person.
 - **The one-minute pause**: sixty ticks around a dial; start, pause and reset are yours.
-- **The call** (`voiceCall()`) is kept for pages that want an example call played out in captions, with the Clarity Card filling as it goes; the homepage shows the call as the session's last screen instead.
+- **The call** (`voiceCall()`), right after the hero, is the homepage's headline feature: the
+  way most people will want to start. The hero names it ("Call and say it out loud, or type
+  it", and "See a call", which jumps to it), and the chapter has the larger page-size heading,
+  a soft pastel halo behind the call, and its own sign-up ("Try a call free", noting calls are
+  in the free plan). An example call about the hero's own message plays when most of its
+  screen is in view. Each line's words come up as they're said, the voice's bars move with
+  whoever is talking (the guide in teal, you in a brighter teal), a pause hands the turn over.
+  Beside it the Clarity Card is there from the start, an outline with an empty slot per row,
+  and each row lands as the talk reaches it (the assumption with its thinking habit); when the
+  call ends it settles into the white card, its next step left open. Four short lines under it
+  (`CALL_AFTER`) say what a call is like: a voice picked by how it sounds, one question at a
+  time with a pause handing the turn back, a Clarity Card at the end, and the audio never kept.
+  It has no chapter landmark of its own, so it shares the hero's stretch of the story. Its
+  clock runs only while it's on screen, the tab is open and motion isn't held; the captions
+  move inside a window of fixed size and the replay button's place is kept, so the page never
+  changes height under the story, and the browser's scroll anchoring is off for it. Nothing
+  plays a sound. With reduced motion, or without scripts, it's the whole call, ended.
 
 ## How it's built
 

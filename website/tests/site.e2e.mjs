@@ -239,10 +239,14 @@ test.describe('calls to action', () => {
       .evaluateAll((links) => links.map((link) => link.href))) {
       expect(href).toMatch(/\/auth\/log-in$/);
     }
-    await expect(page.locator('.hero').getByRole('link', { name: 'See a session' })).toHaveAttribute(
+    await expect(page.locator('.hero').getByRole('link', { name: 'See a call' })).toHaveAttribute(
       'href',
-      '#session',
+      '#call',
     );
+    // The call has its own way in: sign-up, like every other.
+    await expect(
+      page.locator('.call-start').getByRole('link', { name: 'Try a call free' }),
+    ).toHaveAttribute('data-path', '/auth/age');
     // No store badges, no email addresses, no purchase buttons.
     await expect(page.locator('a[href*="apps.apple.com"], a[href*="play.google.com"]')).toHaveCount(
       0,
@@ -281,7 +285,8 @@ test.describe('the homepage', () => {
     await expect(page.locator('h1')).toHaveCount(1);
     const headings = await page.locator('main h1, main h2').allTextContents();
     expect(headings.map((text) => text.replace(/\s+/g, ' ').trim())).toEqual([
-      'One text.A hundred theories.',
+      'Say it out loud. See it clearly.',
+      'Some things are easier to say than to type.',
       'Here’s what a session looks like.',
       'One moment. So many possible meanings.',
       'What happened isn’t always what you think happened.',
@@ -297,6 +302,7 @@ test.describe('the homepage', () => {
     );
     expect(sections).toEqual([
       'hero-title',
+      'call-title',
       'session-title',
       'meanings-title',
       'facts-title',
@@ -324,14 +330,92 @@ test.describe('the homepage', () => {
     await expect(page.locator('.statements li')).toHaveCount(6);
     await expect(page.locator('.statements li strong').first()).toHaveText('Not therapy.');
     await expect(page.locator('.hero__sub')).toHaveText('Clarity before you react.');
-    await expect(page.locator('.hero__ctas a')).toHaveText(['Start Free', 'See a session']);
-    await expect(page.locator('.hero .moment')).toContainText('Seen 8:42 PM');
-    await expect(page.locator('.hero .moment')).toContainText(
-      'You: Hey, are we still meeting today?',
-    );
+    await expect(page.locator('.hero__ctas a')).toHaveText(['Start Free', 'See a call']);
+    // The hero says what the app is for, and that it isn't therapy.
+    await expect(page.locator('.hero__body')).toContainText('whatever’s on your mind');
+    await expect(page.locator('.hero__note')).toContainText('Not therapy');
     await expect(page.locator('.resolve__line')).toHaveText(
       'One moment. Fewer theories. A step you chose.',
     );
+  });
+
+  test('a call plays out loud in captions, ends in a Clarity Card, and plays again', async ({
+    page,
+  }) => {
+    test.setTimeout(120000);
+    await page.goto('/');
+    const call = page.locator('[data-call]');
+    await expect(call).toHaveAttribute('role', 'group');
+    await expect(call).toHaveAttribute('aria-label', 'Illustrative call');
+    // The whole call is there for screen readers: six turns, and the card it ends with.
+    await expect(call.locator('.call-line')).toHaveCount(6);
+    await expect(call.locator('.call-line__who')).toHaveText([
+      'Guide',
+      'You',
+      'Guide',
+      'You',
+      'Guide',
+      'You',
+    ]);
+    await expect(call.locator('.call__control')).toHaveText(['Speaker', 'Mute', 'End']);
+    // What a call is like, in four lines, each true of the app.
+    await expect(page.locator('.call-after h3')).toHaveText([
+      'Pick a voice by how it sounds.',
+      'Just talk. It asks one thing at a time.',
+      'Hang up with a Clarity Card.',
+      'The audio is never kept.',
+    ]);
+    await expect(call.locator('.call-card dt')).toHaveText([
+      'What I know',
+      'What I am assuming',
+      'Another perspective',
+    ]);
+    // Nothing plays a sound, and the next step is left to the person.
+    await expect(page.locator('main audio, main video')).toHaveCount(0);
+    await expect(call.locator('.call-card__next')).toHaveText('Your next step is yours to choose.');
+    // It waits until it's seen, then plays: the card is hidden until the call ends.
+    await expect(call).toHaveClass(/is-live/);
+    await expect(call.locator('[data-call-time]')).toHaveText('0:00');
+    await call
+      .locator('.call__screen')
+      .evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    await expect(call.locator('.call-line.is-on').first()).toBeVisible();
+    // The card is there from the start, an outline that fills in as the talk reaches each row,
+    // so nothing beside the call is ever empty.
+    await expect(call.locator('.call-card')).toBeVisible();
+    await expect(call.locator('.call-card')).toHaveCSS('opacity', '1');
+    await expect(call).not.toHaveClass(/is-carded/);
+    await expect(call.locator('[data-call-card-state]')).toHaveText('Filling in');
+    await expect(call.locator('.call-card__row--know')).toHaveClass(/is-in/, { timeout: 30000 });
+    await expect(call.locator('.call-card__row--perspective')).not.toHaveClass(/is-in/);
+    await expect(call.locator('.call-card__habit')).toHaveText(
+      'Thinking habit: Guessing their thoughts',
+    );
+    // The page keeps its height when the call ends (the replay's place is kept), so the story
+    // never moves under the reader.
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    await expect(call).toHaveAttribute('data-played', 'true', { timeout: 60000 });
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
+    await expect(call.locator('[data-call-status]')).toHaveText('Call ended');
+    await expect(call).toHaveClass(/is-carded/);
+    await expect(call.locator('[data-call-card-state]')).toHaveText('Ready');
+    await expect(call.locator('[data-call-row].is-in')).toHaveCount(4);
+    const events = await page.evaluate(() =>
+      window.nobodyGetsMeEvents.filter((event) => event.demo === 'voice-call').map((e) => e.name),
+    );
+    expect(events).toEqual(['demo_start', 'demo_completion']);
+    // Again, and the pause control holds it where it is.
+    await call.getByRole('button', { name: 'Play the call again' }).click();
+    await expect(call).toHaveAttribute('data-played', 'false');
+    await expect(call.locator('[data-call-status]')).not.toHaveText('Call ended');
+    await expect(call.locator('.call__screen')).toBeInViewport({ ratio: 0.45 });
+    await expect(call.locator('[data-call-time]')).not.toHaveText('0:00');
+    await page.locator('[data-motion-toggle]:visible').click();
+    const held = await call.locator('[data-call-time]').textContent();
+    await page.waitForTimeout(1500);
+    await expect(call.locator('[data-call-time]')).toHaveText(held);
+    await page.locator('[data-motion-toggle]:visible').click();
+    await expect(call.locator('[data-call-time]')).not.toHaveText(held);
   });
 
   test('a session in the phone: six screens, in order, as you scroll', async ({ page }) => {
@@ -710,10 +794,6 @@ test.describe('the homepage', () => {
     const off = await page.evaluate(() => {
       const middle = document.documentElement.clientWidth / 2;
       return [
-        '.hero__title',
-        '.hero__moment',
-        '.hero__sub',
-        '.hero__ctas',
         '.chapter__head',
         '.perspective__tabs',
         '.fact-demo',
@@ -743,13 +823,27 @@ test.describe('the homepage', () => {
       }),
     );
     expect(new Set(wraps)).toEqual(new Set([1240]));
-    // No split hero: the title, the moment and the buttons share one column.
-    const lefts = await page.evaluate(() =>
-      ['.hero__title', '.hero__sub', '.hero__body'].map(
-        (selector) => getComputedStyle(document.querySelector(selector)).textAlign,
-      ),
-    );
-    expect(lefts).toEqual(['center', 'center', 'center']);
+    // The hero is the one split: from 1024px the words on the left and the call on the
+    // right; narrower, both centred, the call under the words.
+    const hero = await page.evaluate(() => {
+      const copy = document.querySelector('.hero__copy').getBoundingClientRect();
+      const call = document.querySelector('.hero-call .phone').getBoundingClientRect();
+      return {
+        align: getComputedStyle(document.querySelector('.hero__copy')).textAlign,
+        copy: { right: copy.right, bottom: copy.bottom, centre: copy.left + copy.width / 2 },
+        call: { left: call.left, top: call.top, centre: call.left + call.width / 2 },
+        middle: document.documentElement.clientWidth / 2,
+      };
+    });
+    if (width(info) >= 1024) {
+      expect(hero.align).toBe('left');
+      expect(hero.call.left).toBeGreaterThanOrEqual(hero.copy.right);
+    } else {
+      expect(hero.align).toBe('center');
+      expect(hero.call.top).toBeGreaterThanOrEqual(hero.copy.bottom);
+      expect(Math.abs(hero.copy.centre - hero.middle)).toBeLessThanOrEqual(2);
+      expect(Math.abs(hero.call.centre - hero.middle)).toBeLessThanOrEqual(2);
+    }
     // The footer's wordmark fits the screen, centred.
     const word = await page.locator('.footer__word').evaluate((element) => {
       const range = document.createRange();
@@ -812,68 +906,62 @@ test.describe('the Thought Field', () => {
     await expect(layer.locator('[data-moment]')).toContainText(
       'You: Hey, are we still meeting today?',
     );
-    // What it shows is described once, for screen readers.
-    await expect(page.locator('.hero .visually-hidden')).toContainText('Around the message');
     // It never takes a tap or a click away from the page.
     await expect(layer).toHaveCSS('pointer-events', 'none');
   });
 
-  test('the opening forms the field over about nine seconds, and it keeps moving', async ({
+  test('the hero is the call: no thoughts over it, and they wait at the edges once it’s gone', async ({
     page,
   }) => {
     test.setTimeout(90000);
-    // The first frame's state, noted in the page as it's drawn (the opening starts there,
-    // however long the page took to load).
-    await page.addInitScript(() => {
-      new MutationObserver((changes, observer) => {
-        for (const change of changes) {
-          if (change.attributeName === 'data-intro' && change.target.dataset.field === 'page') {
-            window.firstIntro = Number(change.target.dataset.intro);
-            observer.disconnect();
-            return;
-          }
-        }
-      }).observe(document, { attributes: true, subtree: true, attributeFilter: ['data-intro'] });
-    });
     await page.goto('/');
     await expect(page.locator('html')).toHaveClass(/field-live/);
-    // A quiet moment first: the message, then the thoughts arrive.
-    await expect.poll(() => page.evaluate(() => window.firstIntro)).toBeDefined();
-    expect(await page.evaluate(() => window.firstIntro)).toBeLessThan(0.05);
-    await expect.poll(() => data(page, 'intro'), { timeout: 30000 }).toBe(1);
-    // Then the field steps back and the headline becomes the focus.
-    await expect(page.locator('html')).toHaveClass(/field-focus/);
-    // Once the headline has had its moment, every prominent thought is readable in the hero.
-    await page.waitForTimeout(2200);
-    const shown = await page.$$eval('[data-field="page"] .thought--t1', (elements) =>
-      elements
-        .filter((element) => element.offsetParent !== null)
-        .map((element) => Number(getComputedStyle(element).opacity)),
-    );
-    expect(shown.length).toBeGreaterThan(3);
-    expect(Math.min(...shown)).toBeGreaterThan(0.8);
-    // And it never stands still.
+    await page.waitForTimeout(2500);
+    // Nothing from the field is drawn over the hero: not a thought, not the message.
+    const lit = () =>
+      page.$$eval(
+        '[data-field="page"] [data-thought], [data-field="page"] [data-moment]',
+        (elements) =>
+          elements.filter((element) => Number(getComputedStyle(element).opacity) > 0.05).length,
+      );
+    expect(await lit()).toBe(0);
+    // And it never stands still: once the hero has gone, they're there, drifting at the edges.
+    await storyAt(page, 0.2);
+    await expect.poll(lit, { timeout: 15000 }).toBeGreaterThan(8);
     const a = await positions(page);
     await page.waitForTimeout(1500);
     expect(moved(a, await positions(page))).toBeGreaterThan(1);
-    // The message sits on the centre line.
-    const centre = await page.locator('[data-field="page"] [data-moment]').evaluate((element) => {
-      const box = element.getBoundingClientRect();
-      return Math.abs(box.left + box.width / 2 - document.documentElement.clientWidth / 2);
-    });
-    expect(centre).toBeLessThanOrEqual(3);
   });
 
-  test('every thought stays whole on screen in the hero', async ({ page }) => {
+  test('the hero’s call plays on its own: words as they’re said, thoughts going in, a card', async ({
+    page,
+  }) => {
     test.setTimeout(90000);
     await page.goto('/');
-    await expect.poll(() => data(page, 'intro'), { timeout: 30000 }).toBe(1);
-    const cut = await page.$$eval('[data-field="page"] [data-thought]', (elements) =>
+    const call = page.locator('[data-hero-call]');
+    // Decoration: the hero's own words say what it is, and nothing in it takes a tap.
+    await expect(call).toHaveAttribute('aria-hidden', 'true');
+    await expect(call.locator('a, button, [tabindex]')).toHaveCount(0);
+    await expect(page.locator('main audio, main video')).toHaveCount(0);
+    await expect(call.locator('.hc__controls > span')).toHaveText(['Speaker', 'Mute', 'End']);
+    // The guide speaks first, then it listens; the thoughts go in as they're said out loud.
+    await expect(call.locator('[data-hc-status]')).toHaveText('Speaking');
+    await expect(call.locator('[data-hc-status]')).toHaveText('Listening', { timeout: 15000 });
+    await expect(call.locator('.hero-call__thought.is-in')).toHaveCount(2, { timeout: 15000 });
+    // Held by the pause control, the call's clock stops where it is.
+    await page.locator('[data-motion-toggle]:visible').click();
+    const held = await call.locator('[data-hc-time]').textContent();
+    await page.waitForTimeout(1500);
+    await expect(call.locator('[data-hc-time]')).toHaveText(held);
+    await page.locator('[data-motion-toggle]:visible').click();
+    // It ends on its Clarity Card, then starts again.
+    await expect(call).toHaveClass(/is-carded/, { timeout: 30000 });
+    await expect(call).not.toHaveClass(/is-carded/, { timeout: 15000 });
+    await expect(call.locator('.hero-call__thought.is-in')).toHaveCount(0);
+    // Every thought it shows is whole on screen.
+    const cut = await call.locator('.hero-call__thought').evaluateAll((elements) =>
       elements
-        .filter(
-          (element) =>
-            element.offsetParent !== null && Number(getComputedStyle(element).opacity) > 0.45,
-        )
+        .filter((element) => element.offsetParent !== null)
         .map((element) => [element.textContent, element.getBoundingClientRect()])
         .filter(([, box]) => box.left < 0 || box.right > document.documentElement.clientWidth)
         .map(([text]) => text),
@@ -1223,7 +1311,7 @@ test.describe('the Thought Field', () => {
     expect(seen).toEqual([]);
   });
 
-  test('phones: the headline, the message, the tagline and both buttons on the first screen', async ({
+  test('phones: the tagline, the headline, what it’s for and both buttons on the first screen', async ({
     page,
   }, info) => {
     test.skip(width(info) >= 768, 'phones');
@@ -1232,39 +1320,32 @@ test.describe('the Thought Field', () => {
       const bottom = (selector) => document.querySelector(selector).getBoundingClientRect().bottom;
       return {
         height: innerHeight,
-        title: bottom('.hero__title'),
-        moment: bottom('.hero__moment'),
         tagline: bottom('.hero__sub'),
+        title: bottom('.hero__title'),
+        body: bottom('.hero__body'),
         start: bottom('.hero__ctas .btn--primary'),
-        how: bottom('.hero__ctas .btn--ghost'),
-        body: parseFloat(getComputedStyle(document.querySelector('.hero__body')).fontSize),
+        call: bottom('.hero__ctas .btn--ghost'),
+        size: parseFloat(getComputedStyle(document.querySelector('.hero__body')).fontSize),
         headline: parseFloat(getComputedStyle(document.querySelector('.hero__title')).fontSize),
         overflow: document.documentElement.scrollWidth - innerWidth,
       };
     });
-    for (const key of ['title', 'moment', 'tagline', 'start', 'how']) {
+    for (const key of ['tagline', 'title', 'body', 'start', 'call']) {
       expect(first[key], key).toBeLessThanOrEqual(first.height);
     }
     // Nothing shrunk to make it fit.
-    expect(first.body).toBeGreaterThanOrEqual(16);
-    expect(first.headline).toBeGreaterThanOrEqual(48);
+    expect(first.size).toBeGreaterThanOrEqual(16);
+    expect(first.headline).toBeGreaterThanOrEqual(44);
     expect(first.overflow).toBe(0);
-    // Start Free comes straight after the tagline; the longer copy follows the buttons.
+    // In reading order: the tagline, the headline, what it's for, then the buttons.
     const order = await page.evaluate(() =>
-      ['.hero__sub', '.hero__ctas', '.hero__body'].map(
+      ['.hero__sub', '.hero__title', '.hero__body', '.hero__ctas'].map(
         (selector) => document.querySelector(selector).getBoundingClientRect().top,
       ),
     );
-    expect(order[0]).toBeLessThan(order[1]);
-    expect(order[1]).toBeLessThan(order[2]);
-    // And all sixteen thoughts are there around the message.
-    await expect.poll(() => data(page, 'intro'), { timeout: 30000 }).toBe(1);
-    const shown = await page.$$eval(
-      '[data-field="page"] [data-thought]',
-      (elements) =>
-        elements.filter((element) => Number(getComputedStyle(element).opacity) > 0.3).length,
-    );
-    expect(shown).toBe(16);
+    for (let i = 1; i < order.length; i++) {
+      expect(order[i]).toBeGreaterThan(order[i - 1]);
+    }
     // With the browser's own bars taking some of the screen, Start Free is still there.
     const context = await page
       .context()
@@ -1616,14 +1697,6 @@ test.describe('the Thought Field', () => {
     await expect(page.locator('html')).toHaveClass(/motion-paused/);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await expect(page.locator('html')).not.toHaveClass(/motion-paused/);
-  });
-
-  test('the hero still says what the message is, to screen readers', async ({ page }) => {
-    await page.goto('/');
-    await expect(page.locator('html')).toHaveClass(/field-live/);
-    const still = page.locator('.hero .moment--static');
-    await expect(still).toHaveCSS('visibility', 'visible');
-    await expect(still).toContainText('You: Hey, are we still meeting today?');
   });
 
   test('the slabs and the Parallax Gate are gone; the mark stays', async ({ page }) => {

@@ -1356,6 +1356,117 @@
     story.onRefresh(() => show(story.progress));
   });
 
+  // The hero's call, on a loop while it's on screen: each line's words are said one by one, the
+  // light around the mark breathes while the guide speaks, the thoughts the person came in with
+  // go into the call as they're said, and the call ends on its card. Its clock only runs while
+  // the hero is on screen, the tab is open and motion isn't held. With reduced motion it's the
+  // guide's first line, still.
+  document.querySelectorAll('[data-hero-call]').forEach((heroCall) => {
+    const line = heroCall.querySelector('[data-hc-line]');
+    const status = heroCall.querySelector('[data-hc-status]');
+    const time = heroCall.querySelector('[data-hc-time]');
+    const thoughts = [...heroCall.querySelectorAll('.hero-call__thought')];
+    if (reduceMotion.matches || !('IntersectionObserver' in window)) {
+      return;
+    }
+    const LINES = [
+      ['guide', 'Hi. What’s on your mind? Take your time.'],
+      ['you', 'I keep replaying something I said at work today.'],
+      [
+        'guide',
+        'That sounds like it’s stayed with you. What do you know for sure about how it landed?',
+      ],
+      ['you', 'Honestly? Nobody said anything about it.'],
+      ['guide', 'So that part might be a guess. Shall I make your card?'],
+    ];
+    // Which thoughts go into the call once each line has been said.
+    const INTO = { 1: [0, 2], 3: [1, 3] };
+    const WORD = { guide: 300, you: 250 };
+    const BREATH = 1300;
+    const CARD = 4200;
+    // The script as a timeline: when each line starts, and how long it takes to say.
+    let at = 600;
+    const script = LINES.map(([who, text]) => {
+      const words = text.split(' ');
+      const start = at;
+      at += words.length * WORD[who] + BREATH;
+      return { who, words, start, said: start + words.length * WORD[who] };
+    });
+    const carded = at;
+    const length = at + CARD;
+
+    let shown = { index: -1, count: -1, card: false, into: -1 };
+    const draw = (t) => {
+      let index = 0;
+      script.forEach((part, i) => {
+        if (t >= part.start) {
+          index = i;
+        }
+      });
+      const part = script[index];
+      const count = Math.min(part.words.length, Math.floor((t - part.start) / WORD[part.who]) + 1);
+      if (index !== shown.index) {
+        line.innerHTML = part.words.map((word) => `<span>${word}</span>`).join(' ');
+        status.textContent = part.who === 'guide' ? 'Speaking' : 'Listening';
+        heroCall.classList.toggle('is-speaking', part.who === 'guide');
+        heroCall.classList.toggle('is-you', part.who === 'you');
+      }
+      if (index !== shown.index || count !== shown.count) {
+        [...line.children].forEach((word, i) => word.classList.toggle('is-said', i < count));
+      }
+      // A thought goes in once the line that says it is done.
+      let into = -1;
+      script.forEach((step, i) => {
+        if (INTO[i] && t >= step.said) {
+          into = i;
+        }
+      });
+      if (into !== shown.into) {
+        const gone = new Set(
+          Object.entries(INTO)
+            .filter(([i]) => Number(i) <= into)
+            .flatMap(([, list]) => list),
+        );
+        thoughts.forEach((thought, i) => thought.classList.toggle('is-in', gone.has(i)));
+      }
+      const card = t >= carded;
+      if (card !== shown.card) {
+        heroCall.classList.toggle('is-carded', card);
+      }
+      const seconds = 4 + Math.floor(t / 1000);
+      time.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+      shown = { index, count, card, into };
+    };
+
+    let clock = 0;
+    let last = 0;
+    let frame = 0;
+    let seen = false;
+    const tick = (now) => {
+      clock = (clock + Math.min(250, now - last)) % length;
+      last = now;
+      draw(clock);
+      frame = requestAnimationFrame(tick);
+    };
+    const run = () => {
+      const on = seen && !document.hidden && !root.classList.contains('motion-paused');
+      if (on && !frame) {
+        last = performance.now();
+        frame = requestAnimationFrame(tick);
+      } else if (!on && frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      }
+    };
+    new IntersectionObserver(([entry]) => {
+      seen = entry.isIntersecting;
+      run();
+    }).observe(heroCall);
+    document.addEventListener('visibilitychange', run);
+    window.addEventListener('nobodygetsme:motion', run);
+    draw(0);
+  });
+
   // A session, in the phone: as each step is reached the phone shows its screen and the step
   // beside it lights; the earlier screens step back behind it. It follows the story's progress,
   // through the steps' marks, the same both ways. With reduced motion, or without the story,

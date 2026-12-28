@@ -176,7 +176,7 @@ export async function build({ quiet = false } = {}) {
   const css = compactCss(
     (
       await Promise.all(
-        ['tokens.css', 'base.css', 'components.css', 'session.css'].map((name) =>
+        ['tokens.css', 'base.css', 'components.css', 'hero.css', 'session.css'].map((name) =>
           readFile(at('src', 'styles', name), 'utf8'),
         ),
       )
@@ -244,6 +244,12 @@ export async function build({ quiet = false } = {}) {
     'fonts/fraunces-opsz-wght.woff2',
     await readFile(
       modules('@fontsource-variable', 'fraunces', 'files', 'fraunces-latin-opsz-normal.woff2'),
+    ),
+  );
+  await write(
+    'fonts/fraunces-opsz-wght-italic.woff2',
+    await readFile(
+      modules('@fontsource-variable', 'fraunces', 'files', 'fraunces-latin-opsz-italic.woff2'),
     ),
   );
   await write(
