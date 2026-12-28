@@ -163,6 +163,29 @@ test.describe('every page', () => {
     expect(await (await request.get('/robots.txt')).text()).toContain(
       `Sitemap: ${SITE}/sitemap.xml`,
     );
+    // Addresses people type or put in a bio never 404: they go on into the app, to the same
+    // sign-up and log-in the site's own buttons open.
+    const app = 'https://nobody-gets-me-app.web.app';
+    for (const [from, to] of [
+      ['/app', `${app}/`],
+      ['/app/history', `${app}/history`],
+      ['/signup', `${app}/auth/age`],
+      ['/sign-up', `${app}/auth/age`],
+      ['/start', `${app}/auth/age`],
+      ['/join', `${app}/auth/age`],
+      ['/get-started', `${app}/auth/age`],
+      ['/login', `${app}/auth/log-in`],
+      ['/log-in', `${app}/auth/log-in`],
+      ['/signin', `${app}/auth/log-in`],
+      ['/sign-in', `${app}/auth/log-in`],
+    ]) {
+      const answer = await request.get(from, { maxRedirects: 0 });
+      expect(answer.status(), from).toBe(302);
+      expect(answer.headers().location, from).toBe(to);
+    }
+    await page.goto('/');
+    const startFree = await page.locator('.hero__ctas a').first().getAttribute('data-path');
+    expect(startFree).toBe('/auth/age');
     const missing = await page.goto('/not-a-page');
     expect(missing.status()).toBe(404);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');

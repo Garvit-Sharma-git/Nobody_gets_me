@@ -19,6 +19,63 @@
         "review/**"
       ],
       "cleanUrls": true,
+      "redirects": [
+        {
+          "source": "/app",
+          "destination": "https://nobody-gets-me-app.web.app/",
+          "type": 302
+        },
+        {
+          "source": "/app/:path*",
+          "destination": "https://nobody-gets-me-app.web.app/:path",
+          "type": 302
+        },
+        {
+          "source": "/signup",
+          "destination": "https://nobody-gets-me-app.web.app/auth/age",
+          "type": 302
+        },
+        {
+          "source": "/sign-up",
+          "destination": "https://nobody-gets-me-app.web.app/auth/age",
+          "type": 302
+        },
+        {
+          "source": "/start",
+          "destination": "https://nobody-gets-me-app.web.app/auth/age",
+          "type": 302
+        },
+        {
+          "source": "/join",
+          "destination": "https://nobody-gets-me-app.web.app/auth/age",
+          "type": 302
+        },
+        {
+          "source": "/get-started",
+          "destination": "https://nobody-gets-me-app.web.app/auth/age",
+          "type": 302
+        },
+        {
+          "source": "/login",
+          "destination": "https://nobody-gets-me-app.web.app/auth/log-in",
+          "type": 302
+        },
+        {
+          "source": "/log-in",
+          "destination": "https://nobody-gets-me-app.web.app/auth/log-in",
+          "type": 302
+        },
+        {
+          "source": "/signin",
+          "destination": "https://nobody-gets-me-app.web.app/auth/log-in",
+          "type": 302
+        },
+        {
+          "source": "/sign-in",
+          "destination": "https://nobody-gets-me-app.web.app/auth/log-in",
+          "type": 302
+        }
+      ],
       "headers": [
         {
           "source": "!/__/**",

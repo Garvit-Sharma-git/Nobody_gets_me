@@ -1,7 +1,8 @@
 /*
  * A small static server for previewing and testing the website. It serves website/ the way
  * Firebase Hosting does with cleanUrls: /vision serves vision.html, /vision.html redirects to
- * /vision, and anything else gets 404.html.
+ * /vision, the redirects in firebase.json's site target (such as /app and /login) send people on
+ * into the app, and anything else gets 404.html.
  *
  *   npm run website:serve        (http://127.0.0.1:4317)
  */
@@ -31,6 +32,29 @@ const TYPES = {
 
 const HIDDEN = /^\/(src|scripts|tests)(\/|$)/;
 
+/**
+ * The site's redirects, as firebase.json gives them to Firebase Hosting: an exact source, or one
+ * ending in `/:path*`, whose `:path` is carried into the destination.
+ */
+const REDIRECTS =
+  JSON.parse(await readFile(new URL('../../firebase.json', import.meta.url), 'utf8')).hosting.find(
+    (target) => target.target === 'site',
+  ).redirects ?? [];
+
+function redirectFor(pathname) {
+  for (const { source, destination, type } of REDIRECTS) {
+    if (source.endsWith('/:path*')) {
+      const base = source.slice(0, -'/:path*'.length);
+      if (pathname.startsWith(`${base}/`)) {
+        return { type, location: destination.replace(':path', pathname.slice(base.length + 1)) };
+      }
+    } else if (pathname === source) {
+      return { type, location: destination };
+    }
+  }
+  return null;
+}
+
 async function file(candidate) {
   const full = path.resolve(site, `.${candidate}`);
   if (!full.startsWith(site + path.sep) && full !== site) {
@@ -54,6 +78,13 @@ export function serve({ port = 4317, host = '127.0.0.1', extra } = {}) {
     if (custom) {
       response.writeHead(200, { 'Content-Type': custom.type ?? TYPES['.html'] });
       response.end(custom.body);
+      return;
+    }
+
+    const moved = redirectFor(pathname);
+    if (moved) {
+      response.writeHead(moved.type, { Location: moved.location });
+      response.end();
       return;
     }
 

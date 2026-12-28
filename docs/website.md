@@ -224,6 +224,13 @@ deploy shows at once.
 The routes are fixed: `/`, `/vision`, `/about`, `/how-it-works`, `/journal`, `/journal/<slug>`,
 `/pricing`, `/faq`, `/privacy`, `/terms` and `/contact`, plus an unlisted `404.html`.
 
+Addresses people type or put in a bio never 404: `redirects` in `firebase.json`'s site target send
+`/app` (and anything under it) to the web app, `/signup`, `/sign-up`, `/start`, `/join` and
+`/get-started` to its sign-up (`/auth/age`, where Start Free goes), and `/login`, `/log-in`,
+`/signin` and `/sign-in` to its log-in. They're 302s, so moving the app to another address later
+isn't stuck in anyone's browser cache. `website/scripts/serve.mjs` follows the same redirects, and
+the tests check each one.
+
 ## The journal
 
 Articles are Markdown files in `website/src/content/journal/`, published by "Nobody Gets Me", in one
