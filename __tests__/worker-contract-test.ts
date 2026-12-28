@@ -47,6 +47,20 @@ describe('the server’s tone check', () => {
     expect(breaksTone(['One possibility is they were busy.'], [], '')).toBe(false);
   });
 
+  test('catches "sensitive" verdicts, but not the everyday word', () => {
+    for (const line of [
+      'You might be too sensitive.',
+      'You’re so sensitive.',
+      'A bit oversensitive.',
+      'Maybe over-sensitive.',
+    ]) {
+      expect(breaksTone([line], [], '')).toBe(true);
+    }
+    for (const line of ['This is a sensitive topic.', 'Handing over sensitive details.']) {
+      expect(breaksTone([line], [], '')).toBe(false);
+    }
+  });
+
   test('lets the person’s own words stand, but no one else’s', () => {
     expect(breaksTone([], ['She called me toxic.'], 'she called me toxic')).toBe(false);
     expect(breaksTone([], ['She is toxic.'], 'she ignored me')).toBe(true);

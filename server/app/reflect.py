@@ -213,7 +213,7 @@ class Reflect:
             content,
             prompts.AiDraft,
             # The message is the person speaking; only the tip is the app.
-            lambda it: breaks_tone([], [it.message, it.tip], request.draft),
+            lambda it: breaks_tone([it.tip], [it.message], request.draft),
         )
         if not result.message.strip():
             raise ai_unavailable()

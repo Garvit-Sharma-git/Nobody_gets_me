@@ -28,7 +28,8 @@ import { detectSafetyConcern } from './shared/safety.js';
 import { breaksTone } from './shared/tone.js';
 import * as usage from './usage.js';
 
-const TRY_AGAIN =
+/** Added to the request when an answer broke the tone rules. Exported for `evals/`. */
+export const TRY_AGAIN =
   '\n\nAn earlier answer labeled someone, judged them or told them what to do. Follow the tone rules exactly this time.';
 
 /** Everything in a request that the person wrote. */
@@ -94,8 +95,11 @@ const unique = <T>(items: T[], count: number) => [...new Set(items)].slice(0, co
 const escapeTag = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** The person's words, with personal details hidden, in a tag they can't close themselves. */
-const tag = (masker: Masker, name: string, text: string) =>
+/**
+ * The person's words, with personal details hidden, in a tag they can't close themselves.
+ * Exported for `evals/`.
+ */
+export const tag = (masker: Masker, name: string, text: string) =>
   `<${name}>\n${escapeTag(masker.mask(text))}\n</${name}>`;
 
 const plain = (text: string) =>
@@ -348,7 +352,7 @@ export class Reflect {
     }
     // The message is the person speaking; only the tip is the app.
     const result = await this.ask(masker, prompts.DRAFT, content, aiDraft, (it) =>
-      breaksTone([], [it.message, it.tip], request.draft),
+      breaksTone([it.tip], [it.message], request.draft),
     );
     if (!result.message.trim()) {
       throw aiUnavailable();
