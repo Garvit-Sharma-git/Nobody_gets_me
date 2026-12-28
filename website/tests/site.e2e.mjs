@@ -912,7 +912,7 @@ test.describe('the Thought Field', () => {
 
   test('the hero is the call: no thoughts over it, and they wait at the edges once it’s gone', async ({
     page,
-  }) => {
+  }, info) => {
     test.setTimeout(90000);
     await page.goto('/');
     await expect(page.locator('html')).toHaveClass(/field-live/);
@@ -926,6 +926,10 @@ test.describe('the Thought Field', () => {
       );
     expect(await lit()).toBe(0);
     // And it never stands still: once the hero has gone, they're there, drifting at the edges.
+    // (Under 1024px the session's phone takes the screen, and they keep clear of it.)
+    if (width(info) < 1024) {
+      return;
+    }
     await storyAt(page, 0.2);
     await expect.poll(lit, { timeout: 15000 }).toBeGreaterThan(8);
     const a = await positions(page);
