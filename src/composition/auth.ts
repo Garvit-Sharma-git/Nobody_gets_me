@@ -1,7 +1,15 @@
 import type { AuthResult } from '@/application/ports/auth';
 import { auth } from '@/composition/account';
 import { useOnboardingStore, usePreferencesStore } from '@/composition/stores';
-import { clearThisPhone, historySync, onboarding, preferenceSync } from '@/composition/use-cases';
+import {
+  clearExportedFiles,
+  clearThisPhone,
+  finishClearing,
+  historySync,
+  onboarding,
+  preferenceSync,
+} from '@/composition/use-cases';
+import { clearing } from '@/infrastructure/storage/erase';
 
 export { auth } from '@/composition/account';
 export type { AuthResult, AuthUser } from '@/application/ports/auth';
@@ -29,6 +37,8 @@ function whenRead(
  */
 let adoptedFor: string | null = null;
 let preferencesFor: string | null = null;
+const cleared = finishClearing().catch(() => {});
+clearExportedFiles();
 function adoptAccount() {
   const user = auth.user();
   if (!user) {
@@ -37,6 +47,11 @@ function adoptAccount() {
     preferenceSync.forget();
     return;
   }
+  if (user.id === adoptedFor && user.id === preferencesFor) {
+    return;
+  }
+  // From here on, what's saved is this person's, so an old unfinished clearing never touches it.
+  void cleared.then(clearing.done);
   whenRead(useOnboardingStore, () => {
     const current = auth.user();
     if (current?.id === user.id && adoptedFor !== user.id) {
@@ -64,19 +79,70 @@ export async function logOut(): Promise<void> {
   const forgotten = historySync.forgetThisPhone();
   // The phone is cleared straight away: telling the server can take a while on a bad connection.
   const signedOut = auth.logOut().catch(() => {});
-  clearThisPhone();
-  await Promise.all([signedOut, forgotten]);
+  const erased = clearThisPhone();
+  await Promise.all([signedOut, erased, forgotten]);
 }
 
 /**
- * Deletes the account on the server, its history first, then everything on this phone. The
- * history goes only once the account is known to be deletable, so nothing is left half done.
+ * How deleting the account is going, for the screens: the one that asked is gone by the time it's
+ * done, because nobody is signed in any more.
  */
-export async function deleteAccount(): Promise<AuthResult> {
-  const result = await auth.deleteAccount(() => historySync.wipe());
-  if (result.ok) {
-    await historySync.forgetThisPhone();
-    clearThisPhone();
-  }
-  return result;
+export type AccountDeletion =
+  | 'none'
+  | 'working'
+  /** The server and this phone both confirmed. */
+  | 'deleted'
+  /** The account is gone, but this phone couldn't remove everything yet. */
+  | 'phone-left';
+
+let deletion: AccountDeletion = 'none';
+const deletionListeners = new Set<() => void>();
+function setDeletion(next: AccountDeletion) {
+  deletion = next;
+  deletionListeners.forEach((listener) => listener());
+}
+
+export const accountDeletion = {
+  now: () => deletion,
+  watch: (listener: () => void) => {
+    deletionListeners.add(listener);
+    return () => {
+      deletionListeners.delete(listener);
+    };
+  },
+  /** The person has moved on from the screen that said so. */
+  seen: () => {
+    if (deletion === 'deleted' || deletion === 'phone-left') {
+      setDeletion('none');
+    }
+  },
+};
+
+let deleting: Promise<AuthResult> | null = null;
+
+/**
+ * Deletes the account on the server, its history on every device first, then everything on this
+ * phone. It counts as deleted only once every part has confirmed; asking again while it's under
+ * way joins the same one.
+ */
+export function deleteAccount(): Promise<AuthResult> {
+  deleting ??= (async () => {
+    setDeletion('working');
+    try {
+      const result = await auth.deleteAccount(() => historySync.wipe());
+      if (!result.ok) {
+        setDeletion('none');
+        return result;
+      }
+      await historySync.forgetThisPhone();
+      setDeletion((await clearThisPhone()) ? 'deleted' : 'phone-left');
+      return result;
+    } catch (error) {
+      setDeletion('none');
+      throw error;
+    } finally {
+      deleting = null;
+    }
+  })();
+  return deleting;
 }

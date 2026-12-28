@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { ABUSE_PATTERNS, CRISIS_PATTERNS, detectSafetyConcern } from '@/domain/safety/detect';
 import { maskSensitive } from '@/domain/privacy/mask';
 
@@ -24,9 +27,16 @@ describe('the server and the phone agree', () => {
 
   test('on what to hide before anything reaches the AI', () => {
     const chat =
-      '[10/12/26, 9:41 PM] Riya: call me on +1 555 010 9999\nme: or email sam@example.com';
+      '[10/12/26, 9:41 PM] Riya: call me on +1 555 010 9999\nme: or email sam@example.com, @riya_k or www.example.com/riya';
     expect(serverMask(chat)).toBe(maskSensitive(chat));
-    expect(serverMask(chat)).not.toMatch(/Riya|555|sam@/);
+    expect(serverMask(chat)).not.toMatch(/Riya|555|sam@|www/i);
+  });
+
+  test('on the names to look for and how, line for line', () => {
+    const read = (path: string) => readFileSync(join(__dirname, '..', path), 'utf8');
+    const rules = (path: string) => read(path).split('export type Masker')[1];
+    expect(read('worker/src/shared/names.ts')).toBe(read('src/domain/privacy/names.ts'));
+    expect(rules('worker/src/shared/mask.ts')).toBe(rules('src/domain/privacy/mask.ts'));
   });
 });
 

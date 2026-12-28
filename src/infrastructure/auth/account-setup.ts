@@ -11,6 +11,7 @@ import { type SyncedPreferences, syncedPreferencesOf } from '@/domain/preference
  */
 export type StoredRecord = {
   adultConfirmedAt?: unknown;
+  ageBlockedAt?: unknown;
   privacyConsent?: unknown;
   safetyAcknowledgedAt?: unknown;
   onboardingCompletedAt?: unknown;
@@ -25,6 +26,10 @@ const text = (value: unknown, max = 40): string | null =>
 /** When the account confirmed being 18 or older, if it says. */
 export const adultOf = (record: StoredRecord | undefined): string | null =>
   text(record?.adultConfirmedAt);
+
+/** When the account's age step said under 18, if it did. */
+export const blockedOf = (record: StoredRecord | undefined): string | null =>
+  text(record?.ageBlockedAt);
 
 /**
  * How the account set the app up, read defensively: anything out of shape counts as not chosen,
@@ -70,6 +75,9 @@ export function storedChanges(changes: AccountRecordChanges): StoredRecord {
   const stored: StoredRecord = {};
   if (changes.adultConfirmedAt !== undefined) {
     stored.adultConfirmedAt = changes.adultConfirmedAt;
+  }
+  if (changes.ageBlockedAt !== undefined) {
+    stored.ageBlockedAt = changes.ageBlockedAt;
   }
   if (changes.privacyConsent !== undefined) {
     stored.privacyConsent = changes.privacyConsent;

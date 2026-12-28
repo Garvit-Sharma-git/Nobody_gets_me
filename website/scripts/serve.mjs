@@ -10,6 +10,8 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { securityHeaders } from '../../scripts/hosting-headers.mjs';
+
 const site = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 
 const TYPES = {
@@ -79,7 +81,8 @@ export function serve({ port = 4317, host = '127.0.0.1', extra } = {}) {
     response.writeHead(status, {
       'Content-Type': TYPES[path.extname(found)] ?? 'application/octet-stream',
       'Cache-Control': 'no-cache',
-      'X-Content-Type-Options': 'nosniff',
+      // What the live site sends, so a page the policy would break fails here first.
+      ...securityHeaders('site'),
     });
     response.end(await readFile(found));
   });

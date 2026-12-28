@@ -32,11 +32,15 @@ function recognizer(): SpeechRecognition | null {
   return loaded;
 }
 
-/** Whether this phone can turn speech into text. */
+/**
+ * Whether this phone can turn speech into text by itself. A recognizer that would send the sound
+ * to Apple, Google or a browser's maker doesn't count, which rules out every browser: the person
+ * types instead.
+ */
 export async function canListen(): Promise<boolean> {
   const module = recognizer();
   try {
-    return Boolean(module?.isRecognitionAvailable());
+    return Boolean(module?.isRecognitionAvailable() && module.supportsOnDeviceRecognition());
   } catch {
     return false;
   }
@@ -94,11 +98,11 @@ export function releaseAudio(): void {
 /**
  * Listens until stopped. `onText` gets everything heard so far, as the person speaks; `onEnd`
  * gets the final words once, when listening stops, and whether it stopped almost at once.
- * Recognition runs on the phone when it can.
+ * Recognition runs on the phone, or not at all.
  */
 export async function listen(handlers: ListenHandlers): Promise<Hearing | null> {
   const module = recognizer();
-  if (!module) {
+  if (!module || !(await canListen())) {
     return null;
   }
   let committed = '';
@@ -137,7 +141,7 @@ export async function listen(handlers: ListenHandlers): Promise<Hearing | null> 
       interimResults: true,
       continuous: true,
       addsPunctuation: true,
-      requiresOnDeviceRecognition: module.supportsOnDeviceRecognition(),
+      requiresOnDeviceRecognition: true,
     });
   } catch {
     ended = true;

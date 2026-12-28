@@ -1,7 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { useOnboardingStore } from '@/composition/stores';
-import { cleanEmail, isAdult, isPlausibleBirthYear, isValidEmail } from '@/domain/account/account';
+import {
+  cleanEmail,
+  isAdult,
+  isPlausibleBirthYear,
+  isRealDay,
+  isValidEmail,
+  needsBirthDay,
+} from '@/domain/account/account';
 import { getAppStatus, initialOnboardingData, resumeStep } from '@/domain/onboarding/steps';
 import type { OnboardingData } from '@/domain/onboarding/types';
 
@@ -51,12 +58,37 @@ describe('onboarding status', () => {
 describe('accounts', () => {
   const now = new Date(2026, 11, 20);
 
-  test('18 or older, counting by birth month', () => {
-    expect(isAdult(2008, 12, now)).toBe(true);
-    expect(isAdult(2008, 11, now)).toBe(true);
-    expect(isAdult(2009, 1, now)).toBe(false);
-    expect(isAdult(2009, 12, now)).toBe(false);
-    expect(isAdult(1990, 6, now)).toBe(true);
+  test('the month and year settle it for everyone but one month', () => {
+    expect(isAdult(2008, 11, null, now)).toBe(true);
+    expect(isAdult(1990, 6, null, now)).toBe(true);
+    expect(isAdult(2009, 1, null, now)).toBe(false);
+    expect(isAdult(2009, 12, null, now)).toBe(false);
+    expect(needsBirthDay(2008, 12, now)).toBe(true);
+    expect(needsBirthDay(2008, 11, now)).toBe(false);
+    expect(needsBirthDay(2009, 1, now)).toBe(false);
+  });
+
+  test('in the month they turn 18, only from the birthday itself', () => {
+    expect(isAdult(2008, 12, 19, now)).toBe(true);
+    expect(isAdult(2008, 12, 20, now)).toBe(true);
+    // Still 17 until tomorrow. This used to count as 18.
+    expect(isAdult(2008, 12, 21, now)).toBe(false);
+    expect(isAdult(2008, 12, 31, now)).toBe(false);
+    // Without the day, the answer is no.
+    expect(isAdult(2008, 12, null, now)).toBe(false);
+  });
+
+  test('born on 29 February, 18 from 1 March', () => {
+    expect(isAdult(2008, 2, 29, new Date(2026, 1, 28))).toBe(false);
+    expect(isAdult(2008, 2, 29, new Date(2026, 2, 1))).toBe(true);
+  });
+
+  test('a day has to be one that month had', () => {
+    expect(isRealDay(2008, 2, 29)).toBe(true);
+    expect(isRealDay(2009, 2, 29)).toBe(false);
+    expect(isRealDay(2008, 6, 31)).toBe(false);
+    expect(isRealDay(2008, 12, 31)).toBe(true);
+    expect(isRealDay(2008, 12, 0)).toBe(false);
   });
 
   test('a birth year has to be a real one', () => {

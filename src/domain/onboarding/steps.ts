@@ -88,21 +88,27 @@ export function resumeStep(data: OnboardingData, noticeVersion: string): Onboard
  * account's record is the source of truth: whatever it says about consent, finishing onboarding,
  * interests and support mode replaces the phone's copy, so a finished onboarding stays finished on
  * any phone. Only an account that has never saved anything (from before accounts remembered it)
- * leaves the phone's copy as it is. The age outcome is kept from either, and being under 18 is only
- * ever the phone's to say.
+ * leaves the phone's copy as it is. The age outcome is kept from either, and so is being under 18:
+ * once the phone or the account says it, the app stays closed.
  */
 export function withAccountSetup(
   local: OnboardingData,
-  account: { adultConfirmedAt: string | null; setup: AccountSetup | null },
+  account: {
+    adultConfirmedAt: string | null;
+    ageBlockedAt: string | null;
+    setup: AccountSetup | null;
+  },
 ): OnboardingData {
   const adultConfirmedAt = local.adultConfirmedAt ?? account.adultConfirmedAt;
+  const ageBlockedAt = local.ageBlockedAt ?? account.ageBlockedAt;
   const { setup } = account;
   if (!setup) {
-    return { ...local, adultConfirmedAt };
+    return { ...local, adultConfirmedAt, ageBlockedAt };
   }
   return {
     ...local,
     adultConfirmedAt,
+    ageBlockedAt,
     privacyConsent: setup.privacyConsent,
     safetyAcknowledgedAt: setup.safetyAcknowledgedAt,
     completedAt: setup.completedAt,

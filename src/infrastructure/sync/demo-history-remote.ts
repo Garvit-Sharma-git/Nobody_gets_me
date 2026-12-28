@@ -76,9 +76,10 @@ export const demoHistoryRemote: HistoryRemote = {
         stored.items[name] = { data, at: stored.clock };
       }
     }),
-  wipe: () =>
-    change((stored) => {
-      stored.key = null;
-      stored.items = {};
-    }),
+  // Gone altogether, as the account's documents are, so deleting an account leaves nothing here.
+  wipe: () => {
+    const done = writing.then(() => AsyncStorage.removeItem(nameFor()));
+    writing = done.catch(() => {});
+    return done;
+  },
 };

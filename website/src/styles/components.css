@@ -3354,7 +3354,8 @@ main > article,
   font-weight: 600;
 }
 
-.legal p {
+.legal p,
+.legal ol {
   color: var(--cloud);
 }
 
@@ -3388,6 +3389,13 @@ main > article,
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   overflow-wrap: anywhere;
+}
+
+.legal ol {
+  display: grid;
+  gap: 10px;
+  padding-left: 1.4em;
+  list-style: decimal;
 }
 
 .notice {

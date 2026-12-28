@@ -1,5 +1,7 @@
-import { deleteAccount, logOut } from '@/composition/auth';
-import { useReflectionsStore } from '@/composition/stores';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import { accountDeletion, deleteAccount, logOut } from '@/composition/auth';
+import { useOnboardingStore, useReflectionsStore } from '@/composition/stores';
 import { sampleReflections } from '@/domain/cards/samples';
 import { firebaseAccountRecord } from '@/infrastructure/auth/firebase-account-record';
 import { firebaseAuth } from '@/infrastructure/auth/firebase-auth';
@@ -11,6 +13,8 @@ type FakeUser = {
   emailVerified: boolean;
   providerData: { providerId: string }[];
   metadata: { lastSignInTime?: string; creationTime?: string };
+  getIdTokenResult: () => Promise<{ claims: { email_verified?: boolean } }>;
+  getIdToken: (fresh?: boolean) => Promise<string>;
 };
 
 let notify: (user: FakeUser | null) => void;
@@ -22,6 +26,7 @@ jest.mock('@/infrastructure/backend/firebase', () => ({
 jest.mock('@/infrastructure/backend/env', () => ({
   ...jest.requireActual('@/infrastructure/backend/env'),
   isFirebaseConfigured: true,
+  env: { aiUrl: 'https://ai.example', googleWebClientId: null },
 }));
 const mockReauthenticate = jest.fn(async (..._args: unknown[]) => 'reauthenticated');
 jest.mock('@/infrastructure/auth/google-credential', () => ({
@@ -33,6 +38,7 @@ const mockCallWorker = jest.fn(async (..._args: unknown[]) => new Response('{}')
 jest.mock('@/infrastructure/ai/remote-engine', () => ({
   callWorker: (...args: unknown[]) => mockCallWorker(...args),
 }));
+const mockCreateUser = jest.fn();
 const mockSignOut = jest.fn();
 const mockDeleteUser = jest.fn();
 jest.mock('firebase/auth', () => ({
@@ -41,7 +47,7 @@ jest.mock('firebase/auth', () => ({
   },
   signOut: () => mockSignOut(),
   deleteUser: (user: FakeUser) => mockDeleteUser(user),
-  createUserWithEmailAndPassword: jest.fn(),
+  createUserWithEmailAndPassword: (...args: unknown[]) => mockCreateUser(...args),
   reload: jest.fn(),
   sendEmailVerification: jest.fn(),
   sendPasswordResetEmail: jest.fn(),
@@ -71,6 +77,8 @@ const sam = (changes: Partial<FakeUser> = {}): FakeUser => ({
   emailVerified: true,
   providerData: [{ providerId: 'password' }],
   metadata: { lastSignInTime: new Date().toUTCString() },
+  getIdTokenResult: async () => ({ claims: { email_verified: true } }),
+  getIdToken: async () => 'token',
   ...changes,
 });
 
@@ -90,6 +98,9 @@ beforeAll(async () => {
 beforeEach(() => {
   jest.clearAllMocks();
   mockRecord = { adultConfirmedAt: '2026-01-01T00:00:00.000Z' };
+  mockCallWorker.mockReset().mockImplementation(async () => new Response('{}'));
+  mockDeleteDoc.mockReset().mockResolvedValue(undefined);
+  mockDeleteUser.mockReset();
   mockSignOut.mockResolvedValue(undefined);
   mockDeleteUser.mockResolvedValue(undefined);
   useReflectionsStore.setState({ reflections: sampleReflections() });
@@ -101,6 +112,7 @@ test('a confirmed account is signed in, with when it confirmed being 18', async 
     id: 'u1',
     email: 'sam@example.com',
     adultConfirmedAt: '2026-01-01T00:00:00.000Z',
+    ageBlockedAt: null,
     setup: null,
     preferences: null,
     newAccount: false,
@@ -164,6 +176,58 @@ test('an email that isn’t confirmed yet isn’t signed in, but is waiting', as
   expect(firebaseAuth.pendingEmail()).toBe('sam@example.com');
 });
 
+describe('a confirmed email', () => {
+  test('signing up writes nothing to the account until its email is confirmed', async () => {
+    mockRecord = undefined;
+    const order: string[] = [];
+    const user = sam({
+      uid: 'fresh',
+      emailVerified: false,
+      getIdToken: async () => {
+        order.push('fresh token');
+        return 'token';
+      },
+    });
+    mockSetDoc.mockImplementation(async () => void order.push('record'));
+    mockCreateUser.mockResolvedValue({ user });
+    fakeAuth.currentUser = user;
+    await firebaseAuth.signUp('sam@example.com', 'long enough', '2026-12-27T10:00:00.000Z');
+    expect(await firebaseAuth.checkConfirmation()).toEqual({
+      ok: false,
+      error: 'email-not-confirmed',
+    });
+    expect(mockSetDoc).not.toHaveBeenCalled();
+
+    user.emailVerified = true;
+    expect(await firebaseAuth.checkConfirmation()).toEqual({ ok: true });
+    expect(mockSetDoc).toHaveBeenCalledWith('users/fresh', {
+      adultConfirmedAt: '2026-12-27T10:00:00.000Z',
+    });
+    // The rules go by the token, so the one that says it's confirmed has to come first.
+    expect(order.slice(0, 2)).toEqual(['fresh token', 'record']);
+    mockSetDoc.mockReset().mockResolvedValue(undefined);
+  });
+
+  test('a token from before the email was confirmed is replaced before the record is read', async () => {
+    const getIdToken = jest.fn(async () => 'token');
+    await signIn(
+      sam({ uid: 'behind', getIdToken, getIdTokenResult: async () => ({ claims: {} }) }),
+    );
+    expect(getIdToken).toHaveBeenCalledWith(true);
+    expect(firebaseAuth.user()?.id).toBe('behind');
+  });
+
+  test('a token that’s up to date is left alone, and one that can’t be read stops nothing', async () => {
+    const getIdToken = jest.fn(async () => 'token');
+    await signIn(sam({ uid: 'current', getIdToken }));
+    expect(getIdToken).not.toHaveBeenCalled();
+    await signIn(
+      sam({ uid: 'offline', getIdTokenResult: () => Promise.reject(new Error('offline')) }),
+    );
+    expect(firebaseAuth.user()?.id).toBe('offline');
+  });
+});
+
 test('logging out clears this phone at once, even when Firebase can’t be reached', async () => {
   await signIn(sam());
   let fail!: (error: Error) => void;
@@ -195,12 +259,132 @@ test('deleting forgets the history, the session counts, the record and the accou
   expect(useReflectionsStore.getState().reflections).toEqual([]);
 });
 
-test('an account that couldn’t be deleted keeps everything', async () => {
+test('it counts as deleted only once the server and this phone have both finished', async () => {
   await signIn(sam());
-  mockDeleteUser.mockRejectedValueOnce({ code: 'auth/network-request-failed' });
-  expect(await deleteAccount()).toEqual({ ok: false, error: 'offline' });
+  // Really saved, encrypted, before deleting.
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(await AsyncStorage.getItem('ngm.reflections')).not.toBeNull();
+  let finish!: () => void;
+  mockDeleteUser.mockReturnValueOnce(new Promise<void>((resolve) => (finish = resolve)));
+  const deleting = deleteAccount();
+  expect(deleteAccount()).toBe(deleting);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(accountDeletion.now()).toBe('working');
   expect(firebaseAuth.user()).not.toBeNull();
-  expect(useReflectionsStore.getState().reflections).not.toHaveLength(0);
+  finish();
+  await deleting;
+  expect(accountDeletion.now()).toBe('deleted');
+  expect(mockDeleteUser).toHaveBeenCalledTimes(1);
+  for (const key of ['reflections', 'calls', 'feedback', 'plans', 'preferences', 'clearing']) {
+    expect([key, await AsyncStorage.getItem(`ngm.${key}`)]).toEqual([key, null]);
+  }
+  accountDeletion.seen();
+  expect(accountDeletion.now()).toBe('none');
+});
+
+describe('deleting on a bad connection', () => {
+  const offline = { code: 'auth/network-request-failed' };
+  beforeEach(() => jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] }));
+  afterEach(() => jest.useRealTimers());
+
+  /** Runs to the end, skipping the waits between tries. */
+  async function toTheEnd() {
+    const deleting = deleteAccount();
+    await jest.advanceTimersByTimeAsync(60_000);
+    return deleting;
+  }
+  async function signInNow(user: FakeUser) {
+    fakeAuth.currentUser = user;
+    notify(user);
+    await jest.advanceTimersByTimeAsync(1);
+  }
+
+  test('each step is tried again', async () => {
+    await signInNow(sam());
+    mockCallWorker
+      .mockRejectedValueOnce(new TypeError('Network request failed'))
+      .mockResolvedValueOnce(new Response('{}', { status: 500 }));
+    mockDeleteDoc.mockRejectedValueOnce({ code: 'unavailable' });
+    mockDeleteUser.mockRejectedValueOnce(offline).mockResolvedValue(undefined);
+    expect(await toTheEnd()).toEqual({ ok: true });
+    expect(mockCallWorker).toHaveBeenCalledTimes(3);
+    // The history on every device goes after the Worker, and is tried again too, then the record.
+    expect(mockDeleteDoc.mock.calls.map(([ref]) => ref)).toEqual([
+      'users/u1/vault/key',
+      'users/u1/vault/key',
+      'users/u1',
+    ]);
+    expect(mockDeleteUser).toHaveBeenCalledTimes(2);
+  });
+
+  test.each([
+    ['can’t be reached', () => Promise.reject(new TypeError('failed')), 'offline', 3],
+    ['keeps failing', async () => new Response('{}', { status: 500 }), 'unknown', 3],
+    ['refuses', async () => new Response('{}', { status: 403 }), 'unknown', 1],
+    ['never answers', () => new Promise<Response>(() => {}), 'offline', 1],
+  ])('if the AI Worker %s, nothing else is deleted', async (_what, answer, error, tries) => {
+    await signInNow(sam());
+    mockCallWorker.mockImplementation(answer);
+    expect(await toTheEnd()).toEqual({ ok: false, error });
+    expect(mockCallWorker).toHaveBeenCalledTimes(tries);
+    expect(mockDeleteDoc).not.toHaveBeenCalled();
+    expect(mockDeleteUser).not.toHaveBeenCalled();
+    expect(useReflectionsStore.getState().reflections).not.toHaveLength(0);
+    expect(accountDeletion.now()).toBe('none');
+  });
+
+  test('a record that never confirms doesn’t hang, and never says deleted', async () => {
+    await signInNow(sam());
+    mockDeleteDoc.mockReturnValue(new Promise<undefined>(() => {}));
+    expect(await toTheEnd()).toEqual({ ok: false, error: 'delete-unfinished' });
+    expect(mockDeleteUser).not.toHaveBeenCalled();
+    expect(firebaseAuth.user()).not.toBeNull();
+  });
+
+  test('a sign-in that couldn’t be deleted keeps the phone, and deleting again finishes', async () => {
+    await signInNow(sam());
+    mockDeleteUser.mockRejectedValue(offline);
+    expect(await toTheEnd()).toEqual({ ok: false, error: 'delete-unfinished' });
+    expect(firebaseAuth.user()).not.toBeNull();
+    expect(useReflectionsStore.getState().reflections).not.toHaveLength(0);
+
+    mockDeleteUser.mockReset().mockResolvedValue(undefined);
+    expect(await toTheEnd()).toEqual({ ok: true });
+    expect(firebaseAuth.user()).toBeNull();
+    expect(useReflectionsStore.getState().reflections).toEqual([]);
+  });
+
+  test('a try that worked, but whose answer got lost, counts as deleted', async () => {
+    await signInNow(sam());
+    mockDeleteUser
+      .mockRejectedValueOnce(offline)
+      .mockRejectedValueOnce({ code: 'auth/user-not-found' });
+    expect(await toTheEnd()).toEqual({ ok: true });
+  });
+
+  test('a phone that can’t remove what’s saved says so, instead of saying it’s all gone', async () => {
+    await signInNow(sam());
+    const remove = jest.mocked(AsyncStorage.removeItem);
+    const works = remove.getMockImplementation()!;
+    remove.mockRejectedValue(new Error('disk'));
+    try {
+      expect(await toTheEnd()).toEqual({ ok: true });
+      expect(accountDeletion.now()).toBe('phone-left');
+      expect(await AsyncStorage.getItem('ngm.clearing')).toBe('1');
+    } finally {
+      remove.mockImplementation(works);
+      accountDeletion.seen();
+    }
+  });
+});
+
+test('an account marked under 18 stays closed on a browser whose storage was cleared', async () => {
+  mockRecord = { ageBlockedAt: '2026-12-27T00:00:00.000Z' };
+  useOnboardingStore.getState().reset();
+  await signIn(sam({ uid: 'young1' }));
+  expect(firebaseAuth.user()).toMatchObject({ adultConfirmedAt: null, newAccount: false });
+  expect(useOnboardingStore.getState().ageBlockedAt).toBe('2026-12-27T00:00:00.000Z');
+  useOnboardingStore.getState().reset();
 });
 
 describe('a new account whose age step said under 18', () => {
@@ -265,6 +449,12 @@ describe('a new account whose age step said under 18', () => {
     expect(firebaseAuth.user()).toBeNull();
     expect(warn).toHaveBeenCalledWith(
       JSON.stringify({ what: 'new account not deleted', problem: 'needs-recent-login' }),
+    );
+    // Its record says so, so signing in again with cleared storage finds the app closed.
+    expect(mockSetDoc).toHaveBeenCalledWith(
+      'users/new1',
+      { ageBlockedAt: expect.any(String) },
+      { merge: true },
     );
     warn.mockRestore();
   });

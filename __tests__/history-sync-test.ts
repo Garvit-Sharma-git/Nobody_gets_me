@@ -87,7 +87,7 @@ const aCall = (id: string, ended = true): Call => ({
 });
 
 /** One phone: its own stores, keystore and ledger, with the real encryption. */
-function phone(cards: Reflection[] = [], calls: Call[] = []) {
+function phone(cards: Reflection[] = [], calls: Call[] = [], stored?: () => Promise<void>) {
   const kept = new Map<string, { lock: HistoryLock; recoveryKey: string }>();
   const keys: HistoryKeys = {
     create: historyKeys.create,
@@ -112,6 +112,7 @@ function phone(cards: Reflection[] = [], calls: Call[] = []) {
     ...stores,
     scheduler: { cancelRevisit },
     loaded: () => reading,
+    stored,
   });
   return { ...stores, sync, kept, cancelRevisit, loaded, ledger: () => ledger };
 }
@@ -269,6 +270,27 @@ describe('two phones on one account', () => {
     expect(b.sync.recoveryKey()).toBe(recoveryKey);
   });
 
+  test('what comes in is called synced only once the phone has written it down', async () => {
+    const a = phone(sampleReflections());
+    const recoveryKey = await turnOn(a);
+    let written!: () => void;
+    const b = phone([], [], () => new Promise<void>((resolve) => (written = resolve)));
+    b.loaded();
+    b.sync.start(UID);
+    await settle(b);
+    const restoring = b.sync.restore(recoveryKey);
+    for (let i = 0; i < 20; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    // The cards are on screen, but until they're written, a reload must not take them as deleted.
+    expect(b.cards.getState().reflections.length).toBeGreaterThan(0);
+    expect(b.ledger()?.synced ?? {}).toEqual({});
+    written();
+    expect(await restoring).toBe('on');
+    await settle(b);
+    expect(Object.keys(b.ledger()?.synced ?? {}).length).toBeGreaterThan(0);
+  });
+
   test('changes and deletions on one phone reach the other', async () => {
     const cards = sampleReflections();
     const a = phone(cards);
@@ -389,7 +411,8 @@ describe('two phones on one account', () => {
     await settle(b);
 
     await a.sync.wipe();
-    expect(await server()).toMatchObject({ key: null, items: {} });
+    // Nothing is left with the account, not even an empty entry.
+    expect(await AsyncStorage.getItem(`ngm.demo-history.${UID}`)).toBeNull();
     expect(a.sync.status()).toBe('off');
     expect(a.cards.getState().reflections).toHaveLength(cards.length);
 
@@ -431,6 +454,7 @@ describe('settings on every device', () => {
       id: 'u1',
       email: 'sam@example.com',
       adultConfirmedAt: null,
+      ageBlockedAt: null,
       setup: null,
       preferences,
       newAccount: false,

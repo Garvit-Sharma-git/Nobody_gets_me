@@ -2,11 +2,13 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { accountDeletion } from '@/composition/auth';
 import { AppScreen } from '@/presentation/components/app-screen';
 import { Button } from '@/presentation/components/button';
 import { FadeIn } from '@/presentation/components/fade-in';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { UntangleMark } from '@/presentation/components/untangle-mark';
+import { DeletedNote } from '@/presentation/features/account/components/deleted-note';
 import { WelcomeScene } from '@/presentation/features/account/components/welcome-scene';
 import { useTheme } from '@/presentation/hooks/use-theme';
 import { radius, spacing } from '@/presentation/theme/tokens';
@@ -25,7 +27,12 @@ export default function AuthWelcomeScreen() {
   const [clearing, setClearing] = useState(false);
 
   // Back on this screen, the thoughts come back and the buttons work again.
-  useFocusEffect(useCallback(() => setClearing(false), []));
+  useFocusEffect(
+    useCallback(() => {
+      setClearing(false);
+      return accountDeletion.seen;
+    }, []),
+  );
 
   const onCleared = useCallback(() => {
     router.push('/auth/age');
@@ -36,6 +43,7 @@ export default function AuthWelcomeScreen() {
       centered
       footer={
         <View style={styles.footer}>
+          <DeletedNote />
           <Button
             testID="auth-create"
             label="Let’s untangle it"

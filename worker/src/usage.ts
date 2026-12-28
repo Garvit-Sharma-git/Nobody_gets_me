@@ -255,6 +255,81 @@ export async function limitRequests(
   }
 }
 
+/** Everything kept for an account, for the person's own copy of their data. */
+export async function held(db: D1Database, uid: string) {
+  const [usage, sessions, requests, trial] = await db.batch<Record<string, string | number>>([
+    db
+      .prepare(
+        'SELECT plan, month, used, trial_used, ai_used, voice_used FROM usage WHERE uid = ?1',
+      )
+      .bind(uid),
+    db
+      .prepare('SELECT readings, at FROM counted_sessions WHERE uid = ?1 ORDER BY at DESC')
+      .bind(uid),
+    db.prepare('SELECT bucket, count FROM request_counts WHERE uid = ?1').bind(uid),
+    db.prepare('SELECT replies, at FROM trial_sessions WHERE uid = ?1 ORDER BY at DESC').bind(uid),
+  ]);
+  const row = usage.results[0];
+  return {
+    plan: String(row?.plan ?? 'free'),
+    month: row ? String(row.month) : null,
+    sessionsUsed: Number(row?.used ?? 0),
+    countedSessions: sessions.results.map(({ readings, at }) => ({
+      at: new Date(Number(at)).toISOString(),
+      readings: Number(readings),
+    })),
+    requests: requests.results.map(({ bucket, count }) => ({
+      period: `${String(bucket).startsWith('v') ? 'voice ' : ''}${String(bucket).includes('m') ? 'minute' : 'day'}`,
+      count: Number(count),
+    })),
+    // The free trial: sessions started, its sessions and their replies, and the running totals.
+    trial: {
+      sessionsUsed: Number(row?.trial_used ?? 0),
+      aiRequests: Number(row?.ai_used ?? 0),
+      voiceRequests: Number(row?.voice_used ?? 0),
+      sessions: trial.results.map(({ replies, at }) => ({
+        at: new Date(Number(at)).toISOString(),
+        replies: Number(replies),
+      })),
+    },
+  };
+}
+
+/** How long a counted session is remembered: far longer than anyone goes on editing one card. */
+export const SESSION_DAYS = 30;
+
+/**
+ * Deletes rows that no longer decide anything, whoever they belong to: last month's count on the
+ * free plan, sessions counted over 30 days ago, requests from minutes and days that are over, and
+ * listening tickets nobody used.
+ * An account on Plus keeps its row, because that row is what says it's on Plus.
+ */
+export async function expireCounts(db: D1Database, now = Date.now()): Promise<void> {
+  const period = "CAST(substr(ltrim(bucket, 'v'), 2) AS INTEGER)";
+  await db.batch([
+    // A free account's row holds its trial, which is once and never renewed, so it stays until
+    // the account is deleted; only a row with nothing of the trial in it goes.
+    db
+      .prepare(
+        `DELETE FROM usage WHERE plan = 'free' AND month < ?1
+         AND trial_used = 0 AND ai_used = 0 AND voice_used = 0`,
+      )
+      .bind(monthKey(new Date(now))),
+    db.prepare('DELETE FROM counted_sessions WHERE at < ?1').bind(now - SESSION_DAYS * 86_400_000),
+    // A trial session's reply count, once nobody would still be talking in it. The trial's own
+    // count of sessions stays in `usage`, so this never gives a session back.
+    db.prepare('DELETE FROM trial_sessions WHERE at < ?1').bind(now - SESSION_DAYS * 86_400_000),
+    db
+      .prepare(
+        `DELETE FROM request_counts
+         WHERE (ltrim(bucket, 'v') LIKE 'm%' AND ${period} < ?1)
+            OR (ltrim(bucket, 'v') LIKE 'd%' AND ${period} < ?2)`,
+      )
+      .bind(Math.floor(now / 60_000), Math.floor(now / 86_400_000)),
+    db.prepare('DELETE FROM listen_tickets WHERE expires_at <= ?1').bind(now),
+  ]);
+}
+
 /** Everything kept for an account, gone, when the person deletes it. */
 export async function forget(db: D1Database, uid: string): Promise<void> {
   await db.batch([
@@ -262,5 +337,6 @@ export async function forget(db: D1Database, uid: string): Promise<void> {
     db.prepare('DELETE FROM counted_sessions WHERE uid = ?1').bind(uid),
     db.prepare('DELETE FROM trial_sessions WHERE uid = ?1').bind(uid),
     db.prepare('DELETE FROM request_counts WHERE uid = ?1').bind(uid),
+    db.prepare('DELETE FROM listen_tickets WHERE uid = ?1').bind(uid),
   ]);
 }

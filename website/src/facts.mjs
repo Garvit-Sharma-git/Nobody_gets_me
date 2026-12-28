@@ -8,10 +8,11 @@
  * - The web app is live at the address below, with real accounts and the real AI.
  * - Phone apps are not in the App Store or Google Play, so no store badges.
  * - Reading words from a screenshot works only in phone builds, which aren't released: not claimed.
- * - On the web, saved cards and calls are kept in the browser's storage on the device, without the
- *   app's own encryption (phone builds encrypt them): no encryption claim for the web's storage.
+ * - On the web, saved cards and calls are encrypted in the browser's storage, under a key made there
+ *   that can't be exported (src/infrastructure/storage/encrypted-storage.web.ts): claimed, as this
+ *   version of the app and site go live together.
  * - History on every device (opt-in) is end to end encrypted on the device before it's stored with
- *   the account (src/infrastructure/sync/history-keys.ts), on the web too: that one is claimed.
+ *   the account (src/infrastructure/sync/history-keys.ts), on the web too: claimed.
  * - Plus can't be bought: no payment provider is connected.
  * - The privacy policy and terms are published, effective 27 December 2026, and still want a
  *   lawyer's review; the contact address is the owner's choice.
@@ -78,6 +79,17 @@ for (const [key, value] of Object.entries({
   }
 }
 
+// The privacy address, from the app's own setting, so both always show the same one.
+const contact = readFileSync(
+  fileURLToPath(new URL('../../src/domain/privacy/contact.ts', import.meta.url)),
+  'utf8',
+).match(/PRIVACY_CONTACT_EMAIL: string \| null = (?:null|'([^'\s@]+@[^'\s@]+)');/);
+if (!contact) {
+  throw new Error(
+    "website/src/facts.mjs: couldn't read the address in src/domain/privacy/contact.ts",
+  );
+}
+
 export const FACTS = {
   site: 'https://nobodygetsmee.com',
   name: 'Nobody Gets Me',
@@ -101,8 +113,8 @@ export const FACTS = {
   plusPurchasable: false,
   /** When the published privacy policy and terms took effect. Both still want a lawyer's review. */
   legalEffective: 'December 27, 2026',
-  /** The address the owner chose for feedback, privacy requests and anything else. */
-  contactEmail: 'g3034422@gmail.com',
+  /** The address the owner chose, set once in src/domain/privacy/contact.ts. */
+  contactEmail: contact[1] ?? null,
   /** The phone apps aren't published in either store. */
   storeListings: { appStore: null, googlePlay: null },
 };

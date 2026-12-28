@@ -1,3 +1,5 @@
+import { PRIVACY_CONTACT_EMAIL } from '@/domain/privacy/contact';
+
 /**
  * The in-app privacy notice, the short form of the privacy policy published at
  * nobodygetsmee.com/privacy (effective December 27, 2026); keep the two saying the same thing.
@@ -5,7 +7,7 @@
  * lawyer (US state privacy and consumer health data laws, UK GDPR). Bump PRIVACY_NOTICE_VERSION
  * whenever the meaning changes: everyone is then asked to agree again.
  */
-export const PRIVACY_NOTICE_VERSION = '2026-12-27.6';
+export const PRIVACY_NOTICE_VERSION = '2026-12-28.1';
 
 export type NoticeSection = { title: string; paragraphs: string[] };
 
@@ -21,10 +23,10 @@ export const PRIVACY_NOTICE: NoticeSection[] = [
     paragraphs: [
       'To use the app you create an account with your email and a password, or with Google. Accounts are run by Google Firebase, our backend provider, which stores your email, a scrambled form of your password that can’t be read back, and when you confirmed you’re 18 or older.',
       'If you sign in with Google, Google shares your email address with us, along with your name and profile picture, which we don’t use.',
-      'We ask for your birth month and year once, at sign-up, to check that the app fits your age. Only the outcome is kept, never the date itself.',
+      'We ask for your birth month and year once, at sign-up, to check that the app fits your age, and for the day only when the month and year can’t settle it. Only the outcome is kept, never the date itself. If you’re under 18 and already have an account, that outcome is kept with it, so the app stays closed, until you delete the account.',
       'Your account also keeps how you set up the app, so you don’t have to do it again after logging out or on another phone: which version of this notice you agreed to and when, whether and when you finished setting up, the kinds of situations you picked, how you said you like to be helped, and a few settings (the call voice, soft sounds, the pause animal, and whether to offer revisit reminders). You can change these in Settings, and Delete everything removes them. This record never holds anything you write in a session.',
       'Your saved chats and calls stay only on this phone, unless you turn on your history on every device in Settings. Then they’re encrypted on your phone, with a key only you hold, before they’re stored with your account in Google Firebase. We can’t read them, and neither can Google. To open them on another device you enter your recovery key; if you lose it, nobody can recover them, so you can start over without them. Turning it off, or Delete everything, removes them from your account.',
-      'Logging out deletes your saved chats and calls from this phone. You can delete your account, and everything it keeps, at any time in Settings.',
+      'Logging out deletes your saved chats and calls from this phone. You can delete your account at any time in Settings. That deletes your sign-in, your account’s record, your history on every device and your session counts, and clears this phone. The app says it’s deleted only once all of that is done.',
     ],
   },
   {
@@ -40,9 +42,9 @@ export const PRIVACY_NOTICE: NoticeSection[] = [
   {
     title: 'Which AI reads your words',
     paragraphs: [
-      'To create your session, what you write is sent through our server to Anthropic, the company that makes the Claude AI models. Anthropic processes it under its commercial terms, which don’t allow it to train its models on your words.',
+      'To create your session, what you write is sent through our server to Anthropic, the company that makes the Claude AI models. Anthropic processes it under its commercial terms, which don’t allow it to train its models on your words. It normally deletes them within 30 days, but can keep them for up to two years if its safety checks flag them.',
       'Our server runs on Cloudflare. It passes your words to Anthropic without keeping them. It keeps only counts for your account: how many of your free sessions and replies you’ve used, and how many requests you’ve made.',
-      'Before anything is sent, the app removes email addresses and phone numbers it can find.',
+      'Before anything is sent, the app hides the names, street addresses, email addresses, phone and account numbers, web links and social handles it can find, yours and other people’s. The AI sees “Person 1” in place of a name, and your phone puts the name back in the answer. It can’t find everything, such as a rare name, a workplace or a town, so leave out anything you’d rather not share.',
     ],
   },
   {
@@ -51,7 +53,7 @@ export const PRIVACY_NOTICE: NoticeSection[] = [
       'Sessions you don’t save are kept only in memory and disappear when you close them.',
       'Calls are different: each call’s transcript is saved to History, encrypted on this phone.',
       'Cards you save, and the chats they came from, are encrypted and stored on this phone. You can add an app lock in Settings.',
-      'In the web app, saved cards, chats and calls are kept in your browser’s storage on this device instead, without the app’s own encryption. Logging out removes them.',
+      'In the web app, saved cards, chats and calls are encrypted in your browser’s storage on this device, under a key made there that can’t be taken out of it. Logging out removes them.',
       'With your history on every device turned on, your saved chats and calls are also stored with your account, encrypted end to end: only your devices, with your recovery key, can open them.',
       'We never sell your information or use it for advertising.',
     ],
@@ -59,8 +61,8 @@ export const PRIVACY_NOTICE: NoticeSection[] = [
   {
     title: 'Talking instead of typing',
     paragraphs: [
-      'If you choose to talk instead of type, with the mic in a chat or on a call, the sound from your microphone is sent through our server to Cartesia, a speech company, which turns it into text as you speak. On a call, Cartesia also speaks the guide’s lines aloud. Cartesia processes this under its own terms.',
-      'If Cartesia can’t be reached, your phone or browser turns your speech into text instead: on the device itself where it can, or otherwise through its own speech service, such as Apple’s or Google’s. The guide’s voice is only ever Cartesia’s.',
+      'If you choose to talk instead of type, with the mic in a chat or on a call, your phone turns the sound from your microphone into text by itself. The sound isn’t sent to us or to anyone else.',
+      'Where your phone or browser can’t do that by itself, you type instead. On a call, the guide’s lines are spoken by a voice on your device, or shown on screen if it has none.',
       'Your voice is never recorded or saved, by the app or by our server. Words you say with the mic go into the message box, for you to check before you send them. Each call’s transcript is kept so you can look back, and you can delete any call, or all of them, in Settings.',
     ],
   },
@@ -72,11 +74,35 @@ export const PRIVACY_NOTICE: NoticeSection[] = [
     ],
   },
   {
+    title: 'How long it’s kept',
+    paragraphs: [
+      'What you save on this phone stays until you delete it or log out.',
+      'Your account and its record stay until you delete your account.',
+      'Our server deletes your free-session count once its month is over, the list of sessions it counted after 30 days, and its counts of recent requests within about a day.',
+      'When something is deleted from our server, a backup our provider Cloudflare makes can hold it for up to 7 more days. Google can take up to 180 days to remove a deleted sign-in from its backups.',
+    ],
+  },
+  {
+    title: 'Where in the world',
+    paragraphs: [
+      'The companies that run our accounts, our server and the AI work in the United States and other countries. If you’re in the UK, your account details and what you write in a session leave the UK.',
+    ],
+  },
+  {
     title: 'Your choices',
     paragraphs: [
       'You can edit or delete any card or call, delete everything, or delete your account, in Settings.',
+      'You can download a copy of everything kept about you: Settings, Your data, Download my data. The file is made on your phone and isn’t encrypted, so keep it somewhere only you can open.',
       'You can withdraw your consent at any time. The app can’t start new sessions without it, and you can delete your saved cards instead.',
       'Depending on where you live, you may have more rights, such as asking what we hold about you. In the UK, you can also complain to the Information Commissioner’s Office.',
+    ],
+  },
+  {
+    title: 'Questions and requests',
+    paragraphs: [
+      PRIVACY_CONTACT_EMAIL
+        ? `For anything about your privacy, including a copy or deletion of your information, write to ${PRIVACY_CONTACT_EMAIL} from the email you signed up with. We answer within one month. The full privacy policy is at nobodygetsmee.com/privacy.`
+        : 'There’s no address for privacy questions yet. Until there is, you can download or delete everything yourself in Settings.',
     ],
   },
   {
@@ -88,11 +114,5 @@ export const PRIVACY_NOTICE: NoticeSection[] = [
   {
     title: 'Age',
     paragraphs: ['Nobody Gets Me is only for people aged 18 and over.'],
-  },
-  {
-    title: 'Questions',
-    paragraphs: [
-      'Write to us at g3034422@gmail.com, for anything here or a request about your information. The full privacy policy is at nobodygetsmee.com/privacy.',
-    ],
   },
 ];

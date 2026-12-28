@@ -28,6 +28,7 @@ const usage = jest.requireActual<{
   useFreeVoice: (db: Db, uid: string) => Promise<void>;
   isPlus: (db: Db, uid: string) => Promise<boolean>;
   forget: (db: Db, uid: string) => Promise<void>;
+  expireCounts: (db: Db, now?: number) => Promise<void>;
 }>('../worker/src/usage');
 
 type ReflectHandler = { handle: (uid: string, request: unknown) => Promise<unknown> };
@@ -128,6 +129,23 @@ describe('the free trial', () => {
     expect(await usage.isPlus(db, 'p1')).toBe(true);
     await usage.trialTurn(db, 'u1', A, 'reply');
     await usage.forget(db, 'u1');
+    expect(sqlite.prepare('SELECT COUNT(*) AS n FROM trial_sessions').get()).toEqual({ n: 0 });
+  });
+});
+
+describe('the hourly upkeep', () => {
+  test('never gives a trial back: a new month keeps it, and old reply counts go', async () => {
+    const { db, sqlite } = freshDatabase();
+    await usage.trialTurn(db, 'u1', A, 'reply');
+    await usage.trialTurn(db, 'u1', B, 'reply');
+    // A free row from an earlier month with nothing of the trial in it.
+    sqlite.exec("INSERT INTO usage (uid, plan, month, used) VALUES ('old', 'free', '2020-1', 3)");
+    const later = Date.now() + 60 * 86_400_000;
+    await usage.expireCounts(db, later);
+    expect(await codeOf(usage.trialTurn(db, 'u1', C, 'reply'))).toBe('free_limit_reached');
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM usage WHERE uid = 'old'").get()).toEqual({
+      n: 0,
+    });
     expect(sqlite.prepare('SELECT COUNT(*) AS n FROM trial_sessions').get()).toEqual({ n: 0 });
   });
 });

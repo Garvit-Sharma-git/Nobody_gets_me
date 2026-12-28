@@ -1,18 +1,15 @@
 import type { FirebaseApp } from 'firebase/app';
-import {
-  type Auth,
-  browserLocalPersistence,
-  browserPopupRedirectResolver,
-  initializeAuth,
-} from 'firebase/auth';
+import { type Auth, browserPopupRedirectResolver, initializeAuth } from 'firebase/auth';
+
+import { sealedSession } from '@/infrastructure/backend/sealed-session';
 
 /**
- * In a browser, Firebase keeps the session in this site's own storage. The pop-up resolver is
+ * In a browser, the session is kept in the encrypted storage too (sealed-session.ts). The pop-up resolver is
  * what lets Google sign-in open its window; initializeAuth doesn't include it by itself.
  */
 export function createAuth(app: FirebaseApp): Auth {
   return initializeAuth(app, {
-    persistence: browserLocalPersistence,
+    persistence: sealedSession,
     popupRedirectResolver: browserPopupRedirectResolver,
   });
 }

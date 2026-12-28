@@ -39,7 +39,7 @@ import { SUPPORT_OPTIONS } from '@/presentation/features/onboarding/content';
 import { useEntitlement } from '@/presentation/features/plans/use-entitlement';
 import { HistoryRow } from '@/presentation/features/sync/components/history-row';
 import { useHistoryStatus } from '@/presentation/features/sync/use-history-sync';
-import { useAuthUser } from '@/presentation/hooks/use-auth';
+import { useAccountDeletion, useAuthUser } from '@/presentation/hooks/use-auth';
 import { useTheme } from '@/presentation/hooks/use-theme';
 import { sound } from '@/presentation/lib/sounds';
 import { radius, spacing } from '@/presentation/theme/tokens';
@@ -153,6 +153,7 @@ export default function SettingsScreen() {
   const [callsCleared, setCallsCleared] = useState(false);
   const user = useAuthUser();
   const historyOn = useHistoryStatus() === 'on';
+  const deleting = useAccountDeletion() === 'working';
   const { colors } = useTheme();
   const [accountProblem, setAccountProblem] = useState<string | null>(null);
   // Deleting everything, or withdrawing consent, couldn't reach the account, so nothing changed.
@@ -205,6 +206,7 @@ export default function SettingsScreen() {
           testID="delete-account"
           label="Delete my account"
           confirmLabel="Tap again to delete your account for good"
+          busyLabel={deleting ? 'Deleting your account…' : null}
           onConfirm={() => {
             setAccountProblem(null);
             void deleteAccount().then((result) => {
@@ -390,6 +392,13 @@ export default function SettingsScreen() {
             ? 'All saved chats deleted.'
             : `${reflections.length} saved ${reflections.length === 1 ? 'chat' : 'chats'} and ${callCount} ${callCount === 1 ? 'call' : 'calls'}, encrypted${historyOn ? ' so only you can read them, on every device' : ' on this phone'}.`}
         </ThemedText>
+        <Row
+          testID="open-your-data"
+          icon="download-outline"
+          label="Download my data"
+          detail="Your chats, calls, account and settings, in one file"
+          onPress={() => router.push('/your-data')}
+        />
         <ConfirmButton
           testID="delete-all"
           label="Delete all saved chats"

@@ -1786,7 +1786,7 @@ test.describe('other pages', () => {
       'Pricing',
       'Safety',
     ]);
-    await expect(page.locator('.faq__q')).toHaveCount(19);
+    await expect(page.locator('.faq__q')).toHaveCount(20);
     const question = page.getByRole('button', { name: 'What is a Clarity Card?' });
     const answer = page.locator(`#${await question.getAttribute('aria-controls')}`);
     await expect(answer).toBeHidden();
@@ -1818,6 +1818,12 @@ test.describe('other pages', () => {
     await expect(privacy).not.toContainText(
       /never sold|100% secure|completely private|fully secure/i,
     );
+    // The footer's link lands on the steps, which send people into the app to log in.
+    await page.locator('footer').getByRole('link', { name: 'Delete your account' }).click();
+    await expect(page).toHaveURL(/\/privacy#delete-your-account$/);
+    await expect(page.locator('#delete-your-account')).toBeInViewport();
+    await expect(page.locator('.legal ol li')).toHaveCount(3);
+    await expect(page.locator('.legal ol a')).toHaveAttribute('href', /\/auth\/log-in$/);
     await page.goto('/terms');
     await expect(page.locator('.page-hero')).toContainText('Effective December 27, 2026.');
     await expect(page.locator('.notice')).toHaveCount(0);

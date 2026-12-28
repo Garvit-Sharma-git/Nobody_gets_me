@@ -19,6 +19,11 @@ export class ApiError extends Error {
 export const notSignedIn = () => new ApiError(401, 'not_signed_in', 'Sign in first.');
 export const emailNotConfirmed = () =>
   new ApiError(403, 'email_not_confirmed', 'Confirm your email first.');
+export const ageNotConfirmed = () =>
+  new ApiError(403, 'age_not_confirmed', 'Confirm you’re 18 or older first.');
+export const underAge = () => new ApiError(403, 'under_age', 'This app is for adults.');
+export const ageUnknown = () =>
+  new ApiError(503, 'age_unknown', 'Couldn’t check your account right now. Try again.');
 export const crisis = () =>
   new ApiError(409, 'crisis', 'Show the support screen and its help lines.');
 /** The free sessions are used up. A free trial never comes back, so it gives no reset date. */

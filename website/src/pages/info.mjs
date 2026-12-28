@@ -74,7 +74,7 @@ const FAQ = {
   experience: [
     [
       'What should I write?',
-      '<p>Whatever happened, however it comes out: what was said or not said, what you were hoping for, what’s worrying you. A few lines is enough. Before anything is sent, the app removes email addresses and phone numbers it can find.</p>',
+      '<p>Whatever happened, however it comes out: what was said or not said, what you were hoping for, what’s worrying you. A few lines is enough. Before anything is sent, the app hides the names, street addresses, email addresses, phone numbers, web links and social handles it can find.</p>',
     ],
     [
       'Does it tell me what someone else is thinking?',
@@ -92,19 +92,23 @@ const FAQ = {
   privacy: [
     [
       'What happens to my conversations?',
-      '<p>A conversation you don’t save is kept only while the app is open. To write each reply, what you type is sent through our server to Anthropic, the company that makes the Claude AI models. Our server passes it on without storing it, after the app has removed email addresses and phone numbers it found.</p>',
+      '<p>A conversation you don’t save is kept only while the app is open. To write each reply, what you type is sent through our server to Anthropic, the company that makes the Claude AI models. Our server passes it on without storing it, after the app has hidden the names, street addresses, email addresses, phone numbers, web links and social handles it found.</p>',
     ],
     [
       'Who can access my information?',
-      '<p>Your saved cards stay on your device, unless you turn on your history on every device, which stores them with your account, encrypted so only you can read them. Our account system (Google Firebase) keeps your sign-in details, such as your email address, and that you confirmed you’re 18 or older; our server keeps counts linked to your account, such as how many free sessions you’ve used. What you write goes to Anthropic to create replies, and if you choose to talk instead of type, your voice goes to Cartesia, a speech company, to be turned into text, or, if that can’t be reached, to your browser’s or phone’s own speech recognition.</p>',
+      '<p>Your saved cards stay on your device, unless you turn on your history on every device, which stores them with your account, encrypted so only you can read them. Our account system (Google Firebase) keeps your sign-in details, such as your email address, and that you confirmed you’re 18 or older; our server keeps counts linked to your account, such as how many of your free sessions you’ve used. What you write goes to Anthropic to create replies, with the names and addresses the app can find hidden first. If you choose to talk instead of type, your phone turns your voice into text by itself, without sending the sound anywhere.</p>',
     ],
     [
       'Can I delete my information?',
-      '<p>Yes. In Settings you can delete all saved chats, all calls, everything on your device, or your account. Deleting your account also removes your account record, any history kept with your account, and your session counts from our server.</p>',
+      '<p>Yes. In Settings you can delete all saved chats, all calls, everything on your device, or your account. Deleting your account also removes your account record, any history kept with your account, and your session counts from our server. The steps are on the <a href="/privacy#delete-your-account">Privacy page</a>.</p>',
+    ],
+    [
+      'Can I get a copy of my information?',
+      '<p>Yes. In Settings, choose Download my data. You get one file with your saved chats and cards, calls, account details and settings, to read or to take to another service. It’s made on your device.</p>',
     ],
     [
       'Is my information used to train AI models?',
-      '<p>Anthropic processes what you write under its commercial terms, which don’t allow it to train its models on your words. Cartesia handles your voice under its own terms. Our <a href="/privacy">privacy policy</a> sets out who handles what.</p>',
+      '<p>Anthropic processes what you write under its commercial terms, which don’t allow it to train its models on your words. Your voice stays on your device. Our <a href="/privacy">privacy policy</a> sets out who handles what.</p>',
     ],
   ],
   pricing: [
@@ -166,7 +170,7 @@ const PRIVACY = [
   section('The short version', [
     'What you write is used only to help you think it through. Our server passes it on to the AI without keeping it.',
     'We don’t sell or rent your information, and there are no ads, analytics or tracking tools, on this website or in the app.',
-    'Your saved chats and calls stay on your device, unless you turn on your history on every device. Then they’re encrypted on your device before they’re stored with your account.',
+    'Your saved chats and calls stay on your device, encrypted, unless you turn on your history on every device. Then they’re encrypted on your device before they’re stored with your account.',
     'You can delete any of it, or your whole account, in Settings.',
   ]),
   section(
@@ -179,11 +183,11 @@ const PRIVACY = [
   ),
   section('What we collect, and why', [
     '<strong>Your account.</strong> Your email address and a scrambled form of your password that can’t be read back. If you sign in with Google, Google shares your email address with us, along with your name and profile picture, which we don’t use. We use these to create your account and sign you in.',
-    '<strong>Your age, as an outcome.</strong> We ask for your birth month and year once, at sign-up, and keep only whether you’re 18 or older and when you confirmed it.',
+    '<strong>Your age, as an outcome.</strong> We ask for your birth month and year once, at sign-up (and the day only if you’d turn 18 that month), and keep only whether you’re 18 or older and when you confirmed it. If you already have an account and are under 18, that outcome is kept with it, so the app stays closed, until the account is deleted.',
     '<strong>How you set up the app.</strong> Which version of the privacy notice you agreed to and when, when you saw that the app isn’t emergency help, whether you finished setting up, the kinds of situations you picked, how you like to be helped, and a few settings (the call voice, sounds, the pause animal, revisit reminders). They’re kept with your account so you don’t set up again on another device. This record never holds anything you write.',
-    '<strong>What you write or say in a session.</strong> The situation, your answers, and any message you ask for help with, or, on a call, what you say, as text. We use it only to create the guide’s replies and your Clarity Card. Before anything is sent, the app removes email addresses and phone numbers it can find.',
-    '<strong>Your voice.</strong> If you talk instead of type, the sound from your microphone streams through our server to Cartesia, which turns it into text. On a call, Cartesia also speaks the guide’s lines.',
-    '<strong>Saved chats and calls.</strong> Cards you save, with the conversation each came from, call transcripts, and any feedback you leave on a response. These stay on your device; in the web app, in your browser’s storage.',
+    '<strong>What you write or say in a session.</strong> The situation, your answers, and any message you ask for help with, or, on a call, what you say, as text. We use it only to create the guide’s replies and your Clarity Card. Before anything is sent, the app hides the names, street addresses, email addresses, phone and account numbers, web links and social handles it can find, yours and other people’s; the AI sees “Person 1” in place of a name, and your device puts the name back. It can’t find everything, such as a rare name, a workplace or a town.',
+    '<strong>Your voice.</strong> If you talk instead of type, your device turns the sound from your microphone into text by itself, and a voice on your device speaks the guide’s lines. The sound isn’t sent to us or to anyone else. Where your device can’t do this by itself, as in the web app for now, you type instead.',
+    '<strong>Saved chats and calls.</strong> Cards you save, with the conversation each came from, call transcripts, and any feedback you leave on a response. These stay on your device, encrypted: on a phone in its secure storage, and in the web app in your browser, under a key made there that can’t be taken out of it. Logging out removes them from that device.',
     '<strong>History on every device, only if you turn it on.</strong> Your saved chats and calls, encrypted on your device, stored with your account so your other devices can open them.',
     '<strong>Usage counts.</strong> Linked to your account ID: how many free sessions you’ve used, how many replies each free session has had, a random ID for each session, and how many requests you’ve made recently and in all. We use these to run the free trial and keep the service from being misused. They never include what you write.',
     '<strong>Technical details.</strong> Like any online service, our providers handle details such as your IP address and browser or device type to deliver and protect the service. When something goes wrong, our server logs only the kind of problem, never what you wrote.',
@@ -199,10 +203,9 @@ const PRIVACY = [
     'Who handles it for us',
     [
       '<strong>Google Firebase</strong> runs accounts and sign-in, keeps your account’s record, and stores your encrypted history if you turn it on.',
-      '<strong>Cloudflare</strong> runs our server, which checks your sign-in, keeps the usage counts, and passes your words and voice on.',
-      '<strong>Anthropic</strong>, the company that makes the Claude AI models, writes the guide’s replies and your Clarity Card. It processes what you write under its commercial terms, which don’t allow it to train its models on your words.',
-      '<strong>Cartesia</strong>, a speech company, turns your speech into text and speaks the guide’s lines.',
-      'If Cartesia can’t be reached, your browser or phone may turn your speech into text itself, on the device where it can, or through its own speech service, under its own terms.',
+      '<strong>Cloudflare</strong> runs our server, which checks your sign-in, keeps the usage counts, and passes your words on to the AI.',
+      '<strong>Anthropic</strong>, the company that makes the Claude AI models, writes the guide’s replies and your Clarity Card. It processes what you write under its commercial terms, which don’t allow it to train its models on your words. It normally deletes them within 30 days, but can keep them for up to two years if its safety checks flag them.',
+      'We’ve also set up Cartesia, a speech company, for calls and voice typing, but it’s switched off: nothing you say is sent to it. If we turn it on, we’ll update this policy and the app will ask you to agree again.',
     ],
     'Each handles what it receives under its own terms. These companies are based in the United States, and your information is processed there and wherever they run their services.',
   ),
@@ -216,10 +219,11 @@ const PRIVACY = [
     'Saved chats and calls stay on your device until you delete them, log out, or delete your account.',
     'History on every device is kept until you turn it off, choose Delete everything, or delete your account. When you delete one entry, only an unreadable name is left, so your other devices know it’s gone.',
     'Your account and its record are kept until you delete your account. Delete everything clears your setup and settings from it, and keeps only whether you’re 18 or older.',
-    'Usage counts are kept until you delete your account. Recent request counts are replaced as new ones come in.',
+    'The free trial’s counts are kept until you delete your account, because the trial is once per account. The reply count for each trial session goes after 30 days, the list of other counted sessions after 30 days, and counts of recent requests within about a day.',
+    'Backups our providers make can hold what was deleted a little longer: up to 7 days for our server’s counts, and up to 180 days for sign-in details.',
   ]),
   section('Your choices and rights', [
-    'In Settings you can change your setup and settings, edit or delete any card or call, delete all saved chats or calls, delete everything, withdraw consent, or delete your account.',
+    'In Settings you can change your setup and settings, edit or delete any card or call, delete all saved chats or calls, delete everything, withdraw consent, download a copy of your data (Download my data: one file, made on your device), or delete your account.',
     'Deleting your account removes your history kept with your account, your usage counts, your account’s record and then the account itself, and clears that device.',
     `You can also email ${EMAIL} to ask for a copy of what we hold about you, to correct it, or to delete it. We may need to check it’s you first.`,
     'In the UK, you also have the right to restrict or object to how we use your information, and to complain to the Information Commissioner’s Office (<a href="https://ico.org.uk" rel="noopener">ico.org.uk</a>).',
@@ -238,23 +242,35 @@ const PRIVACY = [
   ]),
   section('Security', [
     'Everything between the app, our server and our providers travels over encrypted connections (HTTPS).',
-    'Our server checks your sign-in on every request.',
+    'Our server checks your sign-in on every request, answers only accounts whose email is confirmed and whose record says 18 or older, and opens listening only with a single-use ticket.',
     'History on every device is end to end encrypted: it’s sealed on your device with a key that only your devices and your recovery key can open. We can’t read it, and neither can Google. If you lose your recovery key, nobody can recover your history.',
-    'In the web app, saved chats and calls sit in your browser’s storage, so anyone who can use your browser may be able to see them. On a shared computer, log out when you’re done.',
+    'Saved chats and calls are encrypted on your device, in the web app too. Anyone who can use your device while you’re logged in can still open the app, so on a shared computer, log out when you’re done. On a phone, you can add an app lock in Settings.',
     'No service can promise perfect security. If you find a problem, please tell us.',
   ]),
+  `<section class="legal__section" aria-labelledby="delete-your-account">
+    <h2 id="delete-your-account">Delete your account</h2>
+    <ol>
+      <li><a href="${FACTS.appUrl}${FACTS.logInPath}">Log in</a> to the app. If you logged in more than a few minutes ago, log out and back in first.</li>
+      <li>Open Settings, and find Account at the top.</li>
+      <li>Tap Delete my account, then tap it again to confirm.</li>
+    </ol>
+    <p>That deletes your history kept with your account, your sign-in, your account’s record, your counts on our server, and everything saved on the device you’re using. The app says your account is deleted only once all of it is done. Another device you’re logged in on keeps what was saved there until you log out on it.</p>
+    <p>To keep your account and delete only some of it, Settings also has Delete all saved chats, Delete all calls and Delete everything.</p>
+  </section>`,
   section('Changes to this policy', [
     'If we change this policy, we’ll update it here and change the date at the top.',
     'If a change matters to how your information is handled, the app will ask you to agree again.',
   ]),
-  section('Contact', [`Email ${EMAIL} with any question or request about your information.`]),
+  section('Contact', [
+    `Email ${EMAIL} with any question or request about your information, from the email you signed up with if it’s about your account. We answer within one month.`,
+  ]),
 ];
 
 export const privacyPage = {
   path: '/privacy',
   title: 'Privacy',
   description:
-    'The Nobody Gets Me privacy policy: what we collect and why, who handles it (Firebase, Cloudflare, Anthropic, Cartesia), how long it’s kept, and your rights.',
+    'The Nobody Gets Me privacy policy: what we collect and why, who handles it (Firebase, Cloudflare, Anthropic), how long it’s kept, and your rights.',
   body: () => `
 <section class="page-hero" aria-labelledby="privacy-title">
   <div class="wrap">

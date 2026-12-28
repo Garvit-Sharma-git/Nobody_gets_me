@@ -1,9 +1,11 @@
 import type { AccountRecord } from '@/application/ports/account-record';
 import type { AuthService } from '@/application/ports/auth';
 import type { HistoryRemote } from '@/application/ports/history-sync';
+import type { HeldElsewhere } from '@/application/ports/personal-data';
 import { demoAccountRecord, demoAuth } from '@/infrastructure/auth/demo-auth';
 import { firebaseAccountRecord } from '@/infrastructure/auth/firebase-account-record';
 import { firebaseAuth } from '@/infrastructure/auth/firebase-auth';
+import { demoHeld, firebaseHeld } from '@/infrastructure/auth/held-elsewhere';
 import { isFirebaseConfigured } from '@/infrastructure/backend/env';
 import { demoHistoryFor, demoHistoryRemote } from '@/infrastructure/sync/demo-history-remote';
 import { firebaseHistoryRemote } from '@/infrastructure/sync/firebase-history-remote';
@@ -22,3 +24,5 @@ export const historyRemote: HistoryRemote = isFirebaseConfigured
   : demoHistoryRemote;
 
 demoHistoryFor(() => auth.user()?.id ?? null);
+/** What's held about the account away from this phone, for the person's own copy. */
+export const heldElsewhere: HeldElsewhere = isFirebaseConfigured ? firebaseHeld : demoHeld;

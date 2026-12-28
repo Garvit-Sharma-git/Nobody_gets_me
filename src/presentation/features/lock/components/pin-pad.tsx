@@ -19,8 +19,9 @@ export const PIN_LENGTH = 4;
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
 /**
- * Four dots and a number pad. When the last digit lands it hands the PIN up and clears. A
- * wrong PIN shakes the dots, and the label says so for screen readers.
+ * Four dots and a number pad. When the last digit lands it hands the PIN up, waits while it's
+ * checked or saved, and clears. A wrong PIN shakes the dots, and the label says so for screen
+ * readers.
  */
 export function PinPad({
   onComplete,
@@ -29,7 +30,7 @@ export function PinPad({
   extraKey,
   disabled = false,
 }: {
-  onComplete: (pin: string) => void;
+  onComplete: (pin: string) => void | Promise<void>;
   /** Changes each time a PIN is rejected, so the dots shake again. */
   attempt?: number;
   error?: string | null;
@@ -43,6 +44,10 @@ export function PinPad({
   const [digits, setDigits] = useState('');
   // What's been typed so far, kept up to date between redraws so quick taps all count.
   const typed = useRef('');
+  // A PIN is being checked or saved, which can take a second. Kept twice for the same reason.
+  const busy = useRef(false);
+  const [waiting, setWaiting] = useState(false);
+  const message = waiting ? 'One moment…' : error;
   const shake = useSharedValue(0);
 
   useEffect(() => {
@@ -59,14 +64,31 @@ export function PinPad({
 
   const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.get() }] }));
 
+  const clear = () => {
+    typed.current = '';
+    busy.current = false;
+    setDigits('');
+    setWaiting(false);
+  };
+
   const press = (key: string) => {
-    const next = `${typed.current}${key}`;
-    const complete = next.length >= PIN_LENGTH;
-    typed.current = complete ? '' : next;
-    setDigits(typed.current);
-    if (complete) {
-      onComplete(next);
+    if (busy.current) {
+      return;
     }
+    const next = `${typed.current}${key}`;
+    typed.current = next;
+    setDigits(next);
+    if (next.length < PIN_LENGTH) {
+      return;
+    }
+    const work = onComplete(next);
+    if (!work) {
+      clear();
+      return;
+    }
+    busy.current = true;
+    setWaiting(true);
+    work.then(clear, clear);
   };
 
   const keyButton = (key: string) => (
@@ -88,7 +110,7 @@ export function PinPad({
     <View style={styles.wrap}>
       <Animated.View
         accessible
-        accessibilityLabel={error ?? `${digits.length} of ${PIN_LENGTH} digits entered`}
+        accessibilityLabel={message ?? `${digits.length} of ${PIN_LENGTH} digits entered`}
         style={[styles.dots, shakeStyle]}>
         {Array.from({ length: PIN_LENGTH }, (_, index) => (
           <View
@@ -97,14 +119,18 @@ export function PinPad({
               styles.dot,
               {
                 backgroundColor: index < digits.length ? colors.primary : 'transparent',
-                borderColor: error ? colors.danger : colors.primary,
+                borderColor: error && !waiting ? colors.danger : colors.primary,
               },
             ]}
           />
         ))}
       </Animated.View>
-      <ThemedText variant="caption" color="danger" style={styles.error}>
-        {error ?? ' '}
+      <ThemedText
+        variant="caption"
+        color={waiting ? 'textMuted' : 'danger'}
+        accessibilityLiveRegion="polite"
+        style={styles.error}>
+        {message ?? ' '}
       </ThemedText>
       <View style={styles.pad}>
         {KEYS.map(keyButton)}
@@ -116,6 +142,9 @@ export function PinPad({
           accessibilityLabel="Delete"
           pressedScale={0.9}
           onPress={() => {
+            if (busy.current) {
+              return;
+            }
             typed.current = typed.current.slice(0, -1);
             setDigits(typed.current);
           }}

@@ -21,16 +21,21 @@ import {
 } from '@/infrastructure/auth/google-credential';
 import {
   adultOf,
+  blockedOf,
   preferencesOf,
   setupOf,
   type StoredRecord,
 } from '@/infrastructure/auth/account-setup';
 import { createSessionCell } from '@/infrastructure/auth/session-cell';
+import { attempt, TookTooLong } from '@/infrastructure/backend/attempt';
 import { env } from '@/infrastructure/backend/env';
 import { requireFirebase } from '@/infrastructure/backend/firebase';
 
 /** Firebase's error codes, in the app's words. Anything unexpected is "unknown". */
 export function authErrorOf(error: unknown): AuthError {
+  if (error instanceof TookTooLong) {
+    return 'offline';
+  }
   const code = (error as { code?: string } | null)?.code ?? '';
   // The code only, never a message: during development it says which step failed.
   if (__DEV__ && code) {
@@ -60,6 +65,16 @@ export function authErrorOf(error: unknown): AuthError {
   }
   return 'unknown';
 }
+
+/** A failure a second try could get past: the connection, or a server having a moment. */
+const canPass = (error: unknown) =>
+  [
+    'auth/network-request-failed',
+    'auth/internal-error',
+    'unavailable',
+    'aborted',
+    'internal',
+  ].includes((error as { code?: string } | null)?.code ?? '');
 
 const failed = (error: unknown): AuthResult => ({ ok: false, error: authErrorOf(error) });
 const OK: AuthResult = { ok: true };
@@ -95,7 +110,29 @@ const NEW_ACCOUNT_MS = 30 * 60 * 1000;
 const madeJustNow = (user: User) =>
   Date.now() - Date.parse(user.metadata.creationTime ?? '') < NEW_ACCOUNT_MS;
 
-/** Written once, when the account is made. The Firestore rules refuse any later change to it. */
+/**
+ * The age step's outcome from signing up, until the email is confirmed: the Firestore rules let an
+ * account write nothing before that. It's on the phone too, so if the app closes in between, the
+ * next sign-in sends it (`adopt` in application/onboarding).
+ */
+let signedUp: { uid: string; adultConfirmedAt: string } | null = null;
+
+/**
+ * Firestore and the AI Worker go by what the ID token says, and a token from before the email was
+ * confirmed goes on saying it isn't for up to an hour. Someone who confirms and simply opens the
+ * app again would be refused, so a token that's behind is replaced first.
+ */
+async function catchUpToken(user: User): Promise<void> {
+  try {
+    if (user.emailVerified && (await user.getIdTokenResult()).claims.email_verified !== true) {
+      await user.getIdToken(true);
+    }
+  } catch {
+    // Offline, say: the record then can't be read either, which readRecord handles.
+  }
+}
+
+/** Written once, for a new account. The Firestore rules refuse any later change to it. */
 async function rememberAdult(uid: string, adultConfirmedAt: string): Promise<void> {
   try {
     if (!(await getDoc(profile(uid))).exists()) {
@@ -104,6 +141,62 @@ async function rememberAdult(uid: string, adultConfirmedAt: string): Promise<voi
   } catch {
     // Not fatal: onboarding asks again if the account doesn't say.
   }
+}
+
+/**
+ * For an under-18 account that couldn't be deleted: its record says so, so signing in to it again,
+ * even with the browser's storage cleared, finds the app closed.
+ */
+async function rememberBlocked(uid: string): Promise<void> {
+  try {
+    await attempt(
+      () => setDoc(profile(uid), { ageBlockedAt: new Date().toISOString() }, { merge: true }),
+      { canPass },
+    );
+  } catch {
+    // Its age step asks again: the account has no outcome, so the AI Worker refuses it either way.
+  }
+}
+
+/**
+ * The counts the AI Worker keeps for this account, deleted. Only a clear yes from the Worker
+ * counts. A build with no Worker has nothing to delete there.
+ */
+async function forgetCounts(): Promise<void> {
+  if (!env.aiUrl) {
+    return;
+  }
+  await attempt(
+    async () => {
+      const response = await callWorker('/forget', {}).catch((error: unknown) => {
+        // A dropped connection is a plain TypeError; Firebase's own errors keep their code.
+        throw (error as { code?: string }).code ? error : { code: 'auth/network-request-failed' };
+      });
+      if (!response.ok) {
+        const passing = response.status >= 500 || response.status === 429;
+        throw { code: passing ? 'unavailable' : 'refused' };
+      }
+    },
+    { canPass },
+  );
+}
+
+/** Deletes the sign-in itself. An earlier try whose answer got lost counts as done. */
+async function deleteSignIn(user: User): Promise<void> {
+  let tries = 0;
+  await attempt(
+    async () => {
+      tries += 1;
+      try {
+        await deleteUser(user);
+      } catch (error) {
+        if (!(tries > 1 && (error as { code?: string }).code === 'auth/user-not-found')) {
+          throw error;
+        }
+      }
+    },
+    { canPass },
+  );
 }
 
 /** Firebase deletes an account only soon after a log-in; this checks first, to stay well inside. */
@@ -121,6 +214,10 @@ async function publish(user: User | null): Promise<void> {
   } else if (!isConfirmed(user)) {
     cell.set(null, user.email);
   } else {
+    await catchUpToken(user);
+    if (turn !== latest) {
+      return;
+    }
     const { record, missing } = await readRecord(user.uid);
     if (turn !== latest) {
       return;
@@ -129,6 +226,7 @@ async function publish(user: User | null): Promise<void> {
       id: user.uid,
       email: user.email ?? '',
       adultConfirmedAt: adultOf(record),
+      ageBlockedAt: blockedOf(record),
       setup: setupOf(record),
       preferences: preferencesOf(record),
       newAccount: missing && madeJustNow(user),
@@ -165,7 +263,7 @@ export const firebaseAuth: AuthService = {
     try {
       const { auth } = requireFirebase();
       const { user } = await createUserWithEmailAndPassword(auth, email, password);
-      await rememberAdult(user.uid, adultConfirmedAt);
+      signedUp = { uid: user.uid, adultConfirmedAt };
       await sendEmailVerification(user);
       return { ok: true, needsConfirmation: !user.emailVerified };
     } catch (error) {
@@ -198,6 +296,10 @@ export const firebaseAuth: AuthService = {
       }
       // A fresh token carries the confirmed email to Firestore and the functions.
       await user.getIdToken(true);
+      if (signedUp?.uid === user.uid) {
+        await rememberAdult(user.uid, signedUp.adultConfirmedAt);
+        signedUp = null;
+      }
       await publish(user);
       return OK;
     } catch (error) {
@@ -262,7 +364,7 @@ export const firebaseAuth: AuthService = {
     // Only an account this sign-in made, which has no record; an established one never is.
     if (user && cell.user()?.newAccount) {
       try {
-        await deleteUser(user);
+        await deleteSignIn(user);
         deleted = true;
       } catch (error) {
         problem = authErrorOf(error);
@@ -270,7 +372,7 @@ export const firebaseAuth: AuthService = {
       if (!deleted && problem === 'needs-recent-login') {
         try {
           if ((await googleReauthenticate(user, env.googleWebClientId)) === 'reauthenticated') {
-            await deleteUser(user);
+            await deleteSignIn(user);
             deleted = true;
           }
         } catch (error) {
@@ -280,6 +382,7 @@ export const firebaseAuth: AuthService = {
       if (!deleted) {
         // The kind of problem only: nothing about the person, and never their age.
         console.warn(JSON.stringify({ what: 'new account not deleted', problem }));
+        await rememberBlocked(user.uid);
       }
     }
     latest += 1;
@@ -290,6 +393,7 @@ export const firebaseAuth: AuthService = {
   },
 
   async deleteAccount(first) {
+    let begun = false;
     try {
       const { auth } = requireFirebase();
       const user = auth.currentUser;
@@ -301,18 +405,28 @@ export const firebaseAuth: AuthService = {
       if (!(Date.now() - lastLogIn < RECENT_LOGIN_MS)) {
         return { ok: false, error: 'needs-recent-login' };
       }
-      await first?.();
-      // The free-session counts on the AI Worker, if it's set up. They're only numbers, so the
-      // account is deleted even if the Worker can't be reached.
-      await callWorker('/forget', {}).catch(() => null);
-      await deleteDoc(profile(user.uid));
-      await deleteUser(user);
+      // Each step has to be confirmed before the next, and each can be repeated, so deleting again
+      // after a failure picks up whatever is left. The AI Worker goes first, so if it can't be
+      // reached nothing at all is deleted; then the history on every device, then the record; the
+      // sign-in goes last, because the others need it: while it's there, the person can always
+      // finish.
+      await forgetCounts();
+      begun = true;
+      if (first) {
+        await attempt(first, { canPass });
+      }
+      await attempt(() => deleteDoc(profile(user.uid)), { canPass });
+      await deleteSignIn(user);
       latest += 1;
       cell.set(null);
-      await forgetGoogle();
+      await forgetGoogle().catch(() => {});
       return OK;
     } catch (error) {
-      return failed(error);
+      const problem = authErrorOf(error);
+      return {
+        ok: false,
+        error: begun && problem !== 'needs-recent-login' ? 'delete-unfinished' : problem,
+      };
     }
   },
 };

@@ -76,6 +76,7 @@ export const isRemoteAiOn = process.env.EXPO_PUBLIC_USE_REMOTE_AI === '1' && env
 
 /**
  * Whether calls and voice typing use Cartesia, through the AI Worker, instead of the phone's own
- * speech. On whenever the real AI is, unless EXPO_PUBLIC_USE_CLOUD_VOICE=0.
+ * speech, once ENABLE_REMOTE_VOICE lets them (src/composition/device.ts).
+ * EXPO_PUBLIC_USE_CLOUD_VOICE=0 can turn it off for one build, but never on.
  */
 export const isCloudVoiceOn = isRemoteAiOn && process.env.EXPO_PUBLIC_USE_CLOUD_VOICE !== '0';

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { expect, type Page, test } from '@playwright/test';
 
 /**
@@ -231,6 +233,86 @@ test('under 18 is turned away, and no address, refresh or going back gets past i
   expect(errors).toEqual([]);
 });
 
+test('someone turning 18 this month gets in from their birthday, not before', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.clock.setSystemTime(new Date(2026, 11, 20, 12));
+  await page.goto('/');
+  await tap(page, 'auth-create');
+  await tap(page, 'age-month-12');
+  await type(page, 'age-year', '2008');
+  await type(page, 'age-day', '20');
+  await tap(page, 'age-continue');
+  await expect(page.getByText('What do you actually know?')).toBeVisible();
+
+  await page.evaluate(() => localStorage.clear());
+  await page.goto('/');
+  await tap(page, 'auth-create');
+  await tap(page, 'age-month-12');
+  await type(page, 'age-year', '2008');
+  await type(page, 'age-day', '21');
+  await tap(page, 'age-continue');
+  await expect(page.getByText('Come back at 18')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('a copy of your data downloads as text and as JSON, account and settings included', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await toSignUp(page);
+  await tap(page, 'exercise-skip');
+  await tap(page, 'continue-google');
+  await throughOnboarding(page);
+  await tap(page, 'ready-home');
+  await page.goto('/settings');
+  await tap(page, 'open-your-data');
+  await expect(page.getByText('One file with everything kept about you.')).toBeVisible();
+  for (const [button, name] of [
+    ['export-to-read', /^nobody-gets-me-\d{4}-\d{2}-\d{2}\.txt$/],
+    ['export-data', /^nobody-gets-me-\d{4}-\d{2}-\d{2}\.json$/],
+  ] as const) {
+    const downloading = page.waitForEvent('download');
+    await tap(page, button);
+    const download = await downloading;
+    expect(download.suggestedFilename()).toMatch(name);
+    const contents = readFileSync(await download.path(), 'utf8');
+    expect(contents).toContain('google@demo.example');
+    if (button === 'export-data') {
+      expect(JSON.parse(contents).setup.supportMode).toBe('understand');
+    }
+    await expect(page.getByText('Your file is ready.')).toBeVisible();
+  }
+  // The address on its own, signed out, offers nothing.
+  await page.evaluate(() => localStorage.clear());
+  await page.goto('/your-data');
+  await expect(page.getByText('Log in first to download your data.')).toBeVisible();
+  await expect(shown(page, 'export-to-read')).toBeDisabled();
+  expect(errors).toEqual([]);
+});
+
+test('deleting the account says so once it’s done, and leaves nothing saved in the browser', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await toSignUp(page);
+  await tap(page, 'exercise-skip');
+  await tap(page, 'continue-google');
+  await throughOnboarding(page);
+  await tap(page, 'ready-home');
+  await page.goto('/settings');
+  await tap(page, 'delete-account');
+  await tap(page, 'delete-account');
+  await expect(page.getByText(/^Your account is deleted, and so is/)).toBeVisible();
+  await expect(page.getByText('A hundred theories.')).toBeVisible();
+  const left = await page.evaluate(() =>
+    Object.keys(localStorage).filter((key) => key.startsWith('ngm.')),
+  );
+  // Only onboarding's flags, now empty, and the demo's own empty list of accounts.
+  expect(left.sort()).toEqual(['ngm.demo-records', 'ngm.onboarding']);
+  expect(await page.evaluate(() => localStorage.getItem('ngm.demo-records'))).toBe('{}');
+  expect(errors).toEqual([]);
+});
+
 test('with Plus off, plans never show, and the free limit offers only saved cards and Home', async ({
   page,
 }) => {
@@ -346,7 +428,10 @@ test('saved chats follow the account: turned on with a recovery key, back after 
   await expect(page.getByText('Your history is on')).toBeVisible();
   await tap(page, 'history-done');
 
-  await page.goto('/history');
+  // Still there after the app is opened again: kept on this browser, not only on screen. It
+  // opens on Home while the encrypted storage is read, and goes to History from there.
+  await page.goto('/');
+  await tap(page, 'tab-history');
   await expect(page.getByText('Left off the meeting invite')).toBeVisible();
   expect(errors).toEqual([]);
 });
