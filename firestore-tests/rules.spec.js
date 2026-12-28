@@ -11,6 +11,10 @@ const {
   initializeTestEnvironment,
 } = require('@firebase/rules-unit-testing');
 
+const compat = require('firebase/compat/app');
+require('firebase/compat/firestore');
+
+const { serverTimestamp } = (compat.default ?? compat).firestore.FieldValue;
 const now = () => new Date().toISOString();
 const thisYear = new Date().getUTCFullYear();
 
@@ -199,5 +203,116 @@ describe('11. the age outcome', () => {
   test('an older record keeps its outcome while the rest changes', async () => {
     await existing('alice', { adultConfirmedAt: '2024-03-01T10:00:00.000Z' });
     await assertSucceeds(as('alice').doc('users/alice').set(setup(), { merge: true }));
+  });
+});
+
+describe('settings that follow the account', () => {
+  const preferences = () => ({
+    revisitReminders: false,
+    callVoice: { gender: 'male', style: 'calm' },
+    sounds: true,
+    pauseAnimal: 'fox',
+  });
+
+  test('may hold the four settings, as the app writes them, or none', async () => {
+    await existing('alice', setup());
+    await assertSucceeds(
+      as('alice').doc('users/alice').set({ preferences: preferences() }, { merge: true }),
+    );
+    await assertSucceeds(
+      as('alice')
+        .doc('users/alice')
+        .set({ preferences: { ...preferences(), callVoice: null } }, { merge: true }),
+    );
+    await assertSucceeds(
+      as('alice').doc('users/alice').set({ preferences: null }, { merge: true }),
+    );
+  });
+
+  test('only those, each a real choice, and never anything written in a session', async () => {
+    await existing('alice', setup());
+    const tries = [
+      { ...preferences(), note: 'what I wrote' },
+      { ...preferences(), sounds: 'yes' },
+      { ...preferences(), pauseAnimal: 'dragon' },
+      { ...preferences(), callVoice: { gender: 'male', style: 'calm', name: 'Sam' } },
+      { ...preferences(), callVoice: { gender: 'other', style: 'calm' } },
+      'loud',
+    ];
+    for (const value of tries) {
+      await assertFails(
+        as('alice').doc('users/alice').set({ preferences: value }, { merge: true }),
+      );
+    }
+  });
+});
+
+describe('the history on every device', () => {
+  const name = 'a'.repeat(64);
+  const sealedKey = () => ({
+    keyId: '0'.repeat(32),
+    sealed: 'c2VhbGVk',
+    createdAt: serverTimestamp(),
+  });
+  const entry = (data = 'c2VhbGVk') => ({ data, syncedAt: serverTimestamp() });
+
+  test('only the account itself can read or write its key and entries', async () => {
+    await assertSucceeds(as('alice').doc('users/alice/vault/key').set(sealedKey()));
+    await assertSucceeds(as('alice').doc(`users/alice/history/${name}`).set(entry()));
+    await assertSucceeds(as('alice').doc('users/alice/vault/key').get());
+    await assertSucceeds(as('alice').collection('users/alice/history').get());
+    await assertFails(as('bob').doc('users/alice/vault/key').get());
+    await assertFails(as('bob').collection('users/alice/history').get());
+    await assertFails(as('bob').doc(`users/alice/history/${name}`).set(entry()));
+    await assertFails(anonymous().doc('users/alice/vault/key').get());
+  });
+
+  test('the key is only an id and the sealed key, stamped by the server', async () => {
+    await assertFails(
+      as('alice')
+        .doc('users/alice/vault/key')
+        .set({ ...sealedKey(), recoveryKey: 'x' }),
+    );
+    await assertFails(
+      as('alice')
+        .doc('users/alice/vault/key')
+        .set({ ...sealedKey(), keyId: 'short' }),
+    );
+    await assertFails(
+      as('alice')
+        .doc('users/alice/vault/key')
+        .set({ ...sealedKey(), sealed: 'x'.repeat(201) }),
+    );
+    await assertFails(
+      as('alice')
+        .doc('users/alice/vault/key')
+        .set({ ...sealedKey(), createdAt: now() }),
+    );
+    await assertFails(as('alice').doc('users/alice/vault/other').set(sealedKey()));
+  });
+
+  test('an entry is a hashed name with sealed data, or none once deleted', async () => {
+    await assertSucceeds(as('alice').doc(`users/alice/history/${name}`).set(entry(null)));
+    await assertFails(as('alice').doc('users/alice/history/card-1').set(entry()));
+    await assertFails(
+      as('alice')
+        .doc(`users/alice/history/${name}`)
+        .set({ ...entry(), title: 'Waiting on a reply' }),
+    );
+    await assertFails(
+      as('alice').doc(`users/alice/history/${name}`).set({ data: 'x', syncedAt: now() }),
+    );
+    await assertFails(
+      as('alice')
+        .doc(`users/alice/history/${name}`)
+        .set(entry('x'.repeat(900001))),
+    );
+  });
+
+  test('the account can delete it all', async () => {
+    await assertSucceeds(as('alice').doc('users/alice/vault/key').set(sealedKey()));
+    await assertSucceeds(as('alice').doc(`users/alice/history/${name}`).set(entry()));
+    await assertSucceeds(as('alice').doc('users/alice/vault/key').delete());
+    await assertSucceeds(as('alice').doc(`users/alice/history/${name}`).delete());
   });
 });

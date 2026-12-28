@@ -278,3 +278,75 @@ test('with Plus off, plans never show, and the free limit offers only saved card
   await expect(page.getByLabel('Call 988 Lifeline on 9 8 8')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('saved chats follow the account: turned on with a recovery key, back after logging in again', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await toSignUp(page);
+  await tap(page, 'exercise-skip');
+  await tap(page, 'continue-google');
+  await throughOnboarding(page);
+  await tap(page, 'ready-home');
+
+  // A saved chat on this browser, as if it had been kept from a session.
+  await page.evaluate(() => {
+    const card = {
+      id: 'e2e-card',
+      savedAt: new Date().toISOString(),
+      topic: 'work',
+      title: 'Left off the meeting invite',
+      summary: 'I wasn’t invited to the planning meeting.',
+      feelings: ['uncertain'],
+      needs: ['clarity'],
+      lines: [{ id: 'k1', side: 'known', text: 'The invite went out on Monday', trap: null }],
+      unknowns: [],
+      perspectives: [],
+      honestQuestion: 'What do you know for sure?',
+      concern: null,
+      nextStep: null,
+      words: { text: 'I wasn’t invited to the planning meeting.', answers: [] },
+      reminder: null,
+      revisits: [],
+      resolved: false,
+    };
+    localStorage.setItem(
+      'ngm.reflections',
+      JSON.stringify({ state: { reflections: [card] }, version: 3 }),
+    );
+  });
+  await page.goto('/settings');
+  await expect(page.getByText('Off · kept only on this device')).toBeVisible();
+
+  await tap(page, 'open-history-sync');
+  await expect(
+    page.getByText('Your history on every device', { exact: true }).last(),
+  ).toBeVisible();
+  await tap(page, 'turn-on-history');
+  await expect(page.getByText('Save your recovery key')).toBeVisible();
+  const recoveryKey = (await shown(page, 'recovery-key').textContent()) ?? '';
+  expect(recoveryKey.replace(/-/g, '')).toMatch(/^[0-9A-Z]{24}$/);
+  await tap(page, 'saved-recovery-key');
+  await expect(page.getByText('Your history is on')).toBeVisible();
+  await tap(page, 'history-done');
+  await expect(page.getByText('On · only you can read it')).toBeVisible();
+
+  // Logging out clears this browser; logging back in asks for the key once, then it's all back.
+  await tap(page, 'log-out');
+  await tap(page, 'log-out');
+  await expect(page.getByText('A hundred theories.')).toBeVisible();
+  await tap(page, 'auth-log-in');
+  await tap(page, 'continue-google');
+  await expect(page.getByText('Bring your history here')).toBeVisible();
+  await type(page, 'recovery-key-input', 'AAAA-AAAA-AAAA-AAAA-AAAA-AAAA');
+  await tap(page, 'restore-history');
+  await expect(page.getByText('That key doesn’t fit. Check it and try again.')).toBeVisible();
+  await type(page, 'recovery-key-input', recoveryKey.toLowerCase());
+  await tap(page, 'restore-history');
+  await expect(page.getByText('Your history is on')).toBeVisible();
+  await tap(page, 'history-done');
+
+  await page.goto('/history');
+  await expect(page.getByText('Left off the meeting invite')).toBeVisible();
+  expect(errors).toEqual([]);
+});

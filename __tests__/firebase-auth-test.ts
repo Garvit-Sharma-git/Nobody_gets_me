@@ -52,7 +52,15 @@ const mockSetDoc = jest.fn(async (..._args: unknown[]) => undefined);
 let mockRecord: Record<string, unknown> | undefined = {};
 jest.mock('firebase/firestore', () => ({
   doc: (_db: unknown, ...path: string[]) => path.join('/'),
-  getDoc: async () => ({ exists: () => mockRecord !== undefined, data: () => mockRecord }),
+  collection: (_db: unknown, ...path: string[]) => path.join('/'),
+  query: (ref: string) => ref,
+  limit: () => null,
+  // The record, read as someone signs in; the account keeps no history, so there's none to read.
+  getDoc: async (ref: string) =>
+    ref.startsWith('users/') && ref.split('/').length === 2
+      ? { exists: () => mockRecord !== undefined, data: () => mockRecord }
+      : { exists: () => false, data: () => undefined },
+  getDocs: async () => ({ empty: true, docs: [] }),
   setDoc: (...args: unknown[]) => mockSetDoc(...args),
   deleteDoc: (ref: string) => mockDeleteDoc(ref),
 }));
@@ -94,6 +102,7 @@ test('a confirmed account is signed in, with when it confirmed being 18', async 
     email: 'sam@example.com',
     adultConfirmedAt: '2026-01-01T00:00:00.000Z',
     setup: null,
+    preferences: null,
     newAccount: false,
   });
 });
@@ -137,6 +146,7 @@ test('the account record is merged into, never replaced, and only by its own acc
       onboardingCompletedAt: null,
       interests: [],
       supportMode: null,
+      preferences: null,
     },
     { merge: true },
   );
@@ -174,9 +184,10 @@ test('deleting asks for a fresh log-in first, and deletes nothing until then', a
   expect(useReflectionsStore.getState().reflections).not.toHaveLength(0);
 });
 
-test('deleting forgets the session counts, the record and the account, then this phone', async () => {
+test('deleting forgets the history, the session counts, the record and the account, then this phone', async () => {
   await signIn(sam());
   expect(await deleteAccount()).toEqual({ ok: true });
+  expect(mockDeleteDoc).toHaveBeenCalledWith('users/u1/vault/key');
   expect(mockCallWorker).toHaveBeenCalledWith('/forget', {});
   expect(mockDeleteDoc).toHaveBeenCalledWith('users/u1');
   expect(mockDeleteUser).toHaveBeenCalled();

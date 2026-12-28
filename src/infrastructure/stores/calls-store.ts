@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 
 import type { CallsState } from '@/application/ports/state';
 import type { Call } from '@/domain/calls/types';
+import { placed } from '@/domain/sync/history';
 import { secureJSONStorage } from '@/infrastructure/storage/secure-json-storage';
 
 let nextLine = 0;
@@ -37,6 +38,8 @@ export const useCallsStore = create<CallsState>()(
       return {
         calls: [],
         begin: (call) => set((state) => ({ calls: [call, ...state.calls] })),
+        put: (call) =>
+          set((state) => ({ calls: placed(state.calls, call, (item) => item.startedAt) })),
         addLine: (callId, line) =>
           change(callId, (call) => ({
             ...call,

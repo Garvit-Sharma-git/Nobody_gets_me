@@ -703,6 +703,7 @@ describe('onboarding', () => {
     const Notifications = jest.requireMock('expo-notifications');
     expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith('n1');
     await settle();
+    // Settings go too, and the phone's defaults aren't sent back in their place.
     expect(await record()).toEqual({
       adultConfirmedAt: at,
       privacyConsent: null,
@@ -710,6 +711,7 @@ describe('onboarding', () => {
       onboardingCompletedAt: null,
       interests: [],
       supportMode: null,
+      preferences: null,
     });
   });
 

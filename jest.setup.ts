@@ -10,7 +10,8 @@ jest.mock(
   () => require('react-native-safe-area-context/jest/mock').default,
 );
 
-// Native modules behind encrypted storage, reproduced in memory and with Node's crypto.
+// Native modules behind encrypted storage and the history's keys, reproduced in memory and with
+// Node's crypto.
 const mockKeystore = new Map<string, string>();
 jest.mock('expo-secure-store', () => ({
   getItemAsync: jest.fn(async (key: string) => mockKeystore.get(key) ?? null),
@@ -32,13 +33,17 @@ jest.mock('expo-crypto', () => {
     static async generate() {
       return new AESEncryptionKey(nodeCrypto.randomBytes(32));
     }
-    static async import(encoded: string, encoding: BufferEncoding) {
-      return new AESEncryptionKey(Buffer.from(encoded, encoding));
+    static async import(encoded: string | Uint8Array, encoding?: BufferEncoding) {
+      return new AESEncryptionKey(
+        typeof encoded === 'string' ? Buffer.from(encoded, encoding) : Buffer.from(encoded),
+      );
     }
     async encoded(encoding: BufferEncoding) {
       return this.raw.toString(encoding);
     }
   }
+  const aad = (options?: { additionalData?: Uint8Array }) =>
+    options?.additionalData ? Buffer.from(options.additionalData) : null;
   class AESSealedData {
     bytes: Buffer;
     constructor(bytes: Buffer) {
@@ -54,19 +59,40 @@ jest.mock('expo-crypto', () => {
   return {
     AESEncryptionKey,
     AESSealedData,
-    aesEncryptAsync: async (plaintext: Uint8Array, key: AESEncryptionKey) => {
+    aesEncryptAsync: async (
+      plaintext: Uint8Array,
+      key: AESEncryptionKey,
+      options?: { additionalData?: Uint8Array },
+    ) => {
       const iv = nodeCrypto.randomBytes(12);
       const cipher = nodeCrypto.createCipheriv('aes-256-gcm', key.raw, iv);
+      const data = aad(options);
+      if (data) {
+        cipher.setAAD(data);
+      }
       const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
       return new AESSealedData(Buffer.concat([iv, ciphertext, cipher.getAuthTag()]));
     },
     CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
     digestStringAsync: async (_algorithm: string, data: string) =>
       nodeCrypto.createHash('sha256').update(data).digest('hex'),
+    digest: async (_algorithm: string, data: Uint8Array) => {
+      const hash = nodeCrypto.createHash('sha256').update(data).digest();
+      return hash.buffer.slice(hash.byteOffset, hash.byteOffset + hash.length);
+    },
+    getRandomBytes: (count: number) => new Uint8Array(nodeCrypto.randomBytes(count)),
     randomUUID: () => nodeCrypto.randomUUID(),
-    aesDecryptAsync: async (sealed: AESSealedData, key: AESEncryptionKey) => {
+    aesDecryptAsync: async (
+      sealed: AESSealedData,
+      key: AESEncryptionKey,
+      options?: { additionalData?: Uint8Array },
+    ) => {
       const { bytes } = sealed;
       const decipher = nodeCrypto.createDecipheriv('aes-256-gcm', key.raw, bytes.subarray(0, 12));
+      const data = aad(options);
+      if (data) {
+        decipher.setAAD(data);
+      }
       decipher.setAuthTag(bytes.subarray(bytes.length - 16));
       const ciphertext = bytes.subarray(12, bytes.length - 16);
       return new Uint8Array(Buffer.concat([decipher.update(ciphertext), decipher.final()]));
