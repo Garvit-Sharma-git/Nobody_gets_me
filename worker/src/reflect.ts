@@ -23,12 +23,13 @@ import {
 } from './contract.js';
 import { aiUnavailable, crisis } from './errors.js';
 import * as prompts from './prompts.js';
-import { maskSensitive } from './shared/mask.js';
+import { createMasker, type Masker } from './shared/mask.js';
 import { detectSafetyConcern } from './shared/safety.js';
 import { breaksTone } from './shared/tone.js';
 import * as usage from './usage.js';
 
-const TRY_AGAIN =
+/** Added to the request when an answer broke the tone rules. Exported for `evals/`. */
+export const TRY_AGAIN =
   '\n\nAn earlier answer labeled someone, judged them or told them what to do. Follow the tone rules exactly this time.';
 
 /** Everything in a request that the person wrote. */
@@ -44,6 +45,28 @@ function personsWords(request: ReflectRequest): string[] {
       return [request.draft, ...(request.nextStep?.note ? [request.nextStep.note] : [])];
     case 'understand':
       return [request.reply];
+  }
+}
+
+/** Answers with the support screen, before anything else, when the person's words show a crisis. */
+export function stopForCrisis(request: ReflectRequest): void {
+  const words = personsWords(request);
+  if ([...words, words.join('\n')].some((text) => detectSafetyConcern(text) === 'crisis')) {
+    throw crisis();
+  }
+}
+
+/** Everything in a request that could name someone: the person's words, and the guide's. */
+function textsIn(request: ReflectRequest): string[] {
+  switch (request.action) {
+    case 'converse':
+      return request.turns.map((turn) => turn.text);
+    case 'clarify':
+      return [request.text, ...request.answers.flatMap((pair) => [pair.question, pair.answer])];
+    case 'understand':
+      return [...request.perspectives, request.reply];
+    default:
+      return personsWords(request);
   }
 }
 
@@ -72,9 +95,12 @@ const unique = <T>(items: T[], count: number) => [...new Set(items)].slice(0, co
 const escapeTag = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** The person's words in a tag they can't close themselves. */
-const tag = (name: string, text: string) =>
-  `<${name}>\n${escapeTag(maskSensitive(text))}\n</${name}>`;
+/**
+ * The person's words, with personal details hidden, in a tag they can't close themselves.
+ * Exported for `evals/`.
+ */
+export const tag = (masker: Masker, name: string, text: string) =>
+  `<${name}>\n${escapeTag(masker.mask(text))}\n</${name}>`;
 
 const plain = (text: string) =>
   text
@@ -91,37 +117,81 @@ export class Reflect {
   ) {}
 
   async handle(uid: string, request: ReflectRequest): Promise<unknown> {
-    const words = personsWords(request);
     // First, so help is never held back by a limit, a plan or an outage.
-    if ([...words, words.join('\n')].some((text) => detectSafetyConcern(text) === 'crisis')) {
-      throw crisis();
-    }
+    stopForCrisis(request);
     await usage.limitRequests(this.db, uid);
+    // The app has already done this, so there's usually nothing left to find.
+    const masker = createMasker(textsIn(request));
+    if (!(await usage.isPlus(this.db, uid))) {
+      return this.onTrial(uid, request, masker);
+    }
     switch (request.action) {
       case 'follow-ups':
         await usage.checkCanStart(this.db, uid);
-        return this.followUps(request);
+        return this.followUps(request, masker);
       case 'converse':
         // A new conversation can't start once the month's free sessions are used.
         if (request.turns.filter((turn) => turn.from === 'you').length === 1) {
           await usage.checkCanStart(this.db, uid);
         }
-        return this.converse(request);
+        return this.converse(request, masker);
       case 'clarify':
-        return this.countedClarify(uid, request);
+        return this.countedClarify(uid, request, masker);
       case 'draft':
-        return this.draft(request);
+        return this.draft(request, masker);
       case 'understand':
-        return this.understand(request);
+        return this.understand(request, masker);
+    }
+  }
+
+  /**
+   * A free account's request, within its trial: a session starts the first time the AI answers
+   * in it, and takes one of the trial's sessions; each has up to eight replies, then its card.
+   * Every request also counts toward the account's ceiling. A session whose first turn the AI
+   * couldn't answer is given back.
+   */
+  private async onTrial(uid: string, request: ReflectRequest, masker: Masker): Promise<unknown> {
+    await usage.useFreeRequest(this.db, uid);
+    const inSession =
+      request.action === 'converse' ||
+      request.action === 'clarify' ||
+      request.action === 'follow-ups';
+    if (!inSession) {
+      return request.action === 'draft'
+        ? this.draft(request, masker)
+        : this.understand(request, masker);
+    }
+    const sessionId = request.sessionId ?? crypto.randomUUID();
+    const started = await usage.trialTurn(
+      this.db,
+      uid,
+      sessionId,
+      request.action === 'clarify' ? 'card' : 'reply',
+    );
+    try {
+      switch (request.action) {
+        case 'converse':
+          return await this.converse(request, masker);
+        case 'clarify':
+          return await this.clarify(request, masker);
+        case 'follow-ups':
+          return await this.followUps(request, masker);
+      }
+    } catch (error) {
+      if (started) {
+        await usage.giveBackTrial(this.db, uid, sessionId);
+      }
+      throw error;
     }
   }
 
   /**
    * Asks, and asks once more if the answer breaks the tone rules. For a request that's part of a
    * session, `mode` puts how the person likes to be helped into the system prompt, ahead of the
-   * task; the tone and safety rules come before it and always win.
+   * task; the tone and safety rules come before it and always win. The answer comes back with names restored.
    */
   private async ask<Shape extends z.ZodType<{ safety: string }>>(
+    masker: Masker,
     task: string,
     content: string,
     shape: Shape,
@@ -136,16 +206,20 @@ export class Reflect {
         throw crisis();
       }
       if (!breaks(result)) {
-        return result;
+        return masker.restore(result);
       }
     }
     throw aiUnavailable();
   }
 
-  private async followUps(request: RequestOf<'follow-ups'>): Promise<FollowUpsResponse> {
+  private async followUps(
+    request: RequestOf<'follow-ups'>,
+    masker: Masker,
+  ): Promise<FollowUpsResponse> {
     const result = await this.ask(
+      masker,
       prompts.FOLLOW_UPS,
-      tag('shared', request.text),
+      tag(masker, 'shared', request.text),
       aiFollowUps,
       (it) =>
         breaksTone(
@@ -163,9 +237,13 @@ export class Reflect {
   }
 
   /** The guide's next turn while talking it through, and whether to offer the card. */
-  private async converse(request: RequestOf<'converse'>): Promise<ConverseResponse> {
-    const content = request.turns.map((turn) => tag(turn.from, turn.text)).join('\n');
+  private async converse(
+    request: RequestOf<'converse'>,
+    masker: Masker,
+  ): Promise<ConverseResponse> {
+    const content = request.turns.map((turn) => tag(masker, turn.from, turn.text)).join('\n');
     const result = await this.ask(
+      masker,
       prompts.CONVERSE,
       content,
       aiConverse,
@@ -181,13 +259,13 @@ export class Reflect {
     return { reply, offerCard: result.offer_card };
   }
 
-  private async countedClarify(uid: string, request: RequestOf<'clarify'>) {
+  private async countedClarify(uid: string, request: RequestOf<'clarify'>, masker: Masker) {
     let month: string | null = null;
     if (!(await usage.alreadyCounted(this.db, uid, request.sessionId))) {
       month = await usage.countSession(this.db, uid);
     }
     try {
-      const clarity = await this.clarify(request);
+      const clarity = await this.clarify(request, masker);
       await usage.rememberCounted(this.db, uid, request.sessionId);
       return clarity;
     } catch (error) {
@@ -198,14 +276,18 @@ export class Reflect {
     }
   }
 
-  private async clarify(request: RequestOf<'clarify'>): Promise<ClarityResponse> {
+  private async clarify(request: RequestOf<'clarify'>, masker: Masker): Promise<ClarityResponse> {
     const words = personsWords(request).join('\n');
     const answers = request.answers
       .filter((pair) => pair.answer.trim())
-      .map((pair) => `${tag('question', pair.question)}\n${tag('answer', pair.answer)}`);
+      .map(
+        (pair) =>
+          `${tag(masker, 'question', pair.question)}\n${tag(masker, 'answer', pair.answer)}`,
+      );
     const result = await this.ask(
+      masker,
       prompts.CLARIFY,
-      [tag('shared', request.text), ...answers].join('\n'),
+      [tag(masker, 'shared', request.text), ...answers].join('\n'),
       aiClarity,
       (it) =>
         breaksTone(
@@ -233,7 +315,7 @@ export class Reflect {
       facts: lines(result.facts, 6),
       assumptions: result.assumptions
         .filter((a) => a.text.trim())
-        .map((a) => ({ text: shorten(a.text, 200), trap: this.trap(a.trap, words) }))
+        .map((a) => ({ text: shorten(a.text, 200), trap: this.trap(a.trap, words, masker) }))
         .slice(0, 6),
       unknowns: lines(result.unknowns, 4),
       perspectives: abuse ? [] : lines(result.perspectives, 3),
@@ -247,26 +329,30 @@ export class Reflect {
   private trap(
     trap: z.infer<typeof aiClarity>['assumptions'][number]['trap'],
     words: string,
+    masker: Masker,
   ): ClarityResponse['assumptions'][number]['trap'] {
     if (!trap || !plain(trap.quote)) {
       return null;
     }
-    return plain(maskSensitive(words)).includes(plain(trap.quote))
+    // Compared as the AI saw it too, because a full name comes back as a first name.
+    const theirs = [words, masker.mask(words)].map(plain);
+    const quotes = [trap.quote, masker.mask(trap.quote)].map(plain);
+    return theirs.some((text, index) => text.includes(quotes[index]))
       ? { id: trap.id, quote: trap.quote.trim() }
       : null;
   }
 
-  private async draft(request: RequestOf<'draft'>): Promise<DraftResponse> {
-    let content = `Style: ${request.style}\n${tag('draft', request.draft)}`;
+  private async draft(request: RequestOf<'draft'>, masker: Masker): Promise<DraftResponse> {
+    let content = `Style: ${request.style}\n${tag(masker, 'draft', request.draft)}`;
     if (request.nextStep) {
       content += `\nTheir chosen next step: ${request.nextStep.kind}`;
       if (request.nextStep.note.trim()) {
-        content += `\n${tag('note', request.nextStep.note)}`;
+        content += `\n${tag(masker, 'note', request.nextStep.note)}`;
       }
     }
     // The message is the person speaking; only the tip is the app.
-    const result = await this.ask(prompts.DRAFT, content, aiDraft, (it) =>
-      breaksTone([], [it.message, it.tip], request.draft),
+    const result = await this.ask(masker, prompts.DRAFT, content, aiDraft, (it) =>
+      breaksTone([it.tip], [it.message], request.draft),
     );
     if (!result.message.trim()) {
       throw aiUnavailable();
@@ -274,7 +360,10 @@ export class Reflect {
     return { message: shorten(result.message, 1000), tip: shorten(result.tip, 160) };
   }
 
-  private async understand(request: RequestOf<'understand'>): Promise<UnderstandResponse> {
+  private async understand(
+    request: RequestOf<'understand'>,
+    masker: Masker,
+  ): Promise<UnderstandResponse> {
     const content = [`Step: ${request.step}`];
     if (request.step === 'feelings') {
       content.push(`Feelings shown: ${request.feelings.join(', ') || 'none'}`);
@@ -283,13 +372,15 @@ export class Reflect {
     if (request.step === 'perspectives') {
       content.push(
         tag(
+          masker,
           'perspectives',
           request.perspectives.map((text, index) => `${index + 1}. ${text}`).join('\n'),
         ),
       );
     }
-    content.push(tag('reply', request.reply));
+    content.push(tag(masker, 'reply', request.reply));
     const heard = await this.ask(
+      masker,
       prompts.UNDERSTAND,
       content.join('\n'),
       aiUnderstanding,

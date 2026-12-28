@@ -12,6 +12,7 @@ import { env } from '@/infrastructure/backend/env';
 import { requireFirebase } from '@/infrastructure/backend/firebase';
 import { callLanguage } from '@/infrastructure/device/locale';
 import { readMessage, transcriptOf } from '@/infrastructure/voice/cartesia-words';
+import { listenTicket } from '@/infrastructure/voice/listen-ticket';
 
 /** The sound the phone sends: 16-bit mono at 16 kHz, plenty for speech. */
 const SAMPLE_RATE = 16_000;
@@ -107,18 +108,13 @@ export async function listen(handlers: ListenHandlers): Promise<Hearing | null> 
   if (!Stream || !user || !env.aiUrl) {
     return null;
   }
-  let token: string;
-  try {
-    token = await user.getIdToken();
-  } catch {
-    return null;
-  }
-
   const words = transcriptOf();
   const startedAt = Date.now();
   let ended = false;
   let socket: WebSocket | null = null;
   let lastWords: ReturnType<typeof setTimeout> | null = null;
+  // The person's turn ended before the WebSocket opened: what they said is sent once it does.
+  let stopping = false;
   // Sound captured before the WebSocket opens is sent as soon as it does.
   const waiting: ArrayBuffer[] = [];
 
@@ -195,52 +191,64 @@ export async function listen(handlers: ListenHandlers): Promise<Hearing | null> 
   const address = new URL(`${env.aiUrl.replace(/^http/, 'ws')}/listen`);
   address.searchParams.set('sample_rate', String(rate));
   address.searchParams.set('language', callLanguage().slice(0, 2).toLowerCase());
-  try {
-    // React Native's WebSocket takes headers, so the token never goes in the address.
-    socket = new (WebSocket as unknown as PhoneWebSocket)(address.toString(), null, {
-      headers: { authorization: `Bearer ${token}` },
-    });
-  } catch {
-    ended = true;
-    stopMic();
-    return null;
-  }
-  socket.binaryType = 'arraybuffer';
-  socket.onopen = () => {
-    if (ended || !socket) {
+  const connect = async () => {
+    const ticket = await listenTicket();
+    if (ended) {
       return;
     }
-    waiting.splice(0).forEach((data) => socket?.send(data));
-  };
-  socket.onmessage = (event) => {
-    const heard = readMessage(event.data);
-    if (heard.kind === 'words') {
-      words.add(heard.text, heard.final);
-      if (words.text) {
-        handlers.onText(words.text);
-      }
-    } else if (heard.kind === 'done') {
-      finish();
-    } else if (heard.kind === 'error') {
+    if (!ticket) {
       fail();
+      return;
     }
+    try {
+      // React Native's WebSocket takes headers, so the ticket never goes in the address.
+      socket = new (WebSocket as unknown as PhoneWebSocket)(address.toString(), null, {
+        headers: { authorization: `Ticket ${ticket}` },
+      });
+    } catch {
+      fail();
+      return;
+    }
+    socket.binaryType = 'arraybuffer';
+    socket.onopen = () => {
+      if (ended || !socket) {
+        return;
+      }
+      waiting.splice(0).forEach((data) => socket?.send(data));
+      if (stopping) {
+        socket.send('close');
+      }
+    };
+    socket.onmessage = (event) => {
+      const heard = readMessage(event.data);
+      if (heard.kind === 'words') {
+        words.add(heard.text, heard.final);
+        if (words.text) {
+          handlers.onText(words.text);
+        }
+      } else if (heard.kind === 'done') {
+        finish();
+      } else if (heard.kind === 'error') {
+        fail();
+      }
+    };
+    socket.onerror = fail;
+    socket.onclose = finish;
   };
-  socket.onerror = fail;
-  socket.onclose = finish;
+  void connect();
 
   return {
     stop: () => {
-      if (ended) {
+      if (ended || stopping) {
         return;
       }
       stopMic();
+      stopping = true;
       if (socket?.readyState === WebSocket.OPEN) {
         // Cartesia sends what's left of the words, then "done".
         socket.send('close');
-        lastWords = setTimeout(finish, LAST_WORDS_MS);
-      } else {
-        finish();
       }
+      lastWords = setTimeout(finish, LAST_WORDS_MS);
     },
     abort: () => {
       ended = true;

@@ -147,6 +147,29 @@ test.describe('every page', () => {
     expect(await (await request.get('/robots.txt')).text()).toContain(
       `Sitemap: ${SITE}/sitemap.xml`,
     );
+    // Addresses people type or put in a bio never 404: they go on into the app, to the same
+    // sign-up and log-in the site's own buttons open.
+    const app = 'https://nobody-gets-me-app.web.app';
+    for (const [from, to] of [
+      ['/app', `${app}/`],
+      ['/app/history', `${app}/history`],
+      ['/signup', `${app}/auth/age`],
+      ['/sign-up', `${app}/auth/age`],
+      ['/start', `${app}/auth/age`],
+      ['/join', `${app}/auth/age`],
+      ['/get-started', `${app}/auth/age`],
+      ['/login', `${app}/auth/log-in`],
+      ['/log-in', `${app}/auth/log-in`],
+      ['/signin', `${app}/auth/log-in`],
+      ['/sign-in', `${app}/auth/log-in`],
+    ]) {
+      const answer = await request.get(from, { maxRedirects: 0 });
+      expect(answer.status(), from).toBe(302);
+      expect(answer.headers().location, from).toBe(to);
+    }
+    await page.goto('/');
+    const startFree = await page.locator('.zhero__ctas a').first().getAttribute('data-path');
+    expect(startFree).toBe('/auth/age');
     const missing = await page.goto('/not-a-page');
     expect(missing.status()).toBe(404);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
@@ -625,7 +648,10 @@ test.describe('other pages', () => {
     await expect(page.locator('h1')).toHaveText('Make room for a little more clarity.');
     const plans = page.locator('.plans');
     await expect(plans).toContainText('$0');
-    await expect(plans).toContainText('3 Clarity Sessions per month.');
+    await expect(plans).toContainText('2 Clarity Sessions, by chat or call.');
+    await expect(plans).toContainText('Chats up to 8 replies. Calls up to 2 minutes.');
+    // The free sessions are a one-time trial: nothing about them is monthly.
+    await expect(page.locator('.plan:not(.plan--plus)')).not.toContainText(/month/i);
     await expect(plans).toContainText('$5.99');
     await expect(plans).toContainText('$39.99');
     await expect(plans).not.toContainText(/unlimited|trial|discount/i);
@@ -659,7 +685,7 @@ test.describe('other pages', () => {
       'Pricing',
       'Safety',
     ]);
-    await expect(page.locator('.faq__q')).toHaveCount(19);
+    await expect(page.locator('.faq__q')).toHaveCount(20);
     const question = page.getByRole('button', { name: 'What is a Clarity Card?' });
     const answer = page.locator(`#${await question.getAttribute('aria-controls')}`);
     await expect(answer).toBeHidden();
@@ -674,18 +700,49 @@ test.describe('other pages', () => {
     await expect(page.getByRole('link', { name: '988' }).first()).toBeVisible();
   });
 
-  test('Privacy, Terms and Contact say plainly what isn’t ready', async ({ page }) => {
+  test('Privacy, Terms and Contact are published, with a way to reach us', async ({ page }) => {
+    const email = 'g3034422@gmail.com';
     await page.goto('/privacy');
     await expect(page.locator('h1')).toHaveText('Your thoughts deserve to be handled with care.');
-    await expect(page.locator('.notice')).toContainText('being written and reviewed');
-    await expect(page.locator('main')).not.toContainText(
-      /encrypted|never sold|100% secure|completely private|fully secure/i,
+    await expect(page.locator('.page-hero')).toContainText('Effective December 29, 2026.');
+    await expect(page.locator('.notice')).toHaveCount(0);
+    const privacy = page.locator('main');
+    for (const provider of ['Anthropic', 'Cartesia', 'Cloudflare', 'Google Firebase']) {
+      await expect(privacy).toContainText(provider);
+    }
+    await expect(privacy).toContainText('Information Commissioner’s Office');
+    await expect(privacy.locator(`a[href="mailto:${email}"]`).first()).toBeVisible();
+    // Encryption is claimed only for history on every device, which is end to end encrypted.
+    await expect(privacy).toContainText('History on every device is end to end encrypted');
+    await expect(privacy).not.toContainText(
+      /never sold|100% secure|completely private|fully secure/i,
     );
+    // The footer's link lands on the steps, which send people into the app to log in.
+    await page.locator('footer').getByRole('link', { name: 'Delete your account' }).click();
+    await expect(page).toHaveURL(/\/privacy#delete-your-account$/);
+    await expect(page.locator('#delete-your-account')).toBeInViewport();
+    await expect(page.locator('.legal ol li')).toHaveCount(3);
+    await expect(page.locator('.legal ol a')).toHaveAttribute('href', /\/auth\/log-in$/);
     await page.goto('/terms');
-    await expect(page.locator('.notice')).toContainText('require legal review');
+    await expect(page.locator('.page-hero')).toContainText('Effective December 29, 2026.');
+    await expect(page.locator('.notice')).toHaveCount(0);
+    const terms = page.locator('main');
+    await expect(terms).toContainText('It isn’t therapy');
+    await expect(terms).toContainText('It isn’t for emergencies.');
+    await expect(terms).toContainText('Every account gets 2 free Clarity Sessions, once');
+    await expect(terms).toContainText('A free chat goes up to 8 replies');
+    await expect(terms).toContainText('A free call lasts up to 2 minutes.');
+    await expect(terms).toContainText('isn’t available to buy yet');
+    await expect(terms.locator(`a[href="mailto:${email}"]`)).toHaveCount(1);
     await page.goto('/contact');
     await expect(page.locator('h1')).toHaveText('Let’s talk.');
-    await expect(page.locator('.notice')).toContainText('aren’t available yet');
+    await expect(page.locator('.notice')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: email })).toHaveAttribute(
+      'href',
+      `mailto:${email}`,
+    );
+    await expect(page.getByRole('heading', { name: 'If you need help now' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '988' }).first()).toBeVisible();
     await expect(page.locator('form')).toHaveCount(0);
   });
 });

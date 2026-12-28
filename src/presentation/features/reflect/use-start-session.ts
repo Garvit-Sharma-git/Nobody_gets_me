@@ -5,7 +5,7 @@ import { ENABLE_PLUS_PURCHASES } from '@/config/features';
 import { freeSessionsLeft } from '@/domain/plans/plans';
 
 /**
- * Opens the Chat tab for a new Clarity Session. When the month's free sessions are used up, the
+ * Opens the Chat tab for a new Clarity Session. When the free sessions are used up, the
  * chat says so itself, with saved cards a tap away and no way to pay. Once Plus purchases are on,
  * the plans explain why first instead. Saved chats and help are never locked.
  */

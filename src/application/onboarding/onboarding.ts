@@ -53,6 +53,13 @@ export function createOnboarding(deps: OnboardingDeps) {
     return { privacyConsent, safetyAcknowledgedAt, completedAt, interests, supportMode };
   }
 
+  /** Tells an account with no age outcome that its age step said under 18. */
+  function tellBlocked(user: AuthUser): void {
+    if (!user.adultConfirmedAt && !user.ageBlockedAt) {
+      void write({ ageBlockedAt: now() });
+    }
+  }
+
   return {
     /**
      * The age step said 18 or older. An account that doesn't know yet is told first; only the
@@ -71,9 +78,17 @@ export function createOnboarding(deps: OnboardingDeps) {
       return true;
     },
 
-    /** Under 18: the app closes, kindly, on this phone. */
+    /**
+     * Under 18: the app closes, kindly, on this phone at once, and then for the account, so
+     * another browser or cleared storage doesn't open it again. A write that fails is tried again
+     * the next time the app opens (`adopt`). An account this sign-in just made is deleted instead.
+     */
     blockAsUnderage(): void {
       state().blockAsUnderage();
+      const user = deps.user();
+      if (user && !user.newAccount) {
+        tellBlocked(user);
+      }
     },
 
     /**
@@ -180,10 +195,21 @@ export function createOnboarding(deps: OnboardingDeps) {
     /**
      * Someone signed in. What the account remembers is what counts; the phone keeps only what
      * the account doesn't say. A phone that finished onboarding before accounts remembered it
-     * (an update from an earlier version) tells the account now, so it isn't asked again.
+     * (an update from an earlier version) tells the account now, so it isn't asked again. So does
+     * one whose age outcome never reached the account, such as after a bad connection at sign-up,
+     * because the AI Worker answers only accounts that have it.
      */
     adopt(user: AuthUser): void {
       state().adopt(withAccountSetup(state(), user));
+      if (state().ageBlockedAt) {
+        tellBlocked(user);
+        return;
+      }
+      if (state().adultConfirmedAt && !user.adultConfirmedAt) {
+        // The moment it reaches the account. If the account already had one that couldn't be read
+        // just now, the rules refuse this and keep the first.
+        void write({ adultConfirmedAt: now() });
+      }
       if (state().completedAt && !user.setup?.completedAt) {
         void write(setup());
       }

@@ -1,0 +1,122 @@
+# Every push to main is tested, and, only if every test passes, released to people: the Firestore
+# rules, the website and the web app, then the AI Worker's database and the Worker itself, in the
+# order docs/environments.md gives (the new app has to be out before the Worker that expects it).
+# One release runs at a time; a push made during one waits for it. See docs/deploying.md for the
+# secrets and variables it needs.
+name: Test and deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test everything
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            worker/package-lock.json
+
+      # The Firestore emulator needs Java 25 or later.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Install
+        run: |
+          npm ci --no-audit --no-fund
+          npm ci --no-audit --no-fund --prefix worker
+
+      - name: Typecheck, lint and unit tests
+        run: npm run check
+
+      - name: Typecheck the AI Worker
+        run: npx tsc --noEmit
+        working-directory: worker
+
+      - name: Firestore rules, in the emulator
+        run: npm run test:rules
+
+      # The installed Chrome runs both browser suites, as on a computer; the app is built with the
+      # demo sign-in, so no real account, AI or Firebase is used.
+      - name: The web app in a browser
+        run: npm run test:e2e
+
+      - name: The website in a browser
+        run: npm run website:test
+
+  deploy:
+    name: Release to people
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Settings → Environments → production can ask for an approval before this runs.
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            worker/package-lock.json
+
+      - name: Install
+        run: |
+          npm ci --no-audit --no-fund
+          npm ci --no-audit --no-fund --prefix worker
+
+      - name: Sign in to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Firestore rules
+        run: npx --yes firebase-tools@16 deploy -P production --only firestore:rules --non-interactive
+
+      # Firebase builds the web app for production first (scripts/build-web-for-deploy.mjs), which
+      # stops if any of these is missing or belongs to development. They're public values.
+      - name: Website and web app
+        run: npx --yes firebase-tools@16 deploy -P production --only hosting --non-interactive
+        env:
+          EXPO_PUBLIC_FIREBASE_API_KEY: ${{ vars.EXPO_PUBLIC_FIREBASE_API_KEY }}
+          EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+          EXPO_PUBLIC_FIREBASE_PROJECT_ID: ${{ vars.EXPO_PUBLIC_FIREBASE_PROJECT_ID }}
+          EXPO_PUBLIC_FIREBASE_APP_ID: ${{ vars.EXPO_PUBLIC_FIREBASE_APP_ID }}
+          EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
+          EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
+          EXPO_PUBLIC_AI_URL: ${{ vars.EXPO_PUBLIC_AI_URL }}
+          EXPO_PUBLIC_USE_REMOTE_AI: ${{ vars.EXPO_PUBLIC_USE_REMOTE_AI }}
+
+      # Every migration the Worker needs, before the Worker that needs it. Already-applied ones are
+      # skipped, so this is safe on every release.
+      - name: The AI Worker's database
+        run: npx wrangler d1 migrations apply nobody-gets-me --remote --env production
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+      - name: The AI Worker
+        run: npm run deploy:production
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

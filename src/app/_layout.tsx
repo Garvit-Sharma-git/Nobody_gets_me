@@ -111,6 +111,7 @@ export default function RootLayout() {
               }}
             />
             <Stack.Screen name="privacy-notice" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="your-data" options={{ presentation: 'modal' }} />
             {/* The website's Request for Plus: notes it, then goes on to sign-up or Home. */}
             <Stack.Screen name="request-plus" options={{ animation: 'none' }} />
           </Stack>

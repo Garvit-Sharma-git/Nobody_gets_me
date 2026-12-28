@@ -63,10 +63,16 @@ const supportMode = z.enum(SUPPORT_MODES).default(DEFAULT_SUPPORT_MODE);
 
 // What the app sends
 
+/**
+ * The session's random id, the same on every request in it: a free trial session is counted
+ * once, and its replies are counted against it. Without one, each request is a session of its own.
+ */
+const sessionId = z.uuid().optional();
+
 const words = z.string().trim().min(1).max(12_000);
 
 export const requestSchema = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('follow-ups'), text: words }),
+  z.object({ action: z.literal('follow-ups'), text: words, sessionId }),
   // The conversation so far, oldest first. The app sends at most 30 turns.
   z.object({
     action: z.literal('converse'),
@@ -76,6 +82,7 @@ export const requestSchema = z.discriminatedUnion('action', [
       )
       .min(1)
       .max(30),
+    sessionId,
     supportMode,
   }),
   z.object({
@@ -87,8 +94,7 @@ export const requestSchema = z.discriminatedUnion('action', [
       .array(z.object({ question: z.string().max(400), answer: z.string().max(12_000) }))
       .max(12)
       .default([]),
-    /** Optional. A random id for the session, so laying it out again doesn't count twice. */
-    sessionId: z.uuid().optional(),
+    sessionId,
     supportMode,
   }),
   z.object({

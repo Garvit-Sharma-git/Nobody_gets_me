@@ -181,7 +181,12 @@ export function createGuide(deps: GuideDeps) {
 
   /** The conversation as the AI reads it, without the app's own notes about connections. */
   function conversation() {
-    const notes = [lines.OFFLINE.text, lines.FREE_LIMIT.text];
+    const notes = [
+      lines.OFFLINE.text,
+      lines.FREE_LIMIT.text,
+      lines.FREE_REPLIES_DONE.text,
+      lines.CALL_TIME_UP.text,
+    ];
     return turnsOf(session()).filter((turn) => !notes.includes(turn.text));
   }
 
@@ -194,12 +199,32 @@ export function createGuide(deps: GuideDeps) {
     if (WANTS_CARD.test(words) || (previousGuide()?.offersCard && YES.test(words))) {
       return makeCard();
     }
-    const { reply, offerCard } = await working(() =>
-      engine.converse({ turns: conversation(), supportMode: sessionMode() }),
-    );
+    let answer: Awaited<ReturnType<typeof engine.converse>>;
+    try {
+      answer = await working(() =>
+        engine.converse({
+          turns: conversation(),
+          supportMode: sessionMode(),
+          sessionId: session().sessionKey ?? undefined,
+        }),
+      );
+    } catch (error) {
+      // A free session has had all its replies: what's been shared goes on the card.
+      if (error instanceof EngineError && error.problem === 'free-replies') {
+        session().setStage('talk');
+        return [say(lines.FREE_REPLIES_DONE), ...(await makeCard())];
+      }
+      throw error;
+    }
+    const { reply, offerCard } = answer;
     // Only once the AI has answered, so a first message that couldn't get through can be sent
-    // again, or meet the month's limit, as the start of a session.
+    // again, or meet the free limit, as the start of a session. The server counts the session
+    // here, so the phone does too.
     session().setStage('talk');
+    if (!session().counted) {
+      deps.plans.getState().recordSession();
+      session().markCounted();
+    }
     const said = [say({ text: reply })];
     const replies = session().messages.filter((message) => message.from === 'you').length;
     if (offerCard || replies >= OFFER_AFTER) {

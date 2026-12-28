@@ -1,20 +1,49 @@
 // The AI behind a Nobody Gets Me session, on Cloudflare Workers' free plan.
-// Secrets: ANTHROPIC_API_KEY and CARTESIA_API_KEY (`npx wrangler secret put <name>`). Nothing
-// else is secret.
+//
+// Two separate Workers. The settings at the top are DEVELOPMENT, so a command that names no
+// environment can never touch the live service; PRODUCTION is `env.production`, reached only with
+// `--env production`. They share no Firebase project, database or secret, and
+// `__tests__/environments-test.ts` fails if they start to. Environments don't inherit `vars`,
+// databases or secrets, so a new one goes in both places.
+//
+// Secrets: ANTHROPIC_API_KEY and CARTESIA_API_KEY, a different key in each environment
+// (`npx wrangler secret put <name>`, with `--env production` for the live one), and optionally
+// FIREBASE_UPKEEP_KEY. Nothing else is secret.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "nobody-gets-me-ai",
+  "name": "nobody-gets-me-ai-dev",
   // The "Nobody-gets-me" Cloudflare account.
   "account_id": "5fe47b64fcbdc7658dd93db45c565811",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  "observability": { "enabled": true },
+  "workers_dev": true,
+  // No extra public addresses for older or unfinished versions.
+  "preview_urls": false,
+  // Logs hold only the lines src/log.ts writes. Cloudflare's own line for each request stays off:
+  // it carries the request's headers, with the person's IP address, and it hides only headers whose
+  // names look secret, which `Sec-WebSocket-Protocol`, where browsers put a token, doesn't.
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true,
+    "logs": { "enabled": true, "invocation_logs": false },
+    "traces": { "enabled": false },
+    "issues": { "enabled": false }
+  },
+  "logpush": false,
+  // Every hour, deletes what's no longer needed (src/upkeep.ts). Production inherits this.
+  "triggers": { "crons": ["17 * * * *"] },
   "vars": {
-    "FIREBASE_PROJECT_ID": "nobody-gets-me",
+    "FIREBASE_PROJECT_ID": "nobody-gets-me-dev",
     // Web pages allowed to call the Worker. The phone apps send no origin.
-    "ALLOWED_ORIGINS": "https://app.nobodygetsmee.com,https://nobody-gets-me-app.web.app,http://localhost:8081",
+    "ALLOWED_ORIGINS": "http://localhost:8081,http://localhost:8082",
     "AI_MODEL": "claude-haiku-4-5",
+    // Accounts whose email was never confirmed in 30 days: "count" only says how many there are in
+    // the logs; "delete" deletes them, for good. Neither does anything without FIREBASE_UPKEEP_KEY.
+    "UNCONFIRMED_ACCOUNTS": "count",
+    // Off until Cartesia's training opt-out and retention are confirmed (README.md, "Before voice
+    // goes back on"). Only "on" lets any sound or text reach Cartesia.
+    "CLOUD_VOICE": "off",
     // Cartesia, for the voice on calls and voice typing.
     "CARTESIA_TTS_MODEL": "sonic-3.6",
     "CARTESIA_STT_MODEL": "ink-whisper",
@@ -22,13 +51,36 @@
     // Cartesia's playground before launch and swap any that don't fit.
     "CARTESIA_VOICES": "{\"female\":{\"calm\":\"00a77add-48d5-4ef6-8157-71e5437b282d\",\"warm\":\"694f9389-aac1-45b6-b726-9d9369183238\",\"clear\":\"156fb8d2-335b-4950-9cb3-a2d33befec77\"},\"male\":{\"calm\":\"42b39f37-515f-4eee-8546-73e841679c1d\",\"warm\":\"69267136-1bdc-412f-ad78-0caad210fb40\",\"clear\":\"ee7ea9f8-c0c1-498c-9279-764d6b56d189\"}}"
   },
-  // Free-session counts and request limits. Fill in database_id from `npx wrangler d1 create`.
+  "secrets": { "required": ["ANTHROPIC_API_KEY"] },
+  // Free-session counts and request limits. `npx wrangler d1 create nobody-gets-me-dev` makes the
+  // development one; add its database_id here. Local runs need no id.
   "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "nobody-gets-me",
-      "database_id": "7c71cfbc-b09f-4ee5-a309-986964eb0940",
-      "migrations_dir": "migrations"
+    { "binding": "DB", "database_name": "nobody-gets-me-dev", "migrations_dir": "migrations" }
+  ],
+  "env": {
+    "production": {
+      // The live Worker's name from before there were two, so its address, secrets and database
+      // stay exactly as they are.
+      "name": "nobody-gets-me-ai",
+      "vars": {
+        "FIREBASE_PROJECT_ID": "nobody-gets-me",
+        "ALLOWED_ORIGINS": "https://app.nobodygetsmee.com,https://nobody-gets-me-app.web.app",
+        "AI_MODEL": "claude-haiku-4-5",
+        "UNCONFIRMED_ACCOUNTS": "count",
+        "CLOUD_VOICE": "off",
+        "CARTESIA_TTS_MODEL": "sonic-3.6",
+        "CARTESIA_STT_MODEL": "ink-whisper",
+        "CARTESIA_VOICES": "{\"female\":{\"calm\":\"00a77add-48d5-4ef6-8157-71e5437b282d\",\"warm\":\"694f9389-aac1-45b6-b726-9d9369183238\",\"clear\":\"156fb8d2-335b-4950-9cb3-a2d33befec77\"},\"male\":{\"calm\":\"42b39f37-515f-4eee-8546-73e841679c1d\",\"warm\":\"69267136-1bdc-412f-ad78-0caad210fb40\",\"clear\":\"ee7ea9f8-c0c1-498c-9279-764d6b56d189\"}}"
+      },
+      "secrets": { "required": ["ANTHROPIC_API_KEY"] },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "nobody-gets-me",
+          "database_id": "7c71cfbc-b09f-4ee5-a309-986964eb0940",
+          "migrations_dir": "migrations"
+        }
+      ]
     }
-  ]
+  }
 }

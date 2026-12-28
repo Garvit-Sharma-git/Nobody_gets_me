@@ -7,7 +7,7 @@ import { freeSessionsLeft } from '@/domain/plans/plans';
 /**
  * Starts a call. The first time, a sheet asks which voice to hear; after that the call starts
  * straight away in that voice, and Settings can change it. A call is a Clarity Session spoken
- * aloud, so the month's free sessions apply the same way. The evening call starts the same way
+ * aloud, so the free sessions apply the same way. The evening call starts the same way
  * once answered, and takes the place of its incoming screen.
  */
 export function useStartCall(opening: CallOpening = 'usual'): () => void {

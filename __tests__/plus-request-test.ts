@@ -10,6 +10,7 @@ const sam: AuthUser = {
   id: 'u1',
   email: 'sam@example.com',
   adultConfirmedAt: at,
+  ageBlockedAt: null,
   setup: null,
   newAccount: true,
 };

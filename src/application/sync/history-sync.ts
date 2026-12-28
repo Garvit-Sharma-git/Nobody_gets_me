@@ -61,8 +61,18 @@ export function createHistorySync(deps: {
   cards: Watched<CardsState>;
   calls: Watched<CallsState>;
   scheduler: Pick<ReminderScheduler, 'cancelRevisit'>;
-  /** Resolves once the saved cards and calls have been read from the phone. */
+  /**
+   * Resolves once the saved cards and calls have been read from the phone, and anything still
+   * clearing it, such as after logging out, has finished: otherwise that clearing could remove
+   * what's just been brought in, and the next pass would take it as deleted.
+   */
   loaded: () => Promise<void>;
+  /**
+   * Resolves once what was just put in the saved cards and calls is written to the phone. The
+   * ledger waits for it: an entry it calls synced but the phone never kept would look deleted
+   * here next time, and be deleted from the account.
+   */
+  stored?: () => Promise<void>;
 }) {
   const { remote, keys, cards, calls } = deps;
   const listeners = new Set<() => void>();
@@ -200,6 +210,10 @@ export function createHistorySync(deps: {
     if (!remote || !key || !id || status !== 'on') {
       return;
     }
+    await deps.loaded();
+    if (mine !== turn) {
+      return;
+    }
     ledger ??= await ledgerFor(id, key.keyId);
     if (mine !== turn) {
       return;
@@ -254,6 +268,10 @@ export function createHistorySync(deps: {
       delete synced[gone];
     }
     ledger = { ...ledger, synced };
+    await deps.stored?.();
+    if (mine !== turn) {
+      return;
+    }
     await deps.ledger.save(ledger);
   }
 

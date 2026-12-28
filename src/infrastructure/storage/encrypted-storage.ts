@@ -2,20 +2,23 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AESEncryptionKey, AESSealedData, aesDecryptAsync, aesEncryptAsync } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 
+import { createQueues } from '@/infrastructure/storage/in-order';
+
 /**
  * Key-value storage that encrypts every value at rest.
  *
  * Firebase Auth keeps the signed-in session, including the refresh token, in this storage.
- * AsyncStorage is plain text on disk and can be included in Android backups, so values are
- * sealed with AES-256-GCM before they are written. The key lives in the platform keystore
- * through expo-secure-store, whose config plugin excludes it from backups, so a restored
- * backup on another device cannot be decrypted.
+ * AsyncStorage is plain text on disk, so values are sealed with AES-256-GCM before they are
+ * written. The key lives in the platform keystore through expo-secure-store and can't leave an
+ * Android phone. Neither the key nor the sealed values go into Android backups
+ * (`plugins/with-no-android-backup.js`).
  *
  * A value that fails to decrypt, for example because a reinstall wiped the key, is deleted
  * and reported as missing. The user is signed out instead of the app crashing. When the keystore
  * itself can't be read for a moment, nothing is deleted, because the value is still good.
  *
- * Native only: expo-secure-store has no web implementation.
+ * Phones only: expo-secure-store has no web implementation, so browsers use
+ * `encrypted-storage.web.ts`.
  */
 
 const KEY_ALIAS = 'ngm.storage-key.v1';
@@ -58,17 +61,7 @@ function getKey(): Promise<AESEncryptionKey> {
   return keyPromise;
 }
 
-/**
- * Reads and writes of one value run in the order they were asked for. Sealing takes a moment, so
- * without this an older write could land last, and bring back something just deleted.
- */
-const queues = new Map<string, Promise<unknown>>();
-
-function inOrder<T>(name: string, task: () => Promise<T>): Promise<T> {
-  const run = (queues.get(name) ?? Promise.resolve()).then(task, task);
-  queues.set(name, run);
-  return run;
-}
+const inOrder = createQueues();
 
 const sealed = {
   async getItem(name: string): Promise<string | null> {

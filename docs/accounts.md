@@ -8,15 +8,18 @@ details work. The bottom of Settings says "demo sign-in" beside the version numb
 
 1. **First screen** (`src/app/auth/index.tsx`): Let's untangle it, or Already have an account?
    Log in.
-2. **Age** (`auth/age`): birth month and year, asked neutrally. Under 18 goes to the under-18
-   screen before any email is given. Only the outcome is kept, as `adultConfirmedAt` in the
+2. **Age** (`auth/age`): birth month and year, asked neutrally, and the day only when
+   they'd turn 18 this very month, so someone still 17 is never let in. Under 18 goes to the
+   under-18 screen before any email is given. Only the outcome is kept, as `adultConfirmedAt` in the
    account's Firestore record (`users/{uid}`); the date never is.
 3. **A quick exercise** (`auth/try`): made-up words, nothing kept (see `docs/onboarding.md`).
 4. **Sign up** (`auth/sign-up`): Continue with Google, or Continue with email, which opens an email
    and a password of at least 8 characters. The privacy notice is linked.
 5. **Confirm the email** (`auth/verify`): Firebase emails a link. The person taps it, comes back,
    and the app checks again by itself (or with "I've confirmed it"). Until then they aren't
-   signed in.
+   signed in. The database refuses an unconfirmed account
+   everything, so the age outcome is written only now. Firestore goes by what the ID token says,
+   so a token from before the email was confirmed is replaced first (`catchUpToken`).
 6. **Log in** (`auth/log-in`): Google, or email and password. An unconfirmed email goes back to
    step 5 with a fresh link. **Forgot your password?** (`auth/reset`) emails a link to set a new
    one on Firebase's page; then the person logs in with it.
@@ -27,7 +30,7 @@ details work. The bottom of Settings says "demo sign-in" beside the version numb
 
 ## Under 18 after signing in
 
-The month and year stay only in the age step's memory on the phone, and are never written.
+The date stays only in the age step's memory on the phone, and are never written.
 
 - **18 or older:** only the outcome goes to the account (`adultConfirmedAt`), which makes its record
   then. A Google account from the log-in screen has no record until this moment.
@@ -37,13 +40,29 @@ The month and year stay only in the age step's memory on the phone, and are neve
   Firebase wants a fresh sign-in, it asks Google once more and tries once again. Either way it
   signs out. If it still couldn't delete it, it says so (`not-deleted`), never that it did, and
   logs only the kind of problem (`new account not deleted`), never anything about the person or
-  their age. No record, consent or preferences are ever saved for it.
-- **Under 18, with an established account:** blocked on the phone, never deleted by itself, and
-  nothing new saved. The under-18 screen offers **Delete my account** (the same as Settings) and
+  their age. No record is made for it unless it couldn't be deleted; then the record holds only
+  `ageBlockedAt`, so signing in to it again finds the app closed.
+- **Under 18, with an established account:** blocked on the phone at once, then on the account
+  (`ageBlockedAt`), and never deleted by itself. If the account couldn't be told, the app tells it
+  the next time it opens. The under-18 screen offers **Delete my account** (the same as Settings) and
   **Log out**.
 
-Being under 18 is only ever kept on the phone, and comes before everything else, so no address,
-refresh, going back, other sign-in or logging out gets past it.
+Being under 18 comes before everything else, so no address, refresh, going back, other sign-in or
+logging out gets past it on the phone.
+
+## The age check on the server
+
+The phone's own check can be got around by clearing a browser's storage or editing the page, so the
+AI Worker makes its own (`worker/src/age.ts`). Before the AI or the voice does anything, it reads
+the account's record from Firestore with the caller's own ID token, and answers only if
+`adultConfirmedAt` is there and `ageBlockedAt` isn't. A yes is remembered in memory for five
+minutes; a no never is. If the record can't be read, nobody gets through. Crisis words are
+answered with help first, whatever the age, and deleting an account works at any age. The
+Firestore rules let either outcome be written once and never changed.
+
+What this can't do: the age is what the person says it is. Someone turned away before they have an
+account leaves nothing on a server to remember them by, so with cleared storage they can start
+again and give another date. Only checking identity documents or a similar service would stop that.
 
 ## The account's record
 
@@ -52,6 +71,7 @@ refresh, going back, other sign-in or logging out gets past it.
 | Field | What it is |
 | --- | --- |
 | `adultConfirmedAt` | When they confirmed being 18 or older. Written once; the rules refuse any change. |
+| `ageBlockedAt` | When the age step said under 18, for an account that already existed. Never beside `adultConfirmedAt`; after it, nothing in the record can change. |
 | `privacyConsent` | `{ version, acceptedAt }` for the privacy notice they agreed to, or null once withdrawn. |
 | `safetyAcknowledgedAt` | When they saw that this isn't emergency help. |
 | `onboardingCompletedAt` | When they finished onboarding. |
@@ -95,11 +115,25 @@ The plan isn't in this record, and nothing in it can unlock anything: the AI Wor
 session counts and plans (see `docs/plans.md`).
 
 Settings → Account shows the email, **Your history on every device**, **Log out** and **Delete my
-account**. Both clear this phone, so the next person to log in on it never sees what was there.
-Deleting happens in the app: once the log-in is recent enough, it removes the account's history,
-asks the AI Worker to forget the account's free-session counts, deletes the Firestore record, then
-deletes the Firebase account. Firebase allows that only soon after a log-in, so the app checks first; if the
-log-in is old, it asks the person to log out and back in, and nothing is deleted.
+account**. Both clear this phone, so the next person to log in on it never sees what was there. Firebase deletes an account only soon after a
+log-in, so the app checks first; if the log-in is old, it asks the person to log out and back in,
+and nothing is deleted. Then, each step only once the one before has confirmed:
+
+1. The history on every device, if it's on, is deleted from the account (`users/{uid}/vault/key`
+   and `users/{uid}/history/*`).
+2. The AI Worker deletes the account's rows in D1 (`POST /forget`), the free trial's included.
+3. Firestore deletes `users/{uid}`.
+4. Firebase deletes the sign-in, last, because the others need it.
+5. This phone removes everything saved, and checks each entry is gone
+   (`src/infrastructure/storage/erase.ts`).
+
+A step that fails in a way that can pass is tried three times, and one that doesn't answer in 12
+seconds counts as failed. If step 1 fails, nothing was deleted, and it says so. If a later step
+fails, it says the account isn't fully deleted yet; the phone keeps everything, and Delete my
+account again finishes it, since every step is harmless to repeat. "Your account is deleted" shows
+only after all five. If only step 5 fails, it says that instead, and the app finishes clearing the
+next time it opens. Logging out clears the phone the same way. Another phone signed in to the same
+account can't be cleared from here.
 
 ## Your history on every device
 
@@ -147,26 +181,32 @@ one per changed entry, and each sync one write per changed entry.
 - `src/infrastructure/auth/google-credential.ts`: Google's native sheet on phones; the `.web.ts`
   version uses Google's pop-up in a browser.
 - `src/infrastructure/backend/firebase.ts`: the Firebase app, Auth and Firestore.
-  On phones the session is kept through `src/infrastructure/storage/encrypted-storage.ts`.
+  On phones the session is kept through `src/infrastructure/storage/encrypted-storage.ts`. In a
+  browser it goes through the same encrypted storage as saved cards (`sealed-session.ts`); tabs tell
+  each other when it changes.
 - `src/composition/account.ts` picks real or demo accounts and records; `src/composition/auth.ts`
   joins logging out and deleting to clearing the phone, and takes in what the account remembers
   whenever someone signs in.
 - `src/application/ports/account-record.ts`: writing the account's record;
   `src/infrastructure/auth/firebase-account-record.ts` (real) and `demo-auth.ts` (demo).
-- `firestore.rules`: each account may read and change only its own record, key and history, with
-  only the fields above, each checked for type and size, and `adultConfirmedAt` never changed once set; nothing
+- `firestore.rules`: each account may read and change only its own record, key and history, once its email is
+  confirmed or Google vouched for it (the AI Worker's own test), with only the fields
+  above, each checked for type and size, and `adultConfirmedAt` never changed once set; nothing
   else can be read or written. Times must be ISO timestamps, the notice version must look like
-  `2026-12-29.1-draft`, and an age outcome being added must be from this year or last, so it can
+  `2026-12-29.1`, and an age outcome being added must be from this year or last, so it can
   never hold a birth date.
 - `firestore-tests/rules.spec.js`: every rule, against the Firebase Emulator Suite. Run
   `npm run test:rules` after any change to the rules; it needs Java 25 or later on the computer
   (`JAVA_HOME`), and nothing reaches a real project. Deploy rules only on purpose, never as part of
-  a change: `firebase deploy --only firestore:rules`.
+  a change: `firebase deploy --only firestore:rules`, with `-P production` for the live project.
 
 ## Setting up Firebase
 
+Development and production are separate projects, each set up this way (`docs/environments.md`).
+The web addresses and file names here are production's.
+
 1. Create a project in the [Firebase console](https://console.firebase.google.com) and add a
-   **Web app**. Copy its config into `.env.local` as the `EXPO_PUBLIC_FIREBASE_*` values.
+   **Web app**. Copy its config into `.env.production.local` (development's into `.env.local`) as the `EXPO_PUBLIC_FIREBASE_*` values.
 2. **Authentication → Sign-in method**: turn on **Email/Password** and **Google**. Under
    **Settings**, keep **Email enumeration protection** on and set the password policy to at least
    8 characters.

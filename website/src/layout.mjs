@@ -92,7 +92,7 @@ function footer() {
     <nav class="footer__cols" aria-label="Footer">
       <div><h2>Product</h2><a href="/how-it-works">How It Works</a><a href="/pricing">Pricing</a><a href="/faq">FAQ</a></div>
       <div><h2>Explore</h2><a href="/vision">Vision</a><a href="/about">About</a><a href="/journal">Journal</a></div>
-      <div><h2>Trust</h2><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/contact">Contact</a></div>
+      <div><h2>Trust</h2><a href="/privacy">Privacy</a><a href="/privacy#delete-your-account">Delete your account</a><a href="/terms">Terms</a><a href="/contact">Contact</a></div>
     </nav>
   </div>
   <div class="wrap footer__word" aria-hidden="true">Nobody Gets Me</div>
@@ -138,7 +138,6 @@ export function page({
     ...jsonLd,
   ];
   const field = scripts.includes('field');
-  const gl = scripts.includes('gl');
   const storyScript = scripts.includes('story');
   const scroll = scripts.includes('scroll') || storyScript;
   const gsap = scripts.includes('gsap') || scroll;
@@ -168,14 +167,8 @@ ${noindex ? '<meta name="robots" content="noindex" />' : `<link rel="canonical" 
 <link rel="preload" href="/fonts/fraunces-opsz-wght.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="/fonts/inter-wght.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="${asset('/assets/css/site.css')}" />
-${
-  gl
-    ? // Larger screens with motion and WebGL 2 draw particles behind the Thought Field; only
-      // they fetch Three.js, once the thoughts are already moving, so it never holds up the page.
-      `<script type="importmap">{"imports":{"three":"${asset('/vendor/three/three.module.js')}"}}</script>\n`
-    : ''
-}<script>document.documentElement.classList.add('js');</script>
-${ld.map((item) => `<script type="application/ld+json">${JSON.stringify(item)}</script>`).join('\n')}
+<script>document.documentElement.classList.add('js');</script>
+${ld.map((item) => `<script type="application/ld+json">${JSON.stringify(item).replaceAll('<', '\\u003c')}</script>`).join('\n')}
 </head>
 <body class="${bodyClass}">
 ${header(path)}

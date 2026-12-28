@@ -6,6 +6,7 @@
     "@expo-google-fonts/fraunces": "^0.4.1",
     "@expo/ui": "~58.2.0",
     "@expo/vector-icons": "^15.0.2",
+    "@noble/hashes": "^2.5.1",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-google-signin/google-signin": "^17.0.0",
     "@tanstack/react-query": "^5.108.7",
@@ -29,6 +30,7 @@
     "expo-notifications": "~58.1.12",
     "expo-router": "~58.1.1",
     "expo-secure-store": "~58.0.4",
+    "expo-sharing": "~58.0.24",
     "expo-speech": "~58.0.4",
     "expo-speech-recognition": "^58.2.0",
     "expo-splash-screen": "~58.0.15",
@@ -64,6 +66,7 @@
     "eslint-config-expo": "~58.0.4",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-prettier": "^5.5.7",
+    "fake-indexeddb": "^6.2.9",
     "gsap": "3.15.1",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.17",
@@ -78,6 +81,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "build:web": "expo export --platform web",
+    "check:web-headers": "node scripts/check-web-headers.mjs",
     "lint": "expo lint",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
@@ -86,7 +90,7 @@
     "check": "npm run typecheck && npm run lint && npm test",
     "doctor": "npx expo-doctor",
     "test:rules": "npx --yes firebase-tools@16 emulators:exec --only firestore --project demo-nobody-gets-me \"jest --config firestore-tests/jest.config.js\"",
-    "test:e2e": "npm run build:web && playwright test",
+    "test:e2e": "EXPO_NO_DOTENV=1 npm run build:web && playwright test",
     "website:build": "node website/scripts/build.mjs",
     "website:render": "node website/scripts/render.mjs",
     "website:serve": "node website/scripts/serve.mjs",
@@ -104,10 +108,16 @@
     "moduleNameMapper": {
       "^(\\.{1,2}/.*)\\.js$": "$1"
     },
+    "transformIgnorePatterns": [
+      "/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|@noble))",
+      "/node_modules/react-native-reanimated/plugin/",
+      "/node_modules/@react-native/babel-preset/"
+    ],
     "testPathIgnorePatterns": [
       "/node_modules/",
       "<rootDir>/firestore-tests/",
-      "<rootDir>/e2e/"
+      "<rootDir>/e2e/",
+      "<rootDir>/worker/test/"
     ]
   }
 }

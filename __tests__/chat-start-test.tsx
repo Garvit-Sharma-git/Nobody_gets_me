@@ -197,7 +197,7 @@ describe('with Plus purchases off', () => {
   test('Settings shows the free sessions left, with nothing to buy', async () => {
     await renderRouter(routes, { initialUrl: '/settings' });
     expect(await screen.findByTestId('plan-free-info')).toHaveTextContent(
-      /3 of 3 Clarity Sessions left this month/,
+      /2 of 2 free Clarity Sessions left/,
     );
     expect(screen.queryByTestId('open-plans')).toBeNull();
     expect(screen.queryByText(/upgrade|unlock plus|subscribe/i)).toBeNull();
@@ -230,7 +230,7 @@ describe('the free sessions', () => {
     expect(await screen.findByText(FREE_LIMIT.text)).toBeTruthy();
     expect(await screen.findByTestId('session-limit')).toBeTruthy();
     expect(screen.getByTestId('session-limit-body')).toHaveTextContent(
-      'Your three Clarity Sessions for this month have been used. Your free Clarity Sessions will be available again on January 1, 2027.',
+      'Your 2 free sessions have been used. Your free Clarity Sessions will be available again on January 1, 2027.',
     );
     expect(screen.queryByTestId('chat-input')).toBeNull();
   });

@@ -23,6 +23,11 @@ jest.mock('../worker/src/usage', () => ({
   rememberCounted: jest.fn(async () => undefined),
   countSession: jest.fn(async () => '2026-12'),
   giveBack: jest.fn(async () => undefined),
+  // A free account on its trial, with room left.
+  isPlus: jest.fn(async () => false),
+  useFreeRequest: jest.fn(async () => undefined),
+  trialTurn: jest.fn(async () => false),
+  giveBackTrial: jest.fn(async () => undefined),
 }));
 
 /**

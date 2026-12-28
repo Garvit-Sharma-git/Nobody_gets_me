@@ -14,7 +14,7 @@ import { chatGuide } from '@/composition/use-cases';
 import { ENABLE_PLUS_PURCHASES } from '@/config/features';
 import { startersFor } from '@/domain/clarity/starters';
 import type { Stage } from '@/domain/clarity/types';
-import { FREE_SESSIONS_PER_MONTH, freeSessionsLeft, limitResetsOn } from '@/domain/plans/plans';
+import { FREE_TRIAL_SESSIONS, freeSessionsLeft, limitResetsOn } from '@/domain/plans/plans';
 import { FRESH_AFTER_MS } from '@/domain/session/session';
 import { AppScreen } from '@/presentation/components/app-screen';
 import { Button } from '@/presentation/components/button';
@@ -182,7 +182,7 @@ export default function ChatTab() {
     footer = (
       <View style={[styles.gate, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <ThemedText variant="label">
-          You’ve used this month’s {FREE_SESSIONS_PER_MONTH} free sessions
+          You’ve used your {FREE_TRIAL_SESSIONS} free sessions
         </ThemedText>
         <ThemedText variant="caption" color="textMuted">
           Your saved chats are always yours to open in History.

@@ -8,6 +8,7 @@ import {
   readLock,
   savePin,
   setBiometrics,
+  strengthenLock,
   wasLockSet,
 } from '@/infrastructure/storage/pin-vault';
 
@@ -38,6 +39,9 @@ export const useLockStore = create<LockState>()((set, get) => ({
       locked: stored !== null,
       waitUntil: stored?.waitUntil ?? 0,
     });
+    if (stored) {
+      strengthenLock().catch(() => {});
+    }
   },
   enable: async (pin, biometrics) => {
     await savePin(pin, biometrics);

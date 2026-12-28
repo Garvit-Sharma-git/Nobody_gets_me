@@ -213,7 +213,7 @@ export const home = {
       ).join('')}</ol>
       <div class="zcall__start">
         ${appLink({ path: FACTS.signUpPath, label: 'Try a call free', className: 'btn btn--primary btn--lg' })}
-        <p class="zfine">Calls are in the free plan. The audio is never kept.</p>
+        <p class="zfine">Try a call free. The audio is never kept.</p>
       </div>
     </div>
   </div>

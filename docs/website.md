@@ -5,7 +5,7 @@ Two sites, both on Firebase Hosting from `firebase.json`:
 | Site | Hosting target | Folder | Address |
 | --- | --- | --- | --- |
 | Website | `site` | `website/`, built by `npm run website:build` | `nobodygetsmee.com` and `www` |
-| Web app | `app` | `dist/`, from `npm run build:web` (run before each deploy) | `app.nobodygetsmee.com` |
+| Web app | `app` | `dist/`, built for the project being deployed to (`scripts/build-web-for-deploy.mjs`) | `app.nobodygetsmee.com` |
 
 The website never opens the app itself: its buttons go to the app's sign-up (`/auth/age`) and
 log-in (`/auth/log-in`) screens, at the address in `appUrl` in `website/src/facts.mjs` (the
@@ -214,6 +214,13 @@ deploy shows at once.
 The routes are fixed: `/`, `/vision`, `/about`, `/how-it-works`, `/journal`, `/journal/<slug>`,
 `/pricing`, `/faq`, `/privacy`, `/terms` and `/contact`, plus an unlisted `404.html`.
 
+Addresses people type or put in a bio never 404: `redirects` in `firebase.json`'s site target send
+`/app` (and anything under it) to the web app, `/signup`, `/sign-up`, `/start`, `/join` and
+`/get-started` to its sign-up (`/auth/age`, where Start Free goes), and `/login`, `/log-in`,
+`/signin` and `/sign-in` to its log-in. They're 302s, so moving the app to another address later
+isn't stuck in anyone's browser cache. `website/scripts/serve.mjs` follows the same redirects, and
+the tests check each one.
+
 ## The journal
 
 Articles are Markdown files in `website/src/content/journal/`, published by "Nobody Gets Me", in one
@@ -230,24 +237,59 @@ Use the real publication date.
 
 The site says only what the product does today. `website/src/facts.mjs` records what was checked:
 
-- **Pricing** is read from `src/domain/plans/plans.ts` at build time: 3 free Clarity Sessions a month,
-  Plus at $5.99 a month or $39.99 a year. The build stops if the app and the site disagree.
+- **Pricing** is read from `src/domain/plans/plans.ts` at build time: the free trial
+  (`FREE_TRIAL_SESSIONS`, `FREE_REPLIES_PER_SESSION`, `FREE_CALL_SECONDS`: 2 Clarity Sessions per
+  account, once and never renewed, by chat or call; a free chat goes up to 8 replies before its
+  card, a free call lasts up to 2 minutes; a session counts as soon as the AI first answers in it),
+  and Plus at $5.99 a month or $39.99 a year. The build stops if the app and the site disagree.
+  Nothing on the site calls the free sessions monthly.
 - **Plus can't be bought**: no payment provider is connected, so the site shows its prices with
   "isn't available to buy yet" and no buy button. Its Request button opens the app at
   `/request-plus`, which notes the request with the account (`plusRequestedAt`, see
   `docs/accounts.md`) and goes on to sign-up; the event is `plus_request_click`. It says "More Clarity Sessions", not
   "unlimited"; the app's own list says unlimited, so settle that before Plus goes on sale.
-- **No approved privacy policy, terms or contact address exist.** `/privacy` says the policy is being
-  prepared and lists only what the code does; `/terms` says the terms need legal review; `/contact`
-  says there's no contact address yet. Replace them once the real documents and address exist.
-- **Not claimed**: encryption on the web (saved cards in the browser use plain storage; only phone
-  builds encrypt them), screenshot reading (phone builds only, not released), and whether providers
-  train on what's sent (unconfirmed until the policy is written).
+- **The privacy policy and terms are published** (`/privacy`, `/terms`), effective December 29,
+  2026 (`legalEffective` in `facts.mjs`). Every claim in them rests on the code and the in-app
+  notice (`src/domain/privacy/notice.ts`); when the product changes what it collects, keeps or
+  sends, change them with it, and the date. They still want a lawyer's review (US state privacy
+  and consumer health data laws, UK GDPR), and they name no governing law or jurisdiction and no
+  legal entity yet: the owner decides those.
+- **Contact**: `g3034422@gmail.com`, the owner's choice, set once in the app's
+  `src/domain/privacy/contact.ts` (the in-app notice reads it too; `contactEmail` in `facts.mjs`), as
+  a mailto link on `/contact`, `/privacy` and `/terms` only. There's no form.
+- **Deleting an account** has its steps at `/privacy#delete-your-account`, linked from the footer.
+  Google Play asks for a web address like this one. Keep the steps the same as the app's.
+- **Encryption** is claimed for saved cards and calls on the device (in the browser too, under a
+  Web Crypto key that can't be exported, `src/infrastructure/storage/encrypted-storage.web.ts`) and
+  for history on every device, end to end (`src/infrastructure/sync/history-keys.ts`). Deploy the
+  app and the site together, so the claim is never ahead of the app. Never "100% secure", "fully
+  secure" or "completely private".
+- **Voice** stays on the device: Cartesia is switched off in the app and the Worker until its data
+  terms are confirmed (`CLOUD_VOICE`), and the policy says so. Turning it on means updating the
+  policy and the in-app notice, and bumping its version.
+- **Not claimed**: screenshot reading and the evening call (phone builds only, not released). On
+  training, the site says only what the in-app notice says: Anthropic's commercial terms don't
+  allow it to train on what's sent.
 - **No store badges** until the apps are in the App Store and Google Play.
 - **No analytics.** `window.nobodyGetsMe.track()` in `site.js` records a fixed list of event names
   (page view, hero and navigation clicks, the demo starting and finishing, pricing views and clicks,
   journal opens, sign-up starts) on the page only, with the path and never anything a visitor typed
   or chose. Connect it to a provider only after the owner chooses one and the privacy notice says so.
+
+## Security headers
+
+`firebase.json` sends both sites a Content-Security-Policy and the usual headers beside it, on
+everything except Firebase's own pages under `/__/`, which Google sign-in opens. The local servers
+and browser tests send the same ones (`scripts/hosting-headers.mjs`), so a page the policy would
+break fails there first.
+
+- **Scripts** run only from the site's own address. The web app also allows `apis.google.com`, which
+  Firebase loads for Google sign-in. The website's one inline script is allowed by its hash; the
+  build stops if another is added, or if it changes.
+- **Styles** may be inline, because React Native for Web and the website both write them that way.
+- **The web app may reach** only Firebase, its AI Worker and itself. After changing
+  `EXPO_PUBLIC_AI_URL` or `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN`, change `connect-src` or `frame-src`
+  too. `npm run check:web-headers` runs before each deploy and stops one that doesn't match.
 
 ## Publish
 
@@ -260,8 +302,9 @@ The site says only what the product does today. `website/src/facts.mjs` records 
    firebase target:apply hosting app nobodygetsme-app
    ```
 
-3. Put the Firebase values in `.env.local` first: the web app's build bakes them in.
-4. `npm run website:build`, then `firebase deploy --only hosting` (the app target builds itself).
+3. Put the live Firebase values in `.env.production.local` first: the web app's build bakes them in.
+4. `npm run website:build`, then `firebase deploy -P production --only hosting` (the app target builds itself).
+   Without `-P production` it goes to the development project (`docs/environments.md`).
 5. In **Hosting → Add custom domain**, connect `nobodygetsmee.com` and `www.nobodygetsmee.com` to
    the website, and `app.nobodygetsmee.com` to the app. Add the DNS records Firebase shows at your
    domain registrar; Firebase issues the HTTPS certificates itself.

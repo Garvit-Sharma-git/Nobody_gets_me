@@ -19,17 +19,94 @@
         "review/**"
       ],
       "cleanUrls": true,
+      "redirects": [
+        {
+          "source": "/app",
+          "destination": "https://nobody-gets-me-app.web.app/",
+          "type": 302
+        },
+        {
+          "source": "/app/:path*",
+          "destination": "https://nobody-gets-me-app.web.app/:path",
+          "type": 302
+        },
+        {
+          "source": "/signup",
+          "destination": "https://nobody-gets-me-app.web.app/auth/age",
+          "type": 302
+        },
+        {
+          "source": "/sign-up",
+          "destination": "https://nobody-gets-me-app.web.app/auth/age",
+          "type": 302
+        },
+        {
+          "source": "/start",
+          "destination": "https://nobody-gets-me-app.web.app/auth/age",
+          "type": 302
+        },
+        {
+          "source": "/join",
+          "destination": "https://nobody-gets-me-app.web.app/auth/age",
+          "type": 302
+        },
+        {
+          "source": "/get-started",
+          "destination": "https://nobody-gets-me-app.web.app/auth/age",
+          "type": 302
+        },
+        {
+          "source": "/login",
+          "destination": "https://nobody-gets-me-app.web.app/auth/log-in",
+          "type": 302
+        },
+        {
+          "source": "/log-in",
+          "destination": "https://nobody-gets-me-app.web.app/auth/log-in",
+          "type": 302
+        },
+        {
+          "source": "/signin",
+          "destination": "https://nobody-gets-me-app.web.app/auth/log-in",
+          "type": 302
+        },
+        {
+          "source": "/sign-in",
+          "destination": "https://nobody-gets-me-app.web.app/auth/log-in",
+          "type": 302
+        }
+      ],
       "headers": [
         {
-          "source": "**",
+          "source": "!/__/**",
           "headers": [
+            {
+              "key": "Content-Security-Policy",
+              "value": "default-src 'none'; script-src 'self' 'sha256-/x7W7R75k8Roq0WaVRQX9blP4OufE5xbAdzklGxsgpw='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+            },
             {
               "key": "X-Content-Type-Options",
               "value": "nosniff"
             },
             {
+              "key": "X-Frame-Options",
+              "value": "DENY"
+            },
+            {
               "key": "Referrer-Policy",
               "value": "strict-origin-when-cross-origin"
+            },
+            {
+              "key": "Cross-Origin-Opener-Policy",
+              "value": "same-origin"
+            },
+            {
+              "key": "Permissions-Policy",
+              "value": "camera=(), geolocation=(), microphone=(), payment=(), usb=()"
+            },
+            {
+              "key": "Strict-Transport-Security",
+              "value": "max-age=31556926"
             }
           ]
         },
@@ -65,7 +142,7 @@
     {
       "target": "app",
       "public": "dist",
-      "predeploy": ["npm run build:web"],
+      "predeploy": ["node scripts/build-web-for-deploy.mjs", "npm run check:web-headers"],
       "rewrites": [
         {
           "source": "**",
@@ -74,15 +151,35 @@
       ],
       "headers": [
         {
-          "source": "**",
+          "source": "!/__/**",
           "headers": [
+            {
+              "key": "Content-Security-Policy",
+              "value": "default-src 'none'; script-src 'self' https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://nobody-gets-me-ai.nobody-gets-me-ai.workers.dev wss://nobody-gets-me-ai.nobody-gets-me-ai.workers.dev; frame-src https://nobody-gets-me.firebaseapp.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+            },
             {
               "key": "X-Content-Type-Options",
               "value": "nosniff"
             },
             {
+              "key": "X-Frame-Options",
+              "value": "DENY"
+            },
+            {
               "key": "Referrer-Policy",
               "value": "strict-origin-when-cross-origin"
+            },
+            {
+              "key": "Cross-Origin-Opener-Policy",
+              "value": "same-origin-allow-popups"
+            },
+            {
+              "key": "Permissions-Policy",
+              "value": "camera=(), geolocation=(), microphone=(self), payment=(), usb=()"
+            },
+            {
+              "key": "Strict-Transport-Security",
+              "value": "max-age=31556926"
             }
           ]
         }

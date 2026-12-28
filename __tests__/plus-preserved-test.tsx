@@ -143,6 +143,6 @@ describe('the kept plans sheet', () => {
     usePlansStore.setState({ used: 3 });
     await renderRouter(routes, { initialUrl: '/' });
     await fireEvent.press(await screen.findByTestId('start-session'));
-    expect(await screen.findByText('You’ve used this month’s free sessions')).toBeTruthy();
+    expect(await screen.findByText('You’ve used your free sessions')).toBeTruthy();
   });
 });

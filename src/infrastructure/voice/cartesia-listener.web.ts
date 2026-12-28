@@ -3,6 +3,7 @@ import { env } from '@/infrastructure/backend/env';
 import { requireFirebase } from '@/infrastructure/backend/firebase';
 import { callLanguage } from '@/infrastructure/device/locale';
 import { readMessage, transcriptOf } from '@/infrastructure/voice/cartesia-words';
+import { listenTicket } from '@/infrastructure/voice/listen-ticket';
 
 export { readMessage, transcriptOf, type Heard } from '@/infrastructure/voice/cartesia-words';
 
@@ -16,43 +17,11 @@ export { readMessage, transcriptOf, type Heard } from '@/infrastructure/voice/ca
 const SAMPLE_RATE = 16_000;
 /** How long to wait for the last words after the person's turn ends. */
 const LAST_WORDS_MS = 1500;
-/** Matches the Worker's `LISTEN_PROTOCOL`; the token goes as a second protocol. */
+/** Matches the Worker's `LISTEN_PROTOCOL`; the ticket goes as a second protocol. */
 const LISTEN_PROTOCOL = 'nobody-gets-me';
 
-/**
- * Runs beside the page's audio: takes the microphone's sound at whatever rate the browser uses,
- * brings it to 16 kHz, and hands it over as 16-bit numbers about every tenth of a second.
- */
-const WORKLET = `
-class Down extends AudioWorkletProcessor {
-  constructor(options) {
-    super();
-    this.step = sampleRate / options.processorOptions.rate;
-    this.at = 0;
-    this.out = new Int16Array(options.processorOptions.rate / 10);
-    this.filled = 0;
-  }
-  process(inputs) {
-    const input = inputs[0] && inputs[0][0];
-    if (!input) return true;
-    while (this.at < input.length) {
-      const index = Math.floor(this.at);
-      const next = Math.min(index + 1, input.length - 1);
-      const sample = input[index] + (input[next] - input[index]) * (this.at - index);
-      const clamped = Math.max(-1, Math.min(1, sample));
-      this.out[this.filled++] = clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff;
-      if (this.filled === this.out.length) {
-        this.port.postMessage(this.out.buffer.slice(0));
-        this.filled = 0;
-      }
-      this.at += this.step;
-    }
-    this.at -= input.length;
-    return true;
-  }
-}
-registerProcessor('down-to-speech', Down);
-`;
+/** The processor that brings the microphone's sound to 16 kHz (public/down-to-speech.js). */
+const WORKLET_URL = '/down-to-speech.js';
 
 /**
  * One audio processor for the page. Safari only lets a page start audio right after a tap, so a
@@ -83,12 +52,7 @@ function speechProcessor(): Promise<AudioWorkletNode | null> {
   }
   if (!processor) {
     processor = (async () => {
-      const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
-      try {
-        await context.audioWorklet.addModule(url);
-      } finally {
-        URL.revokeObjectURL(url);
-      }
+      await context.audioWorklet.addModule(WORKLET_URL);
       const node = new AudioWorkletNode(context, 'down-to-speech', {
         numberOfInputs: 1,
         numberOfOutputs: 0,
@@ -188,13 +152,6 @@ export async function listen(handlers: ListenHandlers): Promise<Hearing | null> 
   if (!hasBrowserAudio() || !user || !env.aiUrl) {
     return null;
   }
-  let token: string;
-  try {
-    token = await user.getIdToken();
-  } catch {
-    return null;
-  }
-
   let microphone: MediaStream;
   try {
     microphone = await navigator.mediaDevices.getUserMedia({
@@ -214,6 +171,8 @@ export async function listen(handlers: ListenHandlers): Promise<Hearing | null> 
   let ended = false;
   let socket: WebSocket | null = null;
   let lastWords: ReturnType<typeof setTimeout> | null = null;
+  // The person's turn ended before the WebSocket opened: what they said is sent once it does.
+  let stopping = false;
   // Sound captured before the WebSocket opens is sent as soon as it does.
   const waiting: ArrayBuffer[] = [];
   let source: MediaStreamAudioSourceNode | null = null;
@@ -293,51 +252,63 @@ export async function listen(handlers: ListenHandlers): Promise<Hearing | null> 
   const address = new URL(`${env.aiUrl.replace(/^http/, 'ws')}/listen`);
   address.searchParams.set('sample_rate', String(SAMPLE_RATE));
   address.searchParams.set('language', callLanguage().slice(0, 2).toLowerCase());
-  try {
-    // A browser can't add headers to a WebSocket, so the token travels as a protocol, never in
-    // the address.
-    socket = new WebSocket(address.toString(), [LISTEN_PROTOCOL, `auth.${token}`]);
-  } catch {
-    ended = true;
-    stopMic();
-    return null;
-  }
-  socket.binaryType = 'arraybuffer';
-  socket.onopen = () => {
-    if (ended || !socket) {
+  const connect = async () => {
+    const ticket = await listenTicket();
+    if (ended) {
       return;
     }
-    waiting.splice(0).forEach((data) => socket?.send(data));
-  };
-  socket.onmessage = (event) => {
-    const heard = readMessage(event.data);
-    if (heard.kind === 'words') {
-      words.add(heard.text, heard.final);
-      if (words.text) {
-        handlers.onText(words.text);
-      }
-    } else if (heard.kind === 'done') {
-      finish();
-    } else if (heard.kind === 'error') {
+    if (!ticket) {
       fail();
+      return;
     }
+    try {
+      // A browser can't add headers to a WebSocket, so the ticket travels as a protocol, never in
+      // the address.
+      socket = new WebSocket(address.toString(), [LISTEN_PROTOCOL, `ticket.${ticket}`]);
+    } catch {
+      fail();
+      return;
+    }
+    socket.binaryType = 'arraybuffer';
+    socket.onopen = () => {
+      if (ended || !socket) {
+        return;
+      }
+      waiting.splice(0).forEach((data) => socket?.send(data));
+      if (stopping) {
+        socket.send('close');
+      }
+    };
+    socket.onmessage = (event) => {
+      const heard = readMessage(event.data);
+      if (heard.kind === 'words') {
+        words.add(heard.text, heard.final);
+        if (words.text) {
+          handlers.onText(words.text);
+        }
+      } else if (heard.kind === 'done') {
+        finish();
+      } else if (heard.kind === 'error') {
+        fail();
+      }
+    };
+    socket.onerror = fail;
+    socket.onclose = finish;
   };
-  socket.onerror = fail;
-  socket.onclose = finish;
+  void connect();
 
   return {
     stop: () => {
-      if (ended) {
+      if (ended || stopping) {
         return;
       }
       stopMic();
+      stopping = true;
       if (socket?.readyState === WebSocket.OPEN) {
         // Cartesia sends what's left of the words, then "done".
         socket.send('close');
-        lastWords = setTimeout(finish, LAST_WORDS_MS);
-      } else {
-        finish();
       }
+      lastWords = setTimeout(finish, LAST_WORDS_MS);
     },
     abort: () => {
       ended = true;

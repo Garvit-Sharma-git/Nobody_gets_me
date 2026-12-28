@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { openerFor } from '@/application/guide/guide-lines';
 import { useOnboardingStore } from '@/composition/stores';
 import { onboarding } from '@/composition/use-cases';
-import { FREE_SESSIONS_PER_MONTH } from '@/domain/plans/plans';
+import { FREE_TRIAL_SESSIONS } from '@/domain/plans/plans';
 import { Button } from '@/presentation/components/button';
 import { FadeIn } from '@/presentation/components/fade-in';
 import { Icon } from '@/presentation/components/icon';
@@ -68,7 +68,7 @@ export default function ReadyScreen() {
         <View style={[styles.note, { backgroundColor: colors.surfaceMuted }]}>
           <Icon name="sparkles-outline" size={18} color="primary" />
           <ThemedText testID="ready-plan" variant="caption" style={styles.flex}>
-            {`${FREE_SESSIONS_PER_MONTH} free Clarity Sessions each month, and your saved cards are always yours.`}
+            {`${FREE_TRIAL_SESSIONS} free Clarity Sessions to try, and your saved cards are always yours.`}
           </ThemedText>
         </View>
       </FadeIn>

@@ -8,6 +8,7 @@ import { z } from 'zod';
 
 import { LISTEN_PROTOCOL, offersListenProtocol } from './tokens.js';
 import { ApiError, invalidRequest } from './errors.js';
+import { report } from './log.js';
 import { maskSensitive } from './shared/mask.js';
 
 const CARTESIA = 'https://api.cartesia.ai';
@@ -15,6 +16,8 @@ const CARTESIA = 'https://api.cartesia.ai';
 export const CARTESIA_VERSION = '2026-08-14';
 
 export type VoiceEnv = {
+  /** "on" lets voice reach Cartesia. Anything else, or nothing, keeps it off. */
+  CLOUD_VOICE?: string;
   CARTESIA_API_KEY?: string;
   /** Text to speech, such as `sonic-3.6`. */
   CARTESIA_TTS_MODEL?: string;
@@ -58,6 +61,15 @@ export const voiceUnavailable = () =>
 export const voiceNotConfigured = () =>
   new ApiError(503, 'voice_not_configured', 'Set the CARTESIA_API_KEY secret.');
 
+export const voiceOff = () => new ApiError(503, 'voice_off', 'Voice is switched off for now.');
+
+/** Stops anything meant for Cartesia before it's read, unless voice has been switched on. */
+export function requireVoiceOn(env: VoiceEnv): void {
+  if (env.CLOUD_VOICE !== 'on') {
+    throw voiceOff();
+  }
+}
+
 function keyOf(env: VoiceEnv): string {
   if (!env.CARTESIA_API_KEY) {
     throw voiceNotConfigured();
@@ -76,12 +88,18 @@ export function voiceId(env: VoiceEnv, gender: Gender, style: Style): string {
   return parsed[gender][style];
 }
 
+/** A line without personal details, in words that can be said aloud. */
+const speakable = (text: string) =>
+  maskSensitive(text)
+    .replace(/\[Person \d+\]/g, 'someone')
+    .replace(/\[(email|link|handle|number|address)\]/g, 'the $1');
+
 /** The body Cartesia's `POST /tts/bytes` takes for one line. */
 export function ttsBody(env: VoiceEnv, { text, voice, language }: SpeakRequest) {
   return {
     model_id: env.CARTESIA_TTS_MODEL || DEFAULT_TTS_MODEL,
-    // The guide sometimes repeats the person's words, so emails and numbers come out here too.
-    transcript: maskSensitive(text),
+    // The guide sometimes repeats the person's words, so names, emails and numbers come out here too.
+    transcript: speakable(text),
     voice: { id: voiceId(env, voice.gender, voice.style) },
     output_format: { container: 'mp3', sample_rate: 44100, bit_rate: 128000 },
     language: language ?? 'en',
@@ -109,7 +127,7 @@ export async function speak(env: VoiceEnv, request: SpeakRequest): Promise<Respo
   }
   if (!upstream.ok || !upstream.body) {
     // The status only: Cartesia's message could quote the line.
-    console.warn(JSON.stringify({ what: 'speak: cartesia refused', status: upstream.status }));
+    report('speak: cartesia refused', { status: upstream.status });
     throw voiceUnavailable();
   }
   return new Response(upstream.body, {
@@ -164,11 +182,11 @@ export async function listen(env: VoiceEnv, request: Request): Promise<Response>
   // Cloudflare's upgraded responses carry the socket; typed loosely so the app's tests read this too.
   const socket = (upstream as Response & { webSocket?: unknown }).webSocket;
   if (upstream.status !== 101 || !socket) {
-    console.warn(JSON.stringify({ what: 'listen: cartesia refused', status: upstream.status }));
+    report('listen: cartesia refused', { status: upstream.status });
     throw voiceUnavailable();
   }
   // A browser won't open the socket unless the answer names one of the protocols it asked for.
-  // Only the app's own is named, never the one carrying the token.
+  // Only the app's own is named, never the one carrying the ticket.
   if (offersListenProtocol(request)) {
     return new Response(null, {
       status: 101,

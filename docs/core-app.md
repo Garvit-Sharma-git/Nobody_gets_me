@@ -118,7 +118,11 @@ the call:
 - Every call is saved to **History → Calls** with its transcript, encrypted on the phone (and with the account, end to end, if the history on every device is on), and can
   be turned into a card later or deleted. The audio is never kept.
 
-With the AI Worker on, the voice is Cartesia's (`src/infrastructure/voice/`), which also works
+**Remote voice is off for now** (`ENABLE_REMOTE_VOICE` in the app, `CLOUD_VOICE` in the Worker),
+until Cartesia's data terms are confirmed; `worker/README.md` lists what that takes. Until then the
+last paragraph of this section is how calls and voice typing work, for everyone.
+
+With remote voice on, the voice is Cartesia's (`src/infrastructure/voice/`), which also works
 in Expo Go:
 
 - **Speaking:** each line goes to the Worker's `POST /speak`, which asks Cartesia (`sonic-3.6`)
@@ -131,17 +135,21 @@ in Expo Go:
 - **In the web app** (the `.web.ts` versions): the line's MP3 plays from memory through one audio
   element, which the first tap on the page unlocks so the browser allows sound. The microphone is
   read by an AudioWorklet, brought to 16 kHz, and streamed the same way. A browser can't add
-  headers to a WebSocket, so its token travels as a second WebSocket protocol (`auth.<token>`)
+  headers to a WebSocket, so its ticket travels as a second WebSocket protocol (`ticket.<ticket>`)
   beside `nobody-gets-me`, never in the address, and the Worker only listens to pages in
   `ALLOWED_ORIGINS`. Browsers can't use an earpiece, so Speaker off makes the voice quieter.
+- **Tickets:** the account's token never goes in a WebSocket's opening headers. Each turn first asks
+  `POST /listen/ticket` for a ticket that opens `/listen` once, within 30 seconds; sound heard in
+  the meantime waits on the device.
 - Nothing is recorded: not on the phone, not in the browser, not in the Worker, and the Cartesia
   key never leaves the Worker. The guide only ever speaks in the Cartesia voice: if it
-  can't be reached, the call pauses with Try again. Listening still falls back to the phone's or
-  browser's own recognizer, and a failed listen moves the call to typing.
+  can't be reached, the call pauses with Try again. Listening still falls back to the phone's
+  own recognizer, on the phone only, and a failed listen moves the call to typing.
 
-Without the Worker (or with `EXPO_PUBLIC_USE_CLOUD_VOICE=0`), the phone's own voices speak and
-listening uses `expo-speech-recognition` (on the phone where it can be), which needs a
-development build. In Expo Go, and wherever the phone can't listen, the person types their
+With remote voice off, the device's own voices speak and listening uses `expo-speech-recognition`,
+which needs a development build. Both work on the device or not at all: a recognizer that would send
+sound to Apple, Google or a browser's maker isn't used, nor is a voice that would send the guide's
+lines away. No browser qualifies for listening. In Expo Go, and wherever the phone can't listen, the person types their
 replies and the guide still speaks.
 
 ### The evening call
@@ -169,7 +177,7 @@ call screen.
 | Help me say it | The person's draft and a suggested version side by side. "Keep mine" and "Use this one" are equal choices; both copy. Nothing is ever sent. |
 | Feedback | Not helpful, Got it wrong, Felt judgmental, Unsafe or harmful, and an optional note. "Unsafe" shows help lines. Kept encrypted on the phone until the backend exists. |
 | Plans | Off for now: `ENABLE_PLUS_PURCHASES = false` hides every plans screen and purchase, and a link to one goes Home. The code is kept for when a store is connected and the owner approves (see `docs/plans.md`). |
-| Settings | The last tab. App lock, Face ID or fingerprint, privacy notice, call voice, the evening call and its time, revisit reminders, your starting point (interests and what helps most), plan, help lines, delete all saved chats, delete all calls, delete everything, withdraw consent. |
+| Settings | The last tab. App lock, Face ID or fingerprint, privacy notice, call voice, the evening call and its time, revisit reminders, your starting point (interests and what helps most), plan, help lines, download my data (`/your-data`: one file, as text or JSON, made on the phone), delete all saved chats, delete all calls, delete everything, withdraw consent. |
 
 ## Rules that shape the experience
 
@@ -180,10 +188,11 @@ call screen.
   day. It says "You asked to revisit this today. Would you like to check in?", never arrives
   between 10 pm and 8 am, and shows nothing personal on the lock screen. If notifications are
   off, it waits on Home.
-- **Three free sessions a month.** A session counts once the AI lays it out, and the AI Worker
-  enforces the limit, so nothing on the phone can lift it. When they're used up, the chat says so
-  ("You've used your free Clarity Sessions."), with the server's reset date if it gave one, and
-  only two ways on: View saved Clarity Cards and Return to Home. No purchase is offered anywhere
+- **A free trial: two sessions, once.** A session counts the first time the AI answers in it; a
+  free chat goes up to eight replies, then its card, and a free call up to two minutes, then its
+  card. The AI Worker enforces the sessions and replies (`docs/plans.md`), so nothing on the phone
+  can lift them. When they're used up, the chat says so ("You've used your free Clarity
+  Sessions."), and offers only two ways on: View saved Clarity Cards and Return to Home. No purchase is offered anywhere
   while Plus is off, and saved cards and help are never locked.
 - **Support modes.** Each new session takes a copy of how the person likes to be helped (just
   listen, help me understand, help me decide, help me find the right words; `understand` when
@@ -192,18 +201,31 @@ call screen.
   it in Settings affects new sessions only.
 - **The app lock** covers sheets too. After five wrong PINs each further try waits, from 30
   seconds up to 15 minutes. A forgotten PIN can't be read back, so "Forgot your PIN?" logs out and
-  clears the phone. If the keystore can't be read, a phone with a lock set stays locked.
+  clears the phone. If the keystore can't be read, a phone with a lock set stays locked. The PIN is
+  kept only as a salted scrypt hash (`src/infrastructure/storage/pin-hash.ts`), in the keystore on a
+  phone and the encrypted storage in a browser. A lock set before scrypt is upgraded the next time the app opens, with the same PIN. The
+  lock keeps out someone holding the phone; four digits can't stop someone who can copy the hash.
+- **Android never backs the app up** or copies its data to a new phone
+  (`plugins/with-no-android-backup.js`), so what people save stays on the one phone. Saved cards and
+  calls are sealed with a key that can't leave the phone, so a copy could never be opened. A new or
+  reset phone starts with no saved cards; the account brings back only how the app was set up.
 - **Safety words count everywhere**, not only in the first message: later replies, reworded lines,
   card edits, look backs, message drafts and feedback are all checked on the phone. Phrases the
   check must catch, or must let through, live in `__tests__/safety-phrases-test.ts`.
 - **Unsaved chats are never kept.** They live in memory while the app is open. Saving keeps the
   card and the whole chat together, encrypted on the phone with AES-256-GCM; deleting removes
   both.
+- **In a browser, saved cards, calls and feedback are encrypted the same way**, in IndexedDB
+  (`src/infrastructure/storage/encrypted-storage.web.ts`). The key is made in that browser and
+  can't be exported, so clearing the site's data clears the key and the cards together, and there's
+  no way to recover them. It keeps saved words out of plain storage; it can't protect them from code
+  running inside the page or from someone using the computer's own account. Cards saved in plain text
+  by an earlier version are moved over the first time they're read, and the plain copy is removed
+  only once the encrypted one has been read back.
 - **Photos stay on the phone.** A photo the person picks is read on the phone, its words go
   into the message box for them to check, and the picker's copy is deleted straight away. The
-  photo is never uploaded, sent to the AI or kept; only the words they send are used, with email
-  addresses and phone numbers removed as usual. Voice typing records nothing either: its sound
-  streams to Cartesia through the Worker and is never kept.
+  photo is never uploaded, sent to the AI or kept; only the words they send are used, with names,
+  addresses, emails, numbers, links and handles hidden as usual. Voice typing records nothing either.
 - **Safety comes first.** What someone writes is checked on the phone before any AI call. Crisis
   words open a support screen with free lines and no analysis. Abuse or control is named plainly,
   the right lines are offered, and other perspectives are left out (`withSafety`).
@@ -220,7 +242,16 @@ The app only talks to `reflectionEngine`, chosen in `src/composition/backend.ts`
   developers who set `EXPO_PUBLIC_DEMO_AI=1`. It never reaches people: a build without the AI set
   up says it couldn't reach the AI instead of answering with a script.
 - **Real AI:** the AI Worker's `/reflect` (`worker/`), on with `EXPO_PUBLIC_USE_REMOTE_AI=1` and
-  `EXPO_PUBLIC_AI_URL` once Firebase is configured. Emails, phone numbers and chat names are removed on the phone first.
+  `EXPO_PUBLIC_AI_URL` once Firebase is configured. Personal details are hidden on the phone first.
+
+**Hiding who people are** (`src/domain/privacy/mask.ts`): `createMasker` reads the whole request, so
+the same person is `[Person 1]` in every turn, and hides street addresses, emails, phone and account
+numbers, links and social handles as `[address]`, `[email]` and so on. The phone puts names back into
+the answer, and a detail when the request held only one of its kind; what each stands for never leaves
+the phone. Names come from a list (`names.ts`) and from the words around them ("my friend Zorin"), so
+it isn't complete: a rare name with no such clue, a name in another script, workplaces, schools and
+towns still get through. The Worker repeats it from copies in `worker/src/shared/`, for apps that
+missed something. What must be hidden, and what must be left alone, is in `__tests__/mask-test.ts`.
 
 The function receives `{ action, ...payload }`. Answers are validated against `src/infrastructure/ai/schemas.ts`.
 
@@ -239,7 +270,7 @@ always the person's choice.
 
 ## Not built yet
 
-- Voice notes, weekly reflection and export beyond sharing a card as text (P1).
+- Voice notes and weekly reflection (P1).
 - Understanding a screenshot beyond its words, such as who said what, and pattern insights (P2).
 - Sign in with Apple, needed alongside Google before an iOS release (`docs/accounts.md`).
 - Server storage and store payments: they need the backend and a development build.
