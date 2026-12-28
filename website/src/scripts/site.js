@@ -28,6 +28,7 @@
     'pricing_cta_click',
     'journal_article_open',
     'signup_initiation',
+    'plus_request_click',
   ]);
   const DETAILS = ['target', 'demo', 'slug'];
   const recorded = (window.nobodyGetsMeEvents = []);
@@ -73,7 +74,10 @@
         slug: link.dataset.track === 'journal_article_open' ? target.split('/').pop() : undefined,
       });
     }
-    if (link.hasAttribute('data-app-link') && link.dataset.path === '/auth/age') {
+    if (
+      link.hasAttribute('data-app-link') &&
+      ['/auth/age', '/request-plus'].includes(link.dataset.path)
+    ) {
       track('signup_initiation', { target });
     }
   });
@@ -1589,40 +1593,12 @@
       .forEach((element) => away.observe(element));
   }
 
-  // The pause control: holds every moving thought and looping animation, and lets them go.
-  const toggles = [...document.querySelectorAll('[data-motion-toggle]')];
-  if (toggles.length) {
-    // One name, always: "Pause motion", with aria-pressed saying whether it's held. Only the
-    // visible tip (hidden from screen readers) says what pressing it will do next.
-    const set = (paused) => {
-      root.classList.toggle('motion-paused', paused);
-      toggles.forEach((toggle) => {
-        toggle.setAttribute('aria-pressed', String(paused));
-        const tip = toggle.querySelector('[data-motion-tip]');
-        if (tip) {
-          tip.textContent = paused ? 'Resume motion' : 'Pause motion';
-        }
-      });
-      window.dispatchEvent(new CustomEvent('nobodygetsme:motion', { detail: { paused } }));
-    };
-    toggles.forEach((toggle) => {
-      toggle.addEventListener('click', () => set(!root.classList.contains('motion-paused')));
-      // Its name, shown on hover and focus, goes with Escape, and comes back next time.
-      const show = () => toggle.classList.remove('is-tip-hidden');
-      toggle.addEventListener('mouseleave', show);
-      toggle.addEventListener('blur', show);
-    });
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') {
-        toggles.forEach((toggle) => toggle.classList.add('is-tip-hidden'));
-      }
-    });
-    // Reduced motion turned on while the page is open: everything holds, as with the control
-    // (which the setting hides), and moves again if it's turned off.
-    reduceMotion.addEventListener('change', (query) => {
-      if (query.matches !== root.classList.contains('motion-paused')) {
-        set(query.matches);
-      }
-    });
-  }
+  // Reduced motion turned on while the page is open: everything holds where it is (the same
+  // `motion-paused` state every animation listens for), and moves again if it's turned off.
+  reduceMotion.addEventListener('change', (query) => {
+    root.classList.toggle('motion-paused', query.matches);
+    window.dispatchEvent(
+      new CustomEvent('nobodygetsme:motion', { detail: { paused: query.matches } }),
+    );
+  });
 })();

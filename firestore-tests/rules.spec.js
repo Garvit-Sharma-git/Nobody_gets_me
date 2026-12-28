@@ -162,6 +162,14 @@ describe('what a record may hold', () => {
     await assertFails(write({ safetyAcknowledgedAt: true }));
   });
 
+  test('a request for Plus is only the moment it was asked, or none', async () => {
+    await assertSucceeds(write({ plusRequestedAt: now() }));
+    await assertSucceeds(write({ plusRequestedAt: null }));
+    for (const plusRequestedAt of [true, 'yes', 'Please let me know at sam@example.com', 1]) {
+      await assertFails(write({ plusRequestedAt }));
+    }
+  });
+
   test('12. no room for anything someone writes in a session', async () => {
     await assertFails(write({ messages: ['They haven’t replied since Tuesday'] }));
     await assertFails(

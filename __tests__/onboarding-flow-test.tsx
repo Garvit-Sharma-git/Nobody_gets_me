@@ -712,6 +712,7 @@ describe('onboarding', () => {
       interests: [],
       supportMode: null,
       preferences: null,
+      plusRequestedAt: null,
     });
   });
 

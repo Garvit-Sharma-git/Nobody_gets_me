@@ -58,6 +58,16 @@ refresh, going back, other sign-in or logging out gets past it.
 | `interests` | Up to three of the six situation ids. |
 | `supportMode` | `listen`, `understand`, `decide`, `wording`, or null. |
 | `preferences` | The settings that follow the account: `revisitReminders`, `callVoice`, `sounds`, `pauseAnimal`, or null. |
+| `plusRequestedAt` | When they asked for Plus from the website's pricing page (Request), or null. |
+
+**Asking for Plus.** While Plus can't be bought, the website's Request opens the app at
+`/request-plus` (`src/app/request-plus.tsx`), which shows nothing: it notes the request and goes on
+to sign-up, or Home for someone already signed in. Signed in, the account gets `plusRequestedAt`
+straight away; signed out, the time waits on the phone (`usePlusRequestStore`, AsyncStorage) and
+goes to the account as soon as they sign up or log in (`src/application/plans/plus-request.ts`,
+called from `@/composition/auth`). A failed write keeps it waiting. Logging out clears a waiting
+one, and Delete everything clears it from the record. The list of who asked is the accounts with
+`plusRequestedAt` set, read in the Firebase console. Nothing about Plus appears in the app.
 
 The record is the source of truth for these. It's read once, with the account, as they sign in
 (`setupOf` in `src/infrastructure/auth/account-setup.ts`, which ignores anything out of shape), and
@@ -146,7 +156,7 @@ one per changed entry, and each sync one write per changed entry.
 - `firestore.rules`: each account may read and change only its own record, key and history, with
   only the fields above, each checked for type and size, and `adultConfirmedAt` never changed once set; nothing
   else can be read or written. Times must be ISO timestamps, the notice version must look like
-  `2026-12-25.1-draft`, and an age outcome being added must be from this year or last, so it can
+  `2026-12-29.1-draft`, and an age outcome being added must be from this year or last, so it can
   never hold a birth date.
 - `firestore-tests/rules.spec.js`: every rule, against the Firebase Emulator Suite. Run
   `npm run test:rules` after any change to the rules; it needs Java 25 or later on the computer

@@ -13,14 +13,11 @@
  * - The call: a looping picture of a call, drawn at ten frames a second like a GIF, only while
  *   it's on screen, the tab is open and motion isn't held.
  *
- * The pause control (site.js) holds all of it where it is. With reduced motion nothing moves:
+ * Reduced motion turned on while the page is open (site.js) holds all of it where it is. With
+ * reduced motion from the start nothing moves:
  * the lotus is open, the brain stands above it, and a still brain stands at every spot instead.
  */
 (() => {
-  const hero = document.querySelector('[data-zhero]');
-  if (!hero) {
-    return;
-  }
   const root = document.documentElement;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let still = reduceMotion.matches;
@@ -78,18 +75,43 @@
     ],
   };
   const CELL = 3;
+  const withColours = (blob) => ({
+    ...blob,
+    rgb: rgb(blob.color),
+    coreRgb: blob.core ? rgb(blob.core) : null,
+  });
+
+  // Every other page: blobs down its edges, about one a screen, so the words in the middle stay
+  // on plain paper. Lighter than the homepage's.
+  const PAGE_COLOURS = ['#ffc2da', '#cdebe4', '#f8ebc0', '#dcd5f5'];
+  function pageBlobs(width, height) {
+    const step = 760;
+    const narrow = width < 600;
+    return Array.from({ length: Math.max(1, Math.round(height / step)) }, (_, i) =>
+      withColours({
+        x: i % 2 ? 0.98 : 0.02,
+        y: (i * step + step * 0.8) / height,
+        r: narrow ? 0.26 : Math.min(0.36, 300 / Math.max(width, 1)),
+        sy: narrow ? 1.8 : 1.3,
+        k: narrow ? 0.5 : 0.62,
+        color: PAGE_COLOURS[i % PAGE_COLOURS.length],
+      }),
+    );
+  }
+
   const fields = [...document.querySelectorAll('canvas[data-dither]')].map((canvas) => ({
     canvas,
-    blobs: (FIELDS[canvas.dataset.dither] ?? []).map((blob) => ({
-      ...blob,
-      rgb: rgb(blob.color),
-      coreRgb: blob.core ? rgb(blob.core) : null,
-    })),
+    page: canvas.dataset.dither === 'page',
+    blobs: (FIELDS[canvas.dataset.dither] ?? []).map(withColours),
     size: '',
   }));
 
   function paintField(field) {
-    const { canvas, blobs } = field;
+    const { canvas } = field;
+    if (field.page) {
+      // As tall as the page; the canvas itself never adds to it.
+      canvas.style.height = `${document.body.offsetHeight}px`;
+    }
     const box = canvas.getBoundingClientRect();
     const w = Math.max(1, Math.ceil(box.width / CELL));
     const h = Math.max(1, Math.ceil(box.height / CELL));
@@ -97,6 +119,7 @@
       return;
     }
     field.size = `${w}x${h}`;
+    const blobs = field.page ? pageBlobs(box.width, box.height) : field.blobs;
     canvas.width = w;
     canvas.height = h;
     const context = canvas.getContext('2d');
@@ -133,6 +156,24 @@
       }
     }
     context.putImageData(image, 0, 0);
+  }
+
+  const hero = document.querySelector('[data-zhero]');
+  if (!hero) {
+    // Only the paper here: painted now, again when the window or the page changes size.
+    const paint = () => fields.forEach(paintField);
+    paint();
+    let waiting = 0;
+    const later = () => {
+      clearTimeout(waiting);
+      waiting = setTimeout(paint, 150);
+    };
+    window.addEventListener('resize', later);
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(later).observe(document.body);
+    }
+    document.fonts?.ready.then(paint);
+    return;
   }
 
   /* ---------- The lotus ---------- */

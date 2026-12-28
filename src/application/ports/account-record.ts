@@ -7,6 +7,8 @@ export type AccountRecordChanges = Partial<AccountSetup> & {
   adultConfirmedAt?: string;
   /** The settings that follow the account to every device. */
   preferences?: SyncedPreferences | null;
+  /** When they asked to hear about Plus (the website's Request), or null once forgotten. */
+  plusRequestedAt?: string | null;
 };
 
 /**

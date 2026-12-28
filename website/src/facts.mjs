@@ -68,6 +68,8 @@ export const FACTS = {
   appUrl: 'https://nobody-gets-me-app.web.app',
   signUpPath: '/auth/age',
   logInPath: '/auth/log-in',
+  /** Asking for Plus: the app notes it with the account, then goes on to sign-up. */
+  requestPlusPath: '/request-plus',
   freeSessions,
   monthly,
   yearly,

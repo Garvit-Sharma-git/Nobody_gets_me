@@ -194,9 +194,25 @@ function mix(a, b, t) {
 /* ------------------------------------------------------------------------------------------ */
 
 function heroLayout(i, ctx) {
-  // The hero is the call, and it has the screen to itself: the thoughts stay out of it. Once
-  // it has gone they come in from the edges and wait there, quiet, for the story to use them.
-  return edgeLayout(i, ctx, { o: 0.34 * (ctx.away ?? 0), z: -4 });
+  const thought = THOUGHTS[i];
+  const anchor = ctx.anchors.moment ?? { x: ctx.W / 2, y: ctx.H / 2 };
+  let point;
+  if (ctx.stacked) {
+    // Packed in rows above and below the moment, from each thought's real size.
+    const spot = ctx.stack?.[i];
+    point = spot
+      ? target(spot.x, spot.y, STACK_DEPTH[thought.tier], thought.r * 0.6, spot.s, spot.o)
+      : target(anchor.x, anchor.y, -6, 0, 0.5, 0);
+  } else {
+    point = target(
+      anchor.x + thought.u * ctx.W * 0.5,
+      anchor.y - thought.v * ctx.H * 0.44,
+      thought.z,
+      thought.r,
+    );
+  }
+  // Once a fixed layer's hero has gone, its thoughts step back to the edges and wait there.
+  return ctx.away ? mix(point, edgeLayout(i, ctx, { o: 0.34, z: -4 }), ctx.away) : point;
 }
 
 /** An anchor's height, kept within the screen, so thoughts linger as their chapter leaves. */
@@ -492,7 +508,16 @@ function gapBetween(box, zone) {
 
 function createEngine(
   layer,
-  { anchorsFor, avoidFor = () => [], zonesFor = null, layouts, timeline, fixed, story = null },
+  {
+    anchorsFor,
+    avoidFor = () => [],
+    zonesFor = null,
+    layouts,
+    timeline,
+    fixed,
+    story = null,
+    speed = 1,
+  },
 ) {
   const thoughts = [...layer.querySelectorAll('[data-thought]')];
   const moment = layer.querySelector('[data-moment]');
@@ -795,7 +820,10 @@ function createEngine(
     for (let k = 0; k < 3; k++) {
       emphasis[k] = motion ? lerp(emphasis[k], emphasisTarget[k], 0.08) : emphasisTarget[k];
     }
-    const seconds = motion ? (now - start) / 1000 : INTRO_SECONDS + 1;
+    // The opening runs on `seconds`, `speed` times the clock; the drift keeps the real clock, so
+    // a faster opening never makes the thoughts restless.
+    const real = (now - start) / 1000;
+    const seconds = motion ? real * speed : INTRO_SECONDS + 1;
     const sigma = timeline(seconds, ctx);
     // Stage 5 of the opening: the headline becomes the focus.
     if (fixed && motion && !focused && seconds > 7.9) {
@@ -891,11 +919,10 @@ function createEngine(
           calm *
           (state === 0 ? clamp((seconds - ENTRY[i].at) / 2) : 1) *
           (ctx.stacked && state === 0 ? 0.35 : 1);
-        point.x +=
-          Math.sin(seconds * ((Math.PI * 2) / a.tx) + a.phase) * a.ax * ctx.W * 0.5 * weight;
+        point.x += Math.sin(real * ((Math.PI * 2) / a.tx) + a.phase) * a.ax * ctx.W * 0.5 * weight;
         point.y +=
-          Math.sin(seconds * ((Math.PI * 2) / a.ty) + a.phase * 1.3) * a.ay * ctx.H * 0.5 * weight;
-        point.z += Math.sin(seconds * ((Math.PI * 2) / a.tz) + a.phase * 0.7) * a.az * weight;
+          Math.sin(real * ((Math.PI * 2) / a.ty) + a.phase * 1.3) * a.ay * ctx.H * 0.5 * weight;
+        point.z += Math.sin(real * ((Math.PI * 2) / a.tz) + a.phase * 0.7) * a.az * weight;
         if (kick > 0) {
           point.x += Math.sin(i * 12.9898) * kick * 26;
           point.y += Math.cos(i * 78.233) * kick * 18;
@@ -932,8 +959,8 @@ function createEngine(
         easeInOut(within),
       );
       if (motion) {
-        point.x += Math.sin(seconds * 0.6 + j * 2) * 8;
-        point.y += Math.cos(seconds * 0.5 + j) * 6;
+        point.x += Math.sin(real * 0.6 + j * 2) * 8;
+        point.y += Math.cos(real * 0.5 + j) * 6;
       }
       const screen = project(point, camera, ctx);
       if (screen) {
@@ -967,7 +994,8 @@ function createEngine(
       start = now;
     }
     // Once the opening is over and nothing is changing, every other frame is plenty for drift.
-    const settled = motion && now - activeAt > 1200 && (now - start) / 1000 > INTRO_SECONDS + 1.5;
+    const settled =
+      motion && now - activeAt > 1200 && ((now - start) / 1000) * speed > INTRO_SECONDS + 1.5;
     tick += 1;
     if (!(settled && tick % 2 === 1)) {
       render(now);
@@ -1445,6 +1473,9 @@ function mountHero(layer) {
     layouts: [heroLayout, calm],
     timeline,
     fixed: false,
+    // The pages' heroes play their opening at twice the pace: the clutter, then the calm, in
+    // about five seconds.
+    speed: 2,
   });
   layer.classList.add('is-live');
   window.addEventListener('resize', () => engine.measure());

@@ -101,8 +101,8 @@ checks it lands on every spot and never covers a card's words or a button. The b
 visitor's own mind, never the guide: it has no name, never speaks, and is decoration
 (`aria-hidden`, no taps). The call picture is one `role="img"` with a plain label.
 
-The pause control holds the lotus, the brain where it is (it scrolls away with the page) and the
-call's picture; let go, the brain hops on to where the page now is. The call's picture only plays
+Reduced motion turned on while the page is open holds the lotus, the brain where it is (it
+scrolls away with the page) and the call's picture. The call's picture only plays
 while it's on screen, the tab is open and motion isn't held. With reduced motion, or without
 scripts, there's no runway: the lotus is open, the brain stands above it, and a still comic brain
 stands at every spot instead. Nothing plays a sound.
@@ -125,20 +125,20 @@ download Three.js).
 
 With reduced motion the field is still, the closing fields are calm, and nothing moves.
 
-Every page with a field has a pause control in the navigation (WCAG 2.2.2). Its accessible name
-is always "Pause motion" and `aria-pressed` says whether motion is held (a screen reader hears
-"Pause motion, toggle button, pressed" while it is). A small visible tip, shown on hover and
-keyboard focus and hidden from screen readers, reads "Pause motion" or, while held, "Resume
-motion"; Escape puts it away. It holds every thought, the particles, every looping animation, and
-everything the scroll moves (the homepage's lotus and brain, Vision's stories) where it is; links
-and demos keep working. Let go, everything eases on from where it was to where the page now
-is. Looping animations also rest while they're off screen. With reduced motion there's nothing to
-pause, so it isn't shown. The field reads the page's layout only after a scroll or resize
-(and every half second), and once the opening is over and nothing is changing it draws every
-other frame.
+There's no pause button (the owner's decision, December 2026), so the site doesn't meet WCAG
+2.2.2 for visitors without reduced motion: the drifting thoughts, the call's loop and the brain's
+bob and blink can't be stopped from the page. Reduced motion is the way to stop them: from the
+start nothing moves, and turned on while a page is open it holds every thought, the particles,
+every looping animation and everything the scroll moves where it is (`motion-paused`, set by
+`site.js`); links and demos keep working, and turned off again everything eases on. Looping
+animations also rest while they're off screen. The field reads the page's layout only after a
+scroll or resize (and every half second), and once the opening is over and nothing is changing it
+draws every other frame.
 
 The other pages' heroes (Vision, How It Works) and closing calls to action have a field of their
-own (`heroField()`), the clutter turning calm on its own clock; it stops while it's off screen.
+own (`heroField()`), the clutter turning calm on its own clock, played at twice the pace
+(`speed: 2`, calm in about five seconds; the drift keeps the real clock), in a band of about 340px
+that runs straight into the first chapter; it stops while it's off screen.
 Nothing is drawn while the tab is hidden, and the WebGL drawing buffer is capped at 1.5× the CSS
 size. When the screen's density changes (a window moved to another monitor, a browser zoom), the
 buffer is made again at the new density and drawn at once, even while held, from wherever the
@@ -233,7 +233,9 @@ The site says only what the product does today. `website/src/facts.mjs` records 
 - **Pricing** is read from `src/domain/plans/plans.ts` at build time: 3 free Clarity Sessions a month,
   Plus at $5.99 a month or $39.99 a year. The build stops if the app and the site disagree.
 - **Plus can't be bought**: no payment provider is connected, so the site shows its prices with
-  "isn't available to buy yet" and no buy button. It says "More Clarity Sessions", not
+  "isn't available to buy yet" and no buy button. Its Request button opens the app at
+  `/request-plus`, which notes the request with the account (`plusRequestedAt`, see
+  `docs/accounts.md`) and goes on to sign-up; the event is `plus_request_click`. It says "More Clarity Sessions", not
   "unlimited"; the app's own list says unlimited, so settle that before Plus goes on sale.
 - **No approved privacy policy, terms or contact address exist.** `/privacy` says the policy is being
   prepared and lists only what the code does; `/terms` says the terms need legal review; `/contact`

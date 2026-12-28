@@ -1,13 +1,14 @@
 /*
- * The homepage as a dithered collage (pages/home.mjs, scripts/zine.js): newsprint paper under a
- * stippled grain, cut-out scraps with ink borders and hard shadows, tape, stickers and a pink
- * highlighter, over soft blobs of colour dithered onto canvases. Everything here is scoped to
- * .page-zine; the other pages keep the app's own light theme.
+ * The dithered collage (pages/home.mjs, scripts/zine.js). Every page has its paper: newsprint
+ * under a fixed stippled grain, with soft blobs of colour dithered onto a canvas behind the whole
+ * page (.paper on <html>, set by layout.mjs). The homepage adds the rest, scoped to .page-zine: cut-out
+ * scraps with ink borders and hard shadows, tape, stickers, a pink highlighter, the lotus and the
+ * brain. The other pages keep their own components on the paper.
  *
  * Contrast: ink on paper 14.9:1, ink-muted on paper 6:1, ink on pink 6.5:1, paper on ink 14.9:1.
  * The pink, butter, mint and tape are decoration and behind text only with ink on them.
  */
-.page-zine {
+.paper {
   --z-paper: #f5eee2;
   --z-paper-light: #fffaf1;
   --z-pink: #ff8fbd;
@@ -21,16 +22,18 @@
   background: var(--z-paper);
 }
 
-html:has(.page-zine) {
-  background: var(--z-paper);
-}
-
-.page-zine .footer {
+/* The paper is the page's own background, so the dithered canvas can sit just above it. */
+.paper body,
+.paper .footer {
   background: transparent;
 }
 
+.paper .menu {
+  background: var(--z-paper);
+}
+
 /* The grain: a fixed stipple over the whole page, never moving, never taking a tap. */
-.page-zine::after {
+.paper body::after {
   content: '';
   position: fixed;
   inset: 0;
@@ -60,6 +63,13 @@ html:has(.page-zine) {
   max-width: none;
   image-rendering: pixelated;
   pointer-events: none;
+}
+
+/* On the other pages, one canvas behind the whole page: as tall as the page (zine.js sets it),
+   under everything but the paper. */
+.dither--page {
+  inset: 0 auto auto 0;
+  z-index: -1;
 }
 
 /* ---------- Type, stickers, highlighter ---------- */
@@ -536,8 +546,7 @@ html:not(.js) .zhero__hint {
 .scraps__item {
   display: flex;
   align-items: center;
-  min-height: 56vh;
-  padding-top: calc(var(--brain-size) * 0.8);
+  padding-top: calc(var(--brain-size) * 0.8 + 20px);
 }
 
 .scraps__item--right {
@@ -659,7 +668,7 @@ html:not(.js) .zhero__hint {
 
 @media (min-width: 768px) {
   .scraps__item {
-    padding-top: 0;
+    padding-block: 36px;
   }
 
   .scraps__item--left {
@@ -1050,7 +1059,8 @@ html:not(.js) .brain-spot__still,
   }
 }
 
-/* The pause control holds every loop; reduced motion has none. */
+/* Held (reduced motion turned on while the page is open), every loop waits; from the start,
+   with reduced motion, there are none. */
 .motion-paused .page-zine *,
 .motion-paused .page-zine *::before,
 .motion-paused .page-zine *::after {

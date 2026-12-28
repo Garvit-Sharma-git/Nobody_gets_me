@@ -469,49 +469,27 @@ test.describe('the homepage', () => {
     await expect(page.locator('.zcall__start')).toContainText('The audio is never kept.');
   });
 
-  test('a pause control holds the lotus, the brain and the call, and lets them go', async ({
+  test('there’s no pause button; reduced motion turned on mid-visit holds everything', async ({
     page,
   }) => {
     await page.goto('/');
-    const toggle = page.locator('[data-motion-toggle]:visible');
-    await expect(toggle).toHaveCount(1);
-    await expect(toggle).toHaveAccessibleName('Pause motion');
-    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    await expect(toggle.locator('[data-motion-tip]')).toHaveAttribute('aria-hidden', 'true');
-    await toggle.focus();
-    await expect(toggle.locator('[data-motion-tip]')).toBeVisible();
-    await page.keyboard.press('Enter');
-    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(toggle).toHaveAccessibleName('Pause motion');
-    await expect(toggle.locator('[data-motion-tip]')).toHaveText('Resume motion');
+    await expect(page.locator('[data-motion-toggle], .motion-toggle')).toHaveCount(0);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(page.locator('html')).toHaveClass(/motion-paused/);
-    // Scrolling on changes nothing it holds.
-    await page.evaluate(() => {
-      const hero = document.querySelector('[data-zhero]');
-      window.scrollTo(0, hero.offsetHeight - innerHeight);
-    });
-    await page.waitForTimeout(600);
-    expect(await zine(page, 'progress')).toBe(0);
-    await expect(page.locator('.zhero__hint svg')).toHaveCSS('animation-play-state', 'paused');
+    await expect(page.locator('html')).toHaveClass(/zine-still/);
     // The call holds its frame.
-    await page.locator('[data-call-gif]').scrollIntoViewIfNeeded();
     const gif = page.locator('[data-call-gif]');
+    await gif.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
     const held = await gif.evaluate((canvas) => canvas.toDataURL());
     await page.waitForTimeout(600);
     expect(await gif.evaluate((canvas) => canvas.toDataURL())).toBe(held);
-    expect(await zine(page, 'spot')).toBe('hero');
-    // Let go: it carries on to where the page now is.
-    await toggle.focus();
-    await page.keyboard.press('Space');
-    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.locator('html')).not.toHaveClass(/motion-paused/);
-    await settled(page, 'call');
-    await expect.poll(() => gif.evaluate((canvas) => canvas.toDataURL())).not.toBe(held);
-    // Reduced motion turned on while the page is open holds everything, as the control does.
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await expect(page.locator('html')).toHaveClass(/motion-paused/);
+    // Turned off again, it moves again (the hero's runway comes back, so find the call again).
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await expect(page.locator('html')).not.toHaveClass(/motion-paused/);
+    await page.waitForTimeout(300);
+    await gif.scrollIntoViewIfNeeded();
+    await expect.poll(() => gif.evaluate((canvas) => canvas.toDataURL())).not.toBe(held);
   });
 
   test('reduced motion: the lotus open, a still brain at every spot, nothing moving', async ({
@@ -651,8 +629,25 @@ test.describe('other pages', () => {
     await expect(plans).toContainText('$5.99');
     await expect(plans).toContainText('$39.99');
     await expect(plans).not.toContainText(/unlimited|trial|discount/i);
-    await expect(page.locator('.plan--plus a, .plan--plus button')).toHaveCount(0);
-    await expect(page.locator('.plan--plus')).toContainText('isn’t available to buy yet');
+    // Nothing to buy: the only way in is Request, which asks the app to note it, then signs up.
+    const plus = page.locator('.plan--plus');
+    await expect(plus.locator('a, button')).toHaveCount(1);
+    const request = plus.getByRole('link', { name: 'Request' });
+    await expect(request).toHaveAttribute('data-path', '/request-plus');
+    expect(await request.evaluate((link) => link.href)).toMatch(/\/request-plus$/);
+    await expect(plus).toContainText('isn’t available to buy yet');
+    await expect(plus).toContainText('Nothing is charged.');
+    // The small print under the plans is gone.
+    await expect(page.locator('main')).not.toContainText('Free sessions come back every month.');
+    await expect(page.locator('main')).not.toContainText('US dollars.');
+    await page.evaluate(() =>
+      document
+        .querySelectorAll('a')
+        .forEach((link) => link.addEventListener('click', (event) => event.preventDefault())),
+    );
+    await request.click();
+    const names = (await page.evaluate(() => window.nobodyGetsMeEvents)).map((e) => e.name);
+    expect(names).toContain('plus_request_click');
   });
 
   test('FAQ: every group, and answers open and close', async ({ page }) => {
@@ -791,7 +786,7 @@ test.describe('touch and type', () => {
       const small = await page.evaluate(() =>
         [
           ...document.querySelectorAll(
-            '.btn, .filter, .perspective__tabs button, .tile, .reading, .faq__q, .nav__toggle, .footer__cols a, .placed__move, .motion-toggle, .text-link, .crumbs a, .help-lines a',
+            '.btn, .filter, .perspective__tabs button, .tile, .reading, .faq__q, .nav__toggle, .footer__cols a, .placed__move, .text-link, .crumbs a, .help-lines a',
           ),
         ]
           .filter((element) => element.offsetParent !== null)

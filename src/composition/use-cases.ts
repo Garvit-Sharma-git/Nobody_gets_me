@@ -4,6 +4,7 @@ import { createSavedCards } from '@/application/cards/saved-cards';
 import { createDictation } from '@/application/dictation/dictation';
 import { createGuide } from '@/application/guide/guide';
 import { createOnboarding } from '@/application/onboarding/onboarding';
+import { createPlusRequest } from '@/application/plans/plus-request';
 import { createPreferenceSync } from '@/application/preferences/preference-sync';
 import { createDeleteEverything } from '@/application/privacy/delete-everything';
 import { createEveningCall } from '@/application/reminders/evening-call';
@@ -18,6 +19,7 @@ import {
   useLockStore,
   useOnboardingStore,
   usePlansStore,
+  usePlusRequestStore,
   usePreferencesStore,
   useReflectionsStore,
   useSessionStore,
@@ -59,6 +61,22 @@ export const onboarding = createOnboarding({
   account: accountRecord,
   user: auth.user,
 });
+
+/** Asking for Plus from the website, kept with the account once there is one. */
+export const plusRequest = createPlusRequest({
+  store: usePlusRequestStore,
+  account: accountRecord,
+  user: auth.user,
+});
+
+/**
+ * The website's Request: noted on this phone once its saved copy has been read (so reading it
+ * can't undo the request), then sent to the account in the background.
+ */
+export async function requestPlus(): Promise<void> {
+  await hydrated(usePlusRequestStore);
+  void plusRequest.ask();
+}
 
 /** The chat's guide. */
 export const chatGuide = createGuide({ ...guideDeps, session: useSessionStore });
@@ -137,6 +155,7 @@ const clearEverything = createDeleteEverything(everythingOnThisPhone);
 export function clearThisPhone(): void {
   const { ageBlockedAt } = useOnboardingStore.getState();
   clearEverything();
+  usePlusRequestStore.getState().clear();
   if (ageBlockedAt) {
     useOnboardingStore.setState({ ageBlockedAt });
   }

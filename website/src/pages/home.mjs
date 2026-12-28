@@ -167,7 +167,6 @@ export const home = {
   title: 'Nobody Gets Me',
   description:
     'Clarity before you react. Talk through what’s on your mind, out loud, with no one taking sides, and start to notice how you think.',
-  scripts: ['zine'],
   bodyClass: 'page-home page-zine',
   body: () => `
 <section class="zhero" aria-labelledby="hero-title" data-zhero data-brain-zone="hero">

@@ -4,7 +4,8 @@ rules_version = '2';
 // record holds when the person confirmed they're 18 or older (never their birthday), which can't
 // change once it's there, how they set the app up: when they agreed to the privacy notice and
 // which version, when they finished onboarding, up to three kinds of situation, and what helps
-// them most, and a few settings. Free-session counts, request limits and plans are kept by the AI
+// them most, a few settings, and when they asked to hear about Plus (the website's Request).
+// Free-session counts, request limits and plans are kept by the AI
 // Worker, not here, so nothing in this record can unlock anything.
 //
 // If the person turns on their history on every device, their saved chats and calls are kept
@@ -41,9 +42,11 @@ service cloud.firestore {
             'onboardingCompletedAt',
             'interests',
             'supportMode',
-            'preferences'
+            'preferences',
+            'plusRequestedAt'
           ])
           && optionalMoment(data, 'adultConfirmedAt')
+          && optionalMoment(data, 'plusRequestedAt')
           && optionalMoment(data, 'safetyAcknowledgedAt')
           && optionalMoment(data, 'onboardingCompletedAt')
           && (!('privacyConsent' in data)

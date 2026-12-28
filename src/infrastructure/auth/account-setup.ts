@@ -17,6 +17,7 @@ export type StoredRecord = {
   interests?: unknown;
   supportMode?: unknown;
   preferences?: unknown;
+  plusRequestedAt?: unknown;
 };
 
 const text = (value: unknown, max = 40): string | null =>
@@ -89,10 +90,16 @@ export function storedChanges(changes: AccountRecordChanges): StoredRecord {
   if (changes.preferences !== undefined) {
     stored.preferences = changes.preferences;
   }
+  if (changes.plusRequestedAt !== undefined) {
+    stored.plusRequestedAt = changes.plusRequestedAt;
+  }
   return stored;
 }
 
-/** Everything "Delete everything" clears from the record, settings included. The age outcome stays with the account. */
+/**
+ * Everything "Delete everything" clears from the record, settings and a request for Plus
+ * included. The age outcome stays with the account.
+ */
 export const CLEARED_SETUP: StoredRecord = {
   privacyConsent: null,
   safetyAcknowledgedAt: null,
@@ -100,4 +107,5 @@ export const CLEARED_SETUP: StoredRecord = {
   interests: [],
   supportMode: null,
   preferences: null,
+  plusRequestedAt: null,
 };

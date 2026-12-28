@@ -50,18 +50,7 @@ export const startFree = (className = 'btn btn--primary', track = null) =>
 const logIn = (className = 'nav__login') =>
   appLink({ path: FACTS.logInPath, label: 'Log in', className });
 
-/**
- * Pauses and resumes everything that moves on its own or with the scroll (WCAG 2.2.2). Its
- * accessible name is always "Pause motion"; aria-pressed says whether it's held. The visible
- * tip (aria-hidden) reads "Resume motion" while it is.
- */
-const motionToggle = (className = '') =>
-  `<button class="motion-toggle ${className}" type="button" aria-pressed="false" aria-label="Pause motion" data-motion-toggle>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="motion-toggle__pause" d="M9 6v12M15 6v12" /><path class="motion-toggle__play" d="M8 6l10 6-10 6z" /></svg>
-      <span class="motion-toggle__tip" aria-hidden="true" data-motion-tip>Pause motion</span>
-    </button>`;
-
-function header(path, { motion = false } = {}) {
+function header(path) {
   const links = NAV.map(
     (item) =>
       `<a href="${item.href}" data-track="navigation_click"${
@@ -73,8 +62,7 @@ function header(path, { motion = false } = {}) {
   <div class="nav__inner">
     <a class="brand" href="/" aria-label="Nobody Gets Me, home">${mark()}<span class="brand__word">Nobody Gets Me</span></a>
     <nav class="nav__links" aria-label="Main">${links}</nav>
-    <div class="nav__actions">${motion ? motionToggle() : ''}${logIn()}${startFree('btn btn--primary btn--sm', 'navigation_click')}</div>
-    ${motion ? motionToggle('motion-toggle--compact') : ''}
+    <div class="nav__actions">${logIn()}${startFree('btn btn--primary btn--sm', 'navigation_click')}</div>
     <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Open menu" data-menu-open>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16" /></svg>
     </button>
@@ -118,8 +106,8 @@ function footer() {
 /**
  * A whole page. `scripts` lists what it needs beyond the shared script: `gsap` for timeline
  * sequences, `scroll` for ScrollTrigger as well, `story` for the homepage's one scroll story
- * (story.js), `field` for the Thought Field (and its pause control), `gl` for its WebGL
- * depth, and `zine` for the homepage's lotus and brain (zine.js, with the pause control).
+ * (story.js), `field` for the Thought Field and `gl` for its WebGL depth. Every page loads
+ * zine.js, which paints the dithered paper behind it (and, on the homepage, the lotus and brain).
  */
 export function page({
   path,
@@ -150,13 +138,12 @@ export function page({
     ...jsonLd,
   ];
   const field = scripts.includes('field');
-  const zine = scripts.includes('zine');
   const gl = scripts.includes('gl');
   const storyScript = scripts.includes('story');
   const scroll = scripts.includes('scroll') || storyScript;
   const gsap = scripts.includes('gsap') || scroll;
   return `<!doctype html>
-<html lang="en">
+<html lang="en" class="paper">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -191,8 +178,12 @@ ${
 ${ld.map((item) => `<script type="application/ld+json">${JSON.stringify(item)}</script>`).join('\n')}
 </head>
 <body class="${bodyClass}">
-${header(path, { motion: field || zine })}
-<main id="main"${story ? ' data-story' : ''}>
+${header(path)}
+${
+  bodyClass.includes('page-zine')
+    ? ''
+    : '<canvas class="dither dither--page" data-dither="page" aria-hidden="true"></canvas>\n'
+}<main id="main"${story ? ' data-story' : ''}>
 ${body}
 </main>
 ${footer()}
@@ -200,7 +191,7 @@ ${gsap ? `<script src="${asset('/vendor/gsap/gsap.min.js')}" defer></script>` : 
 ${scroll ? `<script src="${asset('/vendor/gsap/ScrollTrigger.min.js')}" defer></script>` : ''}
 ${storyScript ? `<script src="${asset('/assets/js/story.js')}" defer></script>` : ''}
 <script src="${asset('/assets/js/site.js')}" defer></script>
-${zine ? `<script src="${asset('/assets/js/zine.js')}" defer></script>` : ''}
+<script src="${asset('/assets/js/zine.js')}" defer></script>
 ${field ? `<script type="module" src="${asset('/assets/js/field.js')}" async></script>` : ''}
 </body>
 </html>

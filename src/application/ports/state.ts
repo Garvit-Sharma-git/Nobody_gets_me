@@ -91,6 +91,17 @@ export type LockState = {
   lock: () => void;
 };
 
+/**
+ * Someone asked for Plus (the website's Request) before there was an account to tell. Kept on
+ * the phone only until the account has it.
+ */
+export type PlusRequestState = {
+  /** When they asked, or null when there's nothing waiting. */
+  pendingAt: string | null;
+  ask: (at: string) => void;
+  clear: () => void;
+};
+
 export type OnboardingState = OnboardingData & {
   /** Set when onboarding ends with "Start my first clarity session". Never saved. */
   openFirstSession: boolean;

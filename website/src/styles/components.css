@@ -234,22 +234,31 @@ main > article,
   inset: auto;
   z-index: 0;
   width: 100%;
-  height: clamp(300px, 40vw, 460px);
+  height: clamp(260px, 26vw, 340px);
   margin-inline: auto;
 }
 
 .field--hero.field--calm {
-  height: clamp(240px, 26vw, 320px);
+  height: clamp(220px, 20vw, 280px);
 }
 
 @media (max-width: 1023px) {
   .field--hero {
-    height: 450px;
+    height: 360px;
   }
 
   .field--hero.field--calm {
-    height: 360px;
+    height: 300px;
   }
+}
+
+/* A page hero's field runs straight into the first chapter. */
+.page-hero:has(.field--hero) {
+  padding-bottom: 8px;
+}
+
+.page-hero:has(.field--hero) + .chapter {
+  padding-top: calc(var(--section-y) * 0.35);
 }
 
 .field__slot {
@@ -781,14 +790,18 @@ main > article,
 
 /* Known things rest on solid ground: a white card with a mint band along the top. */
 .bin--know {
-  background: linear-gradient(var(--mint), var(--mint)) no-repeat 0 0 / 100% 72px, var(--surface);
+  background:
+    linear-gradient(var(--mint), var(--mint)) no-repeat 0 0 / 100% 72px,
+    var(--surface);
   border: 1px solid var(--line);
   box-shadow: var(--shadow-raised);
 }
 
 /* Assumptions float in open space: the same card, with a lavender band and a dashed edge. */
 .bin--assume {
-  background: linear-gradient(var(--lavender), var(--lavender)) no-repeat 0 0 / 100% 72px, var(--surface);
+  background:
+    linear-gradient(var(--lavender), var(--lavender)) no-repeat 0 0 / 100% 72px,
+    var(--surface);
   border: 1px dashed var(--ink-faint);
   box-shadow: var(--shadow-raised);
 }
@@ -2383,17 +2396,14 @@ main > article,
   color: var(--ink-muted);
 }
 
-.pricing__more {
+.plan__fine {
+  margin: 10px 0 0;
+  font-size: var(--fs-support);
+  color: var(--ink-muted);
   text-align: center;
 }
 
-.pricing-notes {
-  display: grid;
-  gap: 10px;
-  max-width: 720px;
-  margin: 40px auto 0;
-  color: var(--ink-muted);
-  font-size: var(--fs-support);
+.pricing__more {
   text-align: center;
 }
 
@@ -2591,7 +2601,9 @@ main > article,
 
 /* What's known: a white slab with a mint band along the top. */
 .contrast__slab--fact {
-  background: linear-gradient(var(--mint), var(--mint)) no-repeat 0 0 / 100% 6px, var(--surface);
+  background:
+    linear-gradient(var(--mint), var(--mint)) no-repeat 0 0 / 100% 6px,
+    var(--surface);
   border: 1px solid var(--line);
   box-shadow: var(--shadow-raised);
 }
@@ -3528,123 +3540,7 @@ body:not(.page-home) main > .chapter + .chapter {
   }
 }
 
-/* The pause control, in the navigation on every page with moving thoughts. */
-.motion-toggle {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--r-pill);
-  color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--line);
-  transition:
-    background-color var(--t-button) var(--ease-out),
-    box-shadow var(--t-button) var(--ease-out);
-}
-
-.motion-toggle:hover {
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--ink-faint);
-}
-
-.motion-toggle svg {
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.motion-toggle__play,
-.motion-toggle[aria-pressed='true'] .motion-toggle__pause {
-  display: none;
-}
-
-.motion-toggle[aria-pressed='true'] .motion-toggle__play {
-  display: block;
-}
-
-/* Its name, shown on hover and keyboard focus, so it's found without being loud. */
-.motion-toggle__tip {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 50%;
-  padding: 6px 10px;
-  border-radius: var(--r-sm, 8px);
-  background: var(--surface);
-  box-shadow:
-    inset 0 0 0 1px var(--line),
-    var(--shadow-floating);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.2;
-  white-space: nowrap;
-  color: var(--ink);
-  opacity: 0;
-  visibility: hidden;
-  transform: translate(-50%, -4px);
-  transition:
-    opacity var(--t-ui) var(--ease-out),
-    transform var(--t-ui) var(--ease-out),
-    visibility var(--t-ui) var(--ease-out);
-}
-
-/* Over the gap between the button and its name, so the pointer can move onto the name. */
-.motion-toggle__tip::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 100%;
-  height: 10px;
-}
-
-.motion-toggle:focus-visible .motion-toggle__tip {
-  opacity: 1;
-  visibility: visible;
-  transform: translate(-50%, 0);
-}
-
-@media (hover: hover) {
-  .motion-toggle:hover .motion-toggle__tip {
-    opacity: 1;
-    visibility: visible;
-    transform: translate(-50%, 0);
-  }
-}
-
-/* Escape puts it away until the pointer or focus next comes back. */
-.motion-toggle.is-tip-hidden .motion-toggle__tip {
-  opacity: 0;
-  visibility: hidden;
-}
-
-.motion-toggle--compact {
-  margin-left: auto;
-  margin-right: 4px;
-}
-
-.motion-toggle--compact .motion-toggle__tip {
-  left: auto;
-  right: 0;
-  transform: translate(0, -4px);
-}
-
-.motion-toggle--compact:focus-visible .motion-toggle__tip {
-  transform: translate(0, 0);
-}
-
-@media (hover: hover) {
-  .motion-toggle--compact:hover .motion-toggle__tip {
-    transform: translate(0, 0);
-  }
-}
-
-/* On the narrowest screens the navigation keeps its two buttons whole; the mark names home. */
-.motion-toggle,
+/* On the narrowest screens the navigation keeps its button whole; the mark names home. */
 .nav__toggle {
   flex: none;
 }
@@ -3655,24 +3551,12 @@ body:not(.page-home) main > .chapter + .chapter {
   }
 }
 
-@media (min-width: 1024px) {
-  .motion-toggle--compact {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .motion-toggle {
-    display: none;
-  }
-}
-
-/* Held by the pause control, what's revealed is simply there: no rising, no fading. */
+/* Held (reduced motion turned on while the page is open), what's revealed is simply there: no rising, no fading. */
 .motion-paused [data-reveal] {
   transition: none !important;
 }
 
-/* Paused, or off screen: every looping animation holds where it is. */
+/* Held, or off screen: every looping animation holds where it is. */
 .motion-paused *,
 .motion-paused *::before,
 .motion-paused *::after,

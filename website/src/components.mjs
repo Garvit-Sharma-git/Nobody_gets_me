@@ -4,7 +4,7 @@
  * fragments these render; the words themselves come from src/scripts/thoughts.mjs.
  */
 import { FACTS } from './facts.mjs';
-import { mark, startFree } from './layout.mjs';
+import { appLink, mark, startFree } from './layout.mjs';
 import { escape } from './markdown.mjs';
 import { MOMENT, SCENARIO_THOUGHTS, THOUGHTS } from './scripts/thoughts.mjs';
 
@@ -653,7 +653,9 @@ export function pricing({ headingLevel = 3 } = {}) {
       <li>Everything in Free.</li>
       <li>More Clarity Sessions.</li>
     </ul>
-    <p class="plan__status" role="note">Plus isn’t available to buy yet. Start with Free; it’s all you need to begin.</p>
+    <p class="plan__status" role="note">Plus isn’t available to buy yet. Request it, and start free in the meantime.</p>
+    ${appLink({ path: FACTS.requestPlusPath, label: 'Request', className: 'btn btn--ghost btn--block', track: 'plus_request_click' })}
+    <p class="plan__fine">Your account keeps a note that you asked. Nothing is charged.</p>
   </article>
 </div>`;
 }

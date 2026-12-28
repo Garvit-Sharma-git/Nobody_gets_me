@@ -1,14 +1,20 @@
 import type { AuthResult } from '@/application/ports/auth';
 import { auth } from '@/composition/account';
-import { useOnboardingStore, usePreferencesStore } from '@/composition/stores';
-import { clearThisPhone, historySync, onboarding, preferenceSync } from '@/composition/use-cases';
+import { useOnboardingStore, usePlusRequestStore, usePreferencesStore } from '@/composition/stores';
+import {
+  clearThisPhone,
+  historySync,
+  onboarding,
+  plusRequest,
+  preferenceSync,
+} from '@/composition/use-cases';
 
 export { auth } from '@/composition/account';
 export type { AuthResult, AuthUser } from '@/application/ports/auth';
 
 /** Runs `take` once this saved store has been read from the phone. */
 function whenRead(
-  store: typeof useOnboardingStore | typeof usePreferencesStore,
+  store: typeof useOnboardingStore | typeof usePreferencesStore | typeof usePlusRequestStore,
   take: () => void,
 ): void {
   if (store.persist.hasHydrated()) {
@@ -42,6 +48,12 @@ function adoptAccount() {
     if (current?.id === user.id && adoptedFor !== user.id) {
       adoptedFor = user.id;
       onboarding.adopt(current);
+    }
+  });
+  // A request for Plus made before signing up goes to the account now.
+  whenRead(usePlusRequestStore, () => {
+    if (auth.user()?.id === user.id) {
+      void plusRequest.deliver();
     }
   });
   whenRead(usePreferencesStore, () => {

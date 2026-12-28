@@ -147,6 +147,7 @@ test('the account record is merged into, never replaced, and only by its own acc
       interests: [],
       supportMode: null,
       preferences: null,
+      plusRequestedAt: null,
     },
     { merge: true },
   );
