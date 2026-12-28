@@ -36,7 +36,7 @@ const SIZES = {
   390: { width: 390, height: 844 },
   360: { width: 360, height: 800 },
 };
-const SHARES = [0, 0.15, 0.3, 0.45, 0.65, 0.75, 0.85, 0.89, 1];
+const SHARES = [0, 0.12, 0.2, 0.3, 0.4, 0.52, 0.64, 0.75, 0.85, 0.89, 1];
 const out = path.join(site, 'review', label);
 
 // Where the story reaches a share of its progress (the page's scroll, if it has no story).

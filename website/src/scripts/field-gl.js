@@ -94,10 +94,10 @@ export function createFieldGL(canvas) {
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
 
   const palette = [
-    [new THREE.Color(token('--ice', '#c7dcec')), 0.62],
-    [new THREE.Color(token('--steel', '#778391')), 0.22],
-    [new THREE.Color(token('--signal', '#405bff')), 0.13],
-    [new THREE.Color(token('--lime', '#d9f36a')), 0.03],
+    [new THREE.Color(token('--teal-bright', '#4c9296')), 0.5],
+    [new THREE.Color(token('--ink-faint', '#8f887d')), 0.2],
+    [new THREE.Color(token('--teal', '#2f6b6f')), 0.18],
+    [new THREE.Color(token('--peach', '#f8d9c4')), 0.12],
   ];
   const random = seeded(20261224);
   const positions = new Float32Array(PARTICLES * 3);
@@ -144,7 +144,7 @@ export function createFieldGL(canvas) {
   const lineMaterial = new THREE.ShaderMaterial({
     vertexShader: LINE_VERTEX,
     fragmentShader: LINE_FRAGMENT,
-    uniforms: { uColour: { value: new THREE.Color(token('--ice', '#c7dcec')) } },
+    uniforms: { uColour: { value: new THREE.Color(token('--teal-bright', '#4c9296')) } },
     transparent: true,
     depthWrite: false,
   });

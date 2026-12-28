@@ -37,7 +37,7 @@ main > article,
   max-width: 720px;
   margin-inline: auto;
   text-align: center;
-  color: var(--ice);
+  color: var(--ink-muted);
   text-wrap: pretty;
 }
 
@@ -53,21 +53,6 @@ main > article,
   width: 100%;
   max-width: 1040px;
   margin-inline: auto;
-}
-
-.btn--light {
-  background: var(--white);
-  color: var(--obsidian);
-}
-
-.btn--light:hover {
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.24);
-}
-
-.btn--xl {
-  min-height: 64px;
-  padding: 0 40px;
-  font-size: 18px;
 }
 
 /* ========================================================================================= */
@@ -98,11 +83,12 @@ main > article,
 .field__glow {
   position: absolute;
   inset: 0;
+  /* Soft pastel light on paper: mint at the centre, fading to nothing. No dark rings. */
   background: radial-gradient(
     circle at var(--gx, 50%) var(--gy, 45%),
-    rgba(64, 91, 255, calc(0.14 * var(--ga, 1))) 0,
-    rgba(32, 39, 52, calc(0.7 * var(--ga, 1))) 26%,
-    rgba(17, 21, 29, 0) 62%
+    rgba(205, 235, 228, calc(0.55 * var(--ga, 1))) 0,
+    rgba(248, 217, 196, calc(0.3 * var(--ga, 1))) 30%,
+    rgba(250, 248, 245, 0) 62%
   );
 }
 
@@ -136,22 +122,24 @@ main > article,
   line-height: 1.2;
 }
 
-/* Prominent thoughts: a quiet bubble, so they read over everything around them. */
+/* Prominent thoughts: a white pill on the paper, so they read over everything around them. */
 .thought--t1 {
   padding: 0.42em 0.72em;
   border-radius: var(--r-pill);
   font-size: clamp(17px, 2.08vw, 30px);
-  background: rgba(32, 39, 52, 0.82);
+  background: var(--surface);
   box-shadow:
-    inset 0 0 0 1px var(--divider-dark),
-    0 18px 40px -22px rgba(0, 0, 0, 0.8);
+    var(--shadow-raised),
+    inset 0 0 0 1px var(--line);
 }
 
+/* The quieter thoughts are an inner voice, so they lean. */
 .thought--t2 {
   display: inline-flex;
   align-items: center;
   gap: 0.5em;
   font-size: clamp(14px, 1.46vw, 21px);
+  font-style: italic;
 }
 
 .thought--t2::before {
@@ -165,32 +153,33 @@ main > article,
 
 .thought--t3 {
   font-size: clamp(12px, 1.12vw, 16px);
+  font-style: italic;
 }
 
 .thought--white {
-  color: var(--white);
+  color: var(--ink);
 }
 
 .thought--lime {
-  color: var(--lime);
+  color: var(--teal);
 }
 
 .thought--blue {
-  color: var(--white);
-  background: var(--signal);
-  box-shadow: 0 18px 40px -20px rgba(64, 91, 255, 0.7);
+  color: var(--on-teal);
+  background: var(--teal);
+  box-shadow: 0 18px 40px -20px var(--teal-glow);
 }
 
 .thought--ice {
-  color: var(--ice);
+  color: var(--ink-muted);
 }
 
 .thought--steel {
-  color: var(--steel);
+  color: var(--ink-faint);
 }
 
 .thought--scenario {
-  color: var(--lime);
+  color: var(--teal);
   transition:
     filter var(--t-ui) var(--ease-out),
     opacity var(--t-ui) var(--ease-out);
@@ -214,19 +203,19 @@ main > article,
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--lime);
+  color: var(--ink-muted);
 }
 
 .moment__bubble {
   padding: 14px 22px;
   border-radius: 24px 24px 6px 24px;
-  background: var(--signal);
-  color: var(--white);
+  background: var(--teal);
+  color: var(--on-teal);
   font-size: clamp(16px, 1.4vw, 20px);
   line-height: 1.35;
   font-weight: 500;
   white-space: nowrap;
-  box-shadow: 0 24px 60px -24px rgba(64, 91, 255, 0.75);
+  box-shadow: 0 18px 40px -20px var(--teal-glow);
 }
 
 .moment__bubble b {
@@ -297,7 +286,7 @@ main > article,
 }
 
 .hero__accent {
-  background: linear-gradient(var(--lime), var(--lime)) no-repeat 0 94% / 0% 0.08em;
+  background: linear-gradient(var(--teal), var(--teal)) no-repeat 0 94% / 0% 0.08em;
   transition: background-size 1.2s var(--ease-out);
 }
 
@@ -318,12 +307,12 @@ main > article,
   line-height: var(--lh-sub);
   letter-spacing: var(--track-sub);
   font-weight: 600;
-  color: var(--lime);
+  color: var(--teal);
 }
 
 .hero__body {
   max-width: 640px;
-  color: var(--ice);
+  color: var(--ink-muted);
   text-wrap: pretty;
 }
 
@@ -434,19 +423,20 @@ main > article,
   min-height: 48px;
   padding: 0 20px;
   border-radius: var(--r-pill);
-  border: 1px solid var(--steel);
+  border: 1px solid var(--line);
   font-size: 15px;
   font-weight: 600;
-  color: var(--white);
-  background: var(--obsidian);
+  color: var(--ink);
+  background: var(--surface);
   transition:
     background-color var(--t-ui) var(--ease-out),
     border-color var(--t-ui) var(--ease-out),
+    color var(--t-ui) var(--ease-out),
     transform var(--t-button) var(--ease-out);
 }
 
 .perspective__tabs button:hover {
-  border-color: var(--white);
+  border-color: var(--teal);
 }
 
 .perspective__tabs button:active {
@@ -454,8 +444,9 @@ main > article,
 }
 
 .perspective__tabs button[aria-selected='true'] {
-  background: var(--signal);
-  border-color: var(--signal);
+  color: var(--on-teal);
+  background: var(--teal);
+  border-color: var(--teal);
 }
 
 .perspective__stage {
@@ -491,15 +482,15 @@ main > article,
   padding: 24px 28px;
   border-radius: 24px;
   text-align: center;
-  background: var(--carbon);
+  background: var(--surface);
   box-shadow:
-    inset 0 0 0 1px var(--divider-dark),
-    0 40px 80px -40px rgba(0, 0, 0, 0.85);
+    inset 0 0 0 1px var(--line),
+    var(--shadow-lifted);
   will-change: transform;
 }
 
 .pstage__message .pslab__label {
-  color: var(--lime);
+  color: var(--teal);
 }
 
 .pslab__text {
@@ -522,11 +513,9 @@ main > article,
   padding: 16px 20px;
   border-radius: 20px;
   text-align: left;
-  color: var(--white);
-  background: var(--signal);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.25),
-    0 24px 44px -24px rgba(64, 91, 255, 0.8);
+  color: var(--on-teal);
+  background: var(--teal);
+  box-shadow: 0 24px 44px -24px var(--teal-glow);
   transition:
     transform var(--t-ui) var(--ease-out),
     box-shadow var(--t-ui) var(--ease-out),
@@ -539,7 +528,7 @@ main > article,
 }
 
 .reading .pslab__label {
-  color: var(--white);
+  color: var(--on-teal);
 }
 
 .reading__text {
@@ -551,13 +540,15 @@ main > article,
 
 .reading[aria-pressed='true'] {
   box-shadow:
-    0 0 0 3px var(--lime),
-    0 30px 60px -24px rgba(64, 91, 255, 0.9);
+    0 0 0 3px var(--surface),
+    0 0 0 5px var(--teal),
+    0 30px 60px -24px var(--teal-glow);
 }
 
-/* While one reading is looked at on its own, the others step back. */
+/* While one reading is looked at on its own, the others step back onto the deeper teal. */
 .perspective__stage.is-focusing .reading:not([aria-pressed='true']) {
-  background: color-mix(in srgb, var(--signal) 55%, var(--obsidian));
+  background: var(--stage);
+  color: var(--on-stage);
   box-shadow: none;
   transform: scale(0.94);
 }
@@ -567,9 +558,13 @@ main > article,
   gap: 6px;
   padding: 16px 20px;
   border-radius: 20px;
-  background: var(--lime);
-  color: var(--obsidian);
+  background: var(--teal-soft);
+  color: var(--ink);
   will-change: transform;
+}
+
+.pstage__next .pslab__label {
+  color: var(--teal);
 }
 
 .pstage__next p:not(.pslab__label) {
@@ -579,14 +574,14 @@ main > article,
 .perspective__focus {
   min-height: 1.5em;
   font-weight: 600;
-  color: var(--lime);
+  color: var(--teal);
   text-align: center;
 }
 
 .perspective__note {
   font-size: var(--fs-support);
   font-weight: 600;
-  color: var(--ice);
+  color: var(--ink-muted);
   text-align: center;
 }
 
@@ -725,8 +720,8 @@ main > article,
 .phone-msg__bubble {
   padding: 12px 18px;
   border-radius: 22px 22px 6px 22px;
-  background: var(--signal);
-  color: var(--white);
+  background: var(--teal);
+  color: var(--on-teal);
   font-size: 16px;
   font-weight: 500;
 }
@@ -736,7 +731,7 @@ main > article,
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--lime);
+  color: var(--ink-muted);
 }
 
 .fact-demo__scenario {
@@ -750,7 +745,7 @@ main > article,
 .fact-demo__hint {
   font-size: var(--fs-support);
   font-weight: 600;
-  color: var(--ice);
+  color: var(--ink-muted);
 }
 
 /*
@@ -788,15 +783,15 @@ main > article,
   min-height: 48px;
   padding: 13px 20px;
   border-radius: var(--r-pill);
-  background: var(--carbon);
-  color: var(--white);
+  background: var(--surface);
+  color: var(--ink);
   font-family: var(--font-display);
   font-size: 18px;
   font-weight: 500;
   line-height: 1.3;
   box-shadow:
-    inset 0 0 0 1px var(--divider-dark),
-    0 20px 40px -24px rgba(0, 0, 0, 0.8);
+    inset 0 0 0 1px var(--line),
+    var(--shadow-raised);
   animation: float calc(5s + var(--i) * 0.9s) ease-in-out infinite alternate;
   transition:
     transform var(--t-ui) var(--ease-out),
@@ -823,22 +818,23 @@ main > article,
 .tile:hover .tile__face {
   transform: translateY(-3px);
   box-shadow:
-    inset 0 0 0 1px var(--steel),
-    0 24px 40px -22px rgba(0, 0, 0, 0.8);
+    inset 0 0 0 1px var(--ink-faint),
+    var(--shadow-lifted);
 }
 
 .tile[aria-pressed='true'] .tile__face {
-  background: var(--signal);
+  background: var(--teal);
+  color: var(--on-teal);
   transform: scale(1.12) translateY(-8px);
   box-shadow:
-    0 0 0 3px var(--lime),
-    0 30px 50px -20px rgba(64, 91, 255, 0.8);
+    0 0 0 3px var(--teal-soft),
+    0 30px 50px -20px var(--teal-glow);
 }
 
 /* The chosen thought becomes the focus; the others step back while it's placed. */
 .fact-demo.is-choosing .tile:not([aria-pressed='true']) .tile__face {
-  background: var(--obsidian);
-  color: var(--ice);
+  background: var(--surface-muted);
+  color: var(--ink-muted);
   transform: scale(0.96);
 }
 
@@ -848,8 +844,10 @@ main > article,
   justify-items: center;
   padding: 16px 20px;
   border-radius: var(--r-lg);
-  background: var(--carbon);
-  box-shadow: inset 0 0 0 1px var(--divider-dark);
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    var(--shadow-raised);
   text-align: center;
   animation: rise var(--t-ui) var(--ease-out);
 }
@@ -890,18 +888,18 @@ main > article,
     box-shadow var(--t-ui) var(--ease-out);
 }
 
-/* Known things rest on solid ground. */
+/* Known things rest on solid ground: a white card with a mint band along the top. */
 .bin--know {
-  background: var(--carbon);
-  box-shadow:
-    inset 0 3px 0 var(--lime),
-    inset 0 0 0 1px var(--divider-dark);
+  background: linear-gradient(var(--mint), var(--mint)) no-repeat 0 0 / 100% 72px, var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-raised);
 }
 
-/* Assumptions float in open space. */
+/* Assumptions float in open space: the same card, with a lavender band and a dashed edge. */
 .bin--assume {
-  background: linear-gradient(rgba(64, 91, 255, 0.1), rgba(64, 91, 255, 0.1)), var(--obsidian);
-  box-shadow: inset 0 0 0 2px rgba(64, 91, 255, 0.55);
+  background: linear-gradient(var(--lavender), var(--lavender)) no-repeat 0 0 / 100% 72px, var(--surface);
+  border: 1px dashed var(--ink-faint);
+  box-shadow: var(--shadow-raised);
 }
 
 .bin__head {
@@ -930,19 +928,20 @@ main > article,
 }
 
 .bin--know .bin__count {
-  background: var(--lime);
-  color: var(--obsidian);
+  background: var(--teal);
+  color: var(--on-teal);
 }
 
 .bin--assume .bin__count {
-  background: var(--signal);
-  color: var(--white);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .bin__hint {
   font-size: 14px;
   font-weight: 600;
-  color: var(--ice);
+  color: var(--ink-muted);
 }
 
 .bin ul {
@@ -957,14 +956,14 @@ main > article,
 
 .fact-demo.is-choosing .bin--know {
   box-shadow:
-    inset 0 3px 0 var(--lime),
-    0 0 0 2px var(--lime);
+    0 0 0 2px var(--teal),
+    var(--shadow-lifted);
 }
 
 .fact-demo.is-choosing .bin--assume {
   box-shadow:
-    inset 0 0 0 2px var(--signal),
-    0 0 40px -6px rgba(64, 91, 255, 0.6);
+    0 0 0 2px var(--teal),
+    0 0 40px -6px var(--teal-glow);
 }
 
 .bin.is-receiving {
@@ -1000,13 +999,13 @@ main > article,
 }
 
 .bin--know .placed {
-  background: var(--obsidian);
-  box-shadow: inset 0 0 0 1px var(--divider-dark);
+  background: var(--surface-muted);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .bin--assume .placed {
-  background: rgba(64, 91, 255, 0.32);
-  outline: 2px dashed rgba(255, 255, 255, 0.7);
+  background: color-mix(in srgb, var(--lavender) 60%, var(--surface));
+  outline: 2px dashed var(--line);
   outline-offset: -2px;
   animation: bob calc(4s + var(--n, 0) * 0.7s) ease-in-out infinite alternate;
 }
@@ -1035,11 +1034,11 @@ main > article,
 }
 
 .bin--know .placed__tag {
-  color: var(--lime);
+  color: var(--teal);
 }
 
 .bin--assume .placed__tag {
-  color: var(--white);
+  color: var(--ink-muted);
 }
 
 /* The thinking habit behind a guess, under it. */
@@ -1049,10 +1048,10 @@ main > article,
   margin-top: 6px;
   padding: 3px 10px;
   border-radius: var(--r-pill);
-  background: var(--obsidian);
+  background: var(--teal-soft);
   font-size: 13px;
   font-weight: 600;
-  color: var(--ice);
+  color: var(--teal);
 }
 
 .placed__move {
@@ -1063,20 +1062,21 @@ main > article,
   border-radius: var(--r-pill);
   font-size: 13px;
   font-weight: 700;
-  color: var(--white);
-  background: rgba(255, 255, 255, 0.1);
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
   transition: background-color var(--t-button) var(--ease-out);
 }
 
 .placed__move:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--teal-soft);
 }
 
 .fact-demo__feedback {
   min-height: 1.6em;
   font-weight: 600;
   text-align: center;
-  color: var(--white);
+  color: var(--ink);
 }
 
 .fact-demo__end {
@@ -1093,7 +1093,7 @@ main > article,
   line-height: var(--lh-sub);
   letter-spacing: var(--track-sub);
   font-weight: 600;
-  color: var(--lime);
+  color: var(--teal);
   max-width: 28ch;
 }
 
@@ -1128,11 +1128,11 @@ main > article,
   max-width: 400px;
   padding: 22px 22px 26px;
   border-radius: 36px;
-  background: var(--carbon);
+  background: var(--surface);
   text-align: left;
   box-shadow:
-    inset 0 0 0 1px var(--divider-dark),
-    0 60px 90px -40px rgba(0, 0, 0, 0.8);
+    inset 0 0 0 1px var(--line),
+    var(--shadow-lifted);
 }
 
 .call__top {
@@ -1144,7 +1144,7 @@ main > article,
 }
 
 .call__time {
-  color: var(--ice);
+  color: var(--ink-muted);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
@@ -1153,10 +1153,10 @@ main > article,
   margin-left: auto;
   padding: 4px 10px;
   border-radius: var(--r-pill);
-  background: var(--obsidian);
+  background: var(--surface-muted);
   font-size: 12px;
   font-weight: 700;
-  color: var(--ice);
+  color: var(--ink-muted);
 }
 
 .call__wave {
@@ -1171,29 +1171,29 @@ main > article,
   width: 4px;
   height: 64px;
   border-radius: 2px;
-  background: var(--steel);
+  background: var(--ink-faint);
   transform: scaleY(0.06);
   transition:
     background-color var(--t-ui) var(--ease-out),
     transform var(--t-ui) var(--ease-out);
 }
 
-/* Whoever is talking moves the voice: the guide in white, you in lime. */
+/* Whoever is talking moves the voice: the guide in deep teal, you in the brighter teal. */
 [data-speaker='guide'] .call__wave span,
 [data-speaker='you'] .call__wave span {
-  background: var(--white);
+  background: var(--teal);
   animation: voice 0.84s var(--ease-in-out) infinite;
   animation-delay: calc(var(--i) * -0.13s);
 }
 
 [data-speaker='you'] .call__wave span {
-  background: var(--lime);
+  background: var(--teal-bright);
   animation-duration: 0.66s;
 }
 
 /* Between turns it's listening: the bars breathe, barely. */
 [data-speaker='none'] .call__wave span {
-  background: var(--ice);
+  background: var(--ink-faint);
   transform: scaleY(calc(var(--a) * 0.14));
 }
 
@@ -1216,7 +1216,7 @@ main > article,
   letter-spacing: 0.12em;
   text-transform: uppercase;
   text-align: center;
-  color: var(--ice);
+  color: var(--ink-muted);
 }
 
 .call__lines {
@@ -1238,17 +1238,17 @@ main > article,
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--ice);
+  color: var(--ink-muted);
 }
 
 .call-line--you .call-line__who {
-  color: var(--lime);
+  color: var(--teal);
 }
 
 .call-line p {
   font-size: 17px;
   line-height: 1.45;
-  color: var(--white);
+  color: var(--ink);
 }
 
 /*
@@ -1261,7 +1261,7 @@ main > article,
   justify-content: flex-end;
   height: 228px;
   overflow: hidden;
-  mask-image: linear-gradient(to bottom, transparent, #000 34%);
+  mask-image: linear-gradient(to bottom, transparent, var(--ink) 34%);
 }
 
 .call.is-live .call-line:not(.is-on) {
@@ -1299,7 +1299,7 @@ main > article,
   gap: 8px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--ice);
+  color: var(--ink-muted);
 }
 
 .call__control svg {
@@ -1307,18 +1307,19 @@ main > article,
   height: 56px;
   padding: 16px;
   border-radius: 50%;
-  background: var(--obsidian);
+  background: var(--surface-muted);
   fill: none;
-  stroke: var(--white);
+  stroke: var(--ink);
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
+/* End is the app's own muted warm red, as on any phone. */
 .call__control--end svg {
   padding: 14px;
-  background: var(--white);
-  fill: var(--obsidian);
+  background: #b3261e;
+  fill: var(--on-teal);
   stroke: none;
 }
 
@@ -1331,7 +1332,7 @@ main > article,
   width: 2px;
   height: 36px;
   border-radius: 1px;
-  background: linear-gradient(var(--divider-dark), var(--steel));
+  background: linear-gradient(var(--line), var(--ink-faint));
 }
 
 .call-card {
@@ -1340,13 +1341,11 @@ main > article,
   width: 100%;
   max-width: 380px;
   padding: 22px;
-  border-radius: 24px;
-  background: var(--white);
-  color: var(--obsidian);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  color: var(--ink);
   text-align: left;
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.4),
-    0 60px 100px -50px rgba(64, 91, 255, 0.55);
+  box-shadow: var(--shadow-lifted);
 }
 
 .call-card__head {
@@ -1360,9 +1359,14 @@ main > article,
   letter-spacing: -0.015em;
 }
 
+/* The mark sits in a small teal circle, as on the app's card. */
 .call-card__head .mark {
   width: 26px;
   height: 26px;
+  padding: 5px;
+  border-radius: 50%;
+  background: var(--teal);
+  color: var(--on-teal);
 }
 
 .call-card__rows {
@@ -1375,7 +1379,7 @@ main > article,
   gap: 3px;
   padding: 11px 15px;
   border-radius: 14px;
-  background: var(--cloud);
+  background: var(--surface-muted);
 }
 
 .call-card__row dt {
@@ -1384,7 +1388,7 @@ main > article,
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--signal);
+  color: var(--ink-muted);
 }
 
 .call-card__row dd {
@@ -1393,17 +1397,28 @@ main > article,
   font-weight: 500;
 }
 
+/* The assumption is set apart: a lavender tint behind a dashed edge. */
 .call-card__row--assume {
-  background: transparent;
-  outline: 2px dashed rgba(64, 91, 255, 0.55);
+  background: color-mix(in srgb, var(--lavender) 60%, var(--surface));
+  outline: 2px dashed var(--line);
   outline-offset: -2px;
   margin-inline: 12px;
+}
+
+/* Another perspective: a teal rule down its side, its words leaning. */
+.call-card__row--perspective {
+  box-shadow: inset 3px 0 0 var(--teal);
+}
+
+.call-card__row--perspective dd {
+  font-style: italic;
 }
 
 .call-card__next {
   padding: 11px 15px;
   border-radius: 14px;
-  background: var(--lime);
+  background: var(--teal-soft);
+  color: var(--ink);
   font-size: 16px;
   line-height: 1.45;
   font-weight: 600;
@@ -1414,12 +1429,12 @@ main > article,
   white-space: nowrap;
   padding: 4px 10px;
   border-radius: var(--r-pill);
-  background: var(--cloud);
+  background: var(--surface-muted);
   font-family: var(--font-body);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0;
-  color: var(--carbon);
+  color: var(--ink-muted);
 }
 
 /* The thinking habit in an assumption: a way of reading it, never a label for anyone. */
@@ -1429,16 +1444,16 @@ main > article,
   margin-top: 8px;
   padding: 3px 10px;
   border-radius: var(--r-pill);
-  background: rgba(64, 91, 255, 0.12);
+  background: var(--teal-soft);
   font-size: 13px;
   font-weight: 700;
-  color: var(--signal);
+  color: var(--teal);
 }
 
 /*
  * Playing, the card is there from the start, an outline with an empty slot for each row. Each
- * row lands, dark like a thought, as the talk reaches it; when the call ends the card settles
- * into the clear white card.
+ * row lands, a white pill like a thought, as the talk reaches it; when the call ends the card
+ * settles into the finished white card.
  */
 .call.is-live .call-card,
 .call.is-live .call-card__row,
@@ -1459,46 +1474,49 @@ main > article,
 
 .call.is-live:not(.is-carded) .call-card {
   background: transparent;
-  color: var(--white);
-  box-shadow: inset 0 0 0 1px var(--divider-dark);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .call.is-live:not(.is-carded) .call-card__head .mark {
-  color: var(--white);
+  background: var(--surface-muted);
+  color: var(--teal);
 }
 
 .call.is-live:not(.is-carded) .call-card__state {
-  background: var(--carbon);
-  color: var(--ice);
+  background: var(--surface-muted);
+  color: var(--ink-muted);
 }
 
 .call.is-live:not(.is-carded) .call-card__row.is-in,
 .call.is-live:not(.is-carded) .call-card__next.is-in {
-  background: var(--carbon);
-  outline-color: var(--divider-dark);
-  color: var(--white);
+  background: var(--surface);
+  outline-color: var(--line);
+  color: var(--ink);
+  box-shadow: var(--shadow-raised);
 }
 
 .call.is-live:not(.is-carded) .call-card__row.is-in dt {
-  color: var(--lime);
+  color: var(--teal);
 }
 
 .call.is-live:not(.is-carded) .call-card__habit {
-  background: var(--obsidian);
-  color: var(--ice);
+  background: var(--teal-soft);
+  color: var(--teal);
 }
 
 /* A row not reached yet: an empty slot, its title faint, its words not there yet. */
 .call.is-live .call-card__row:not(.is-in),
 .call.is-live .call-card__next:not(.is-in) {
   background: transparent;
-  outline: 1px dashed var(--divider-dark);
+  box-shadow: none;
+  outline: 1px dashed var(--line);
   outline-offset: -1px;
   color: transparent;
 }
 
 .call.is-live .call-card__row:not(.is-in) dt {
-  color: var(--steel);
+  color: var(--ink-faint);
 }
 
 .call.is-live .call-card__row:not(.is-in) dd {
@@ -1530,7 +1548,7 @@ main > article,
   .call__arrow {
     width: 36px;
     height: 2px;
-    background: linear-gradient(to right, var(--divider-dark), var(--steel));
+    background: linear-gradient(to right, var(--line), var(--ink-faint));
   }
 
   .call__replay {
@@ -1555,7 +1573,7 @@ main > article,
   gap: 10px;
   align-content: start;
   padding-top: 22px;
-  border-top: var(--line-dark);
+  border-top: var(--line-rule);
 }
 
 .call-after h3 {
@@ -1570,7 +1588,7 @@ main > article,
 .call-after p {
   max-width: 34ch;
   margin-inline: auto;
-  color: var(--ice);
+  color: var(--ink-muted);
   text-wrap: pretty;
 }
 
@@ -1591,7 +1609,7 @@ main > article,
 .call-start__note {
   font-size: var(--fs-support);
   line-height: var(--lh-support);
-  color: var(--ice);
+  color: var(--ink-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1618,8 +1636,9 @@ main > article,
   align-content: start;
   padding: 18px;
   border-radius: var(--r-md);
-  background: var(--carbon);
-  box-shadow: inset 0 0 0 1px var(--divider-dark);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-raised);
   text-align: left;
 }
 
@@ -1628,13 +1647,13 @@ main > article,
   font-size: 18px;
   line-height: 1.25;
   font-weight: 600;
-  color: var(--white);
+  color: var(--ink);
 }
 
 .habits span {
   font-size: 15px;
   line-height: 1.4;
-  color: var(--ice);
+  color: var(--ink-muted);
 }
 
 @media (min-width: 1024px) {
@@ -1692,8 +1711,8 @@ main > article,
   border-radius: 2px;
   transform: translateX(-50%);
   background:
-    linear-gradient(var(--signal), var(--lime)) no-repeat top / 100% calc(var(--seg, 1) * 100%),
-    var(--divider-dark);
+    linear-gradient(var(--teal), var(--teal-bright)) no-repeat top / 100% calc(var(--seg, 1) * 100%),
+    var(--line);
 }
 
 .process__n {
@@ -1702,22 +1721,24 @@ main > article,
   width: 80px;
   height: 80px;
   border-radius: 50%;
-  background: var(--obsidian);
-  box-shadow: inset 0 0 0 2px var(--divider-dark);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--line);
   font-family: var(--font-display);
   font-size: 26px;
   font-weight: 600;
-  color: var(--steel);
+  color: var(--ink-faint);
   transition:
     color var(--t-ui) var(--ease-out),
+    background-color var(--t-ui) var(--ease-out),
     box-shadow var(--t-ui) var(--ease-out);
 }
 
 .process__step.is-on .process__n {
-  color: var(--lime);
+  color: var(--teal);
+  background: var(--teal-soft);
   box-shadow:
-    inset 0 0 0 2px var(--lime),
-    0 0 50px -6px rgba(217, 243, 106, 0.35);
+    inset 0 0 0 2px var(--teal),
+    0 0 50px -6px var(--teal-glow);
 }
 
 .process__step h3 {
@@ -1730,7 +1751,7 @@ main > article,
 
 .process__step > p {
   max-width: 40ch;
-  color: var(--ice);
+  color: var(--ink-muted);
   text-wrap: balance;
 }
 
@@ -1750,7 +1771,8 @@ main > article,
   max-width: 340px;
   padding: 12px 16px;
   border-radius: 20px 20px 6px 20px;
-  background: var(--signal);
+  background: var(--teal);
+  color: var(--on-teal);
   font-size: 15px;
   text-align: left;
 }
@@ -1760,14 +1782,15 @@ main > article,
   gap: 5px;
   padding: 12px 14px;
   border-radius: 18px;
-  background: var(--carbon);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .sv__typing i {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--ice);
+  background: var(--ink-faint);
   animation: typing 1s infinite ease-in-out;
 }
 
@@ -1800,13 +1823,15 @@ main > article,
 }
 
 .sv__chip--know {
-  background: var(--carbon);
-  box-shadow: inset 0 -2px 0 var(--lime);
+  background: var(--mint);
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--teal);
 }
 
 .sv__chip--guess {
-  background: rgba(64, 91, 255, 0.3);
-  outline: 2px dashed rgba(255, 255, 255, 0.6);
+  background: color-mix(in srgb, var(--lavender) 60%, var(--surface));
+  color: var(--ink);
+  outline: 2px dashed var(--ink-faint);
   outline-offset: -2px;
 }
 
@@ -1860,14 +1885,16 @@ main > article,
 }
 
 .sv__face--front {
-  background: var(--carbon);
-  color: var(--ice);
-  box-shadow: inset 0 0 0 1px var(--divider-dark);
+  background: var(--surface);
+  color: var(--ink-muted);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    var(--shadow-raised);
 }
 
 .sv__face--back {
-  background: var(--signal);
-  color: var(--white);
+  background: var(--teal);
+  color: var(--on-teal);
   transform: rotateX(180deg);
 }
 
@@ -1876,16 +1903,16 @@ main > article,
   border-radius: var(--r-pill);
   font-weight: 600;
   font-size: 15px;
-  box-shadow: inset 0 0 0 1px var(--divider-dark);
-  background: var(--obsidian);
+  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--surface);
   transition:
     background-color var(--t-ui) var(--ease-out),
     color var(--t-ui) var(--ease-out);
 }
 
 .process__step.is-on .sv--next span:first-child {
-  background: var(--lime);
-  color: var(--obsidian);
+  background: var(--teal);
+  color: var(--on-teal);
   box-shadow: none;
 }
 
@@ -1905,42 +1932,49 @@ main > article,
   width: 100%;
   max-width: 600px;
   padding: 26px;
-  border-radius: 26px;
-  background: var(--white);
-  color: var(--obsidian);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  color: var(--ink);
   text-align: left;
   transform-style: preserve-3d;
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.4),
-    0 80px 120px -50px rgba(64, 91, 255, 0.55);
+  box-shadow: var(--shadow-lifted);
 }
 
+/* The head is a soft teal band, as on the app's card, with the mark in a small teal circle. */
 .clarity-card__head {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding-bottom: 16px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  border-radius: var(--r-md);
+  background: var(--teal-soft);
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 19px;
   letter-spacing: -0.015em;
+  color: var(--ink);
 }
 
 .clarity-card__head .mark {
   width: 28px;
   height: 28px;
-  color: var(--obsidian);
+  padding: 6px;
+  border-radius: 50%;
+  background: var(--teal);
+  color: var(--on-teal);
 }
 
 .clarity-card__tag {
   margin-left: auto;
   padding: 5px 12px;
   border-radius: var(--r-pill);
-  background: var(--cloud);
+  background: var(--surface);
   font-family: var(--font-body);
   font-size: 12px;
   font-weight: 700;
-  color: var(--carbon);
+  letter-spacing: 0;
+  color: var(--teal);
 }
 
 .clarity-card__rows {
@@ -1953,7 +1987,7 @@ main > article,
   gap: 3px;
   padding: 12px 16px;
   border-radius: 14px;
-  background: var(--cloud);
+  background: var(--surface-muted);
   will-change: transform;
 }
 
@@ -1963,7 +1997,7 @@ main > article,
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--signal);
+  color: var(--ink-muted);
 }
 
 .card-row dd {
@@ -1972,20 +2006,29 @@ main > article,
   font-weight: 500;
 }
 
-/* An assumption, set apart from what's known. */
+/* An assumption, set apart from what's known: a lavender tint behind a dashed edge. */
 .card-row--assume {
-  background: transparent;
-  outline: 2px dashed rgba(64, 91, 255, 0.55);
+  background: color-mix(in srgb, var(--lavender) 60%, var(--surface));
+  outline: 2px dashed var(--line);
   outline-offset: -2px;
   margin-inline: 14px;
 }
 
+/* Another perspective: a teal rule down its side, its words leaning. */
+.card-row--perspective {
+  box-shadow: inset 3px 0 0 var(--teal);
+}
+
+.card-row--perspective dd {
+  font-style: italic;
+}
+
 .card-row--next {
-  background: var(--lime);
+  background: var(--teal-soft);
 }
 
 .card-row--next dt {
-  color: var(--obsidian);
+  color: var(--teal);
 }
 
 .card-row--next dd {
@@ -1993,8 +2036,8 @@ main > article,
 }
 
 /*
- * While it assembles, the card is an outline and its sections are dark fragments, like the
- * thoughts they came from. When the last one lands, it all settles into the clear card.
+ * While it assembles, the card is an outline and its sections are white fragments, like the
+ * thoughts they came from. When the last one lands, it all settles into the finished card.
  */
 .clarity-card,
 .card-row,
@@ -2012,7 +2055,7 @@ main > article,
 
 .clarity.is-assembling .clarity-card {
   background: transparent;
-  box-shadow: inset 0 0 0 1px var(--steel);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .clarity.is-assembling .clarity-card__head {
@@ -2020,19 +2063,21 @@ main > article,
 }
 
 .clarity.is-assembling .card-row {
-  background: var(--carbon);
-  color: var(--white);
-  box-shadow: inset 0 0 0 1px var(--divider-dark);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    var(--shadow-raised);
 }
 
 .clarity.is-assembling .card-row dt {
-  color: var(--lime);
+  color: var(--teal);
 }
 
 .clarity.is-assembling .card-row--assume {
   background: transparent;
   box-shadow: none;
-  outline-color: rgba(255, 255, 255, 0.6);
+  outline-color: var(--ink-faint);
 }
 
 /* Before it assembles, the card and its rows wait out of sight. */
@@ -2165,13 +2210,13 @@ main > article,
 }
 
 .timer__track {
-  fill: var(--carbon);
+  fill: var(--surface);
   stroke: none;
 }
 
 .timer__progress {
   fill: none;
-  stroke: var(--signal);
+  stroke: var(--teal);
   stroke-width: 12;
   stroke-linecap: round;
   transform: rotate(-90deg);
@@ -2181,7 +2226,7 @@ main > article,
 }
 
 .timer__ticks line {
-  stroke: var(--steel);
+  stroke: var(--line);
   stroke-width: 2.5;
   stroke-linecap: round;
   transition:
@@ -2190,11 +2235,11 @@ main > article,
 }
 
 .timer__ticks line.is-done {
-  stroke: var(--ice);
+  stroke: var(--ink-faint);
 }
 
 .timer__ticks line.is-now {
-  stroke: var(--lime);
+  stroke: var(--teal);
   stroke-width: 5;
 }
 
@@ -2214,11 +2259,11 @@ main > article,
   min-height: 1.6em;
   font-family: var(--font-display);
   font-size: 20px;
-  color: var(--ice);
+  color: var(--ink-muted);
 }
 
 .timer.is-finished .timer__status {
-  color: var(--lime);
+  color: var(--teal);
 }
 
 .timer__controls {
@@ -2255,7 +2300,7 @@ main > article,
 }
 
 .h-statement__accent {
-  color: var(--lime);
+  color: var(--teal);
 }
 
 .philosophy__title {
@@ -2279,7 +2324,7 @@ main > article,
   font-family: var(--font-display);
   font-size: 18px;
   font-weight: 600;
-  color: var(--lime);
+  color: var(--teal);
   padding-top: 2px;
 }
 
@@ -2293,7 +2338,7 @@ main > article,
 }
 
 .statements p {
-  color: var(--ice);
+  color: var(--ink-muted);
 }
 
 @media (min-width: 768px) {
@@ -2341,14 +2386,16 @@ main > article,
   align-content: start;
   padding: 32px;
   border-radius: var(--r-lg);
-  background: var(--carbon);
-  box-shadow: inset 0 0 0 1px var(--divider-dark);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-raised);
 }
 
+/* Plus sits a little higher, on a warm peach tint behind a teal edge. */
 .plan--plus {
-  box-shadow:
-    inset 0 0 0 1px var(--divider-dark),
-    inset 0 3px 0 var(--lime);
+  background: var(--peach-soft);
+  border-color: var(--teal);
+  box-shadow: var(--shadow-lifted);
 }
 
 .plan__name {
@@ -2374,7 +2421,7 @@ main > article,
 }
 
 .plan--plus .plan__price span {
-  color: var(--lime);
+  color: var(--teal);
 }
 
 .plan__price small,
@@ -2382,7 +2429,7 @@ main > article,
   font-family: var(--font-body);
   font-size: var(--fs-support);
   font-weight: 600;
-  color: var(--ice);
+  color: var(--ink-muted);
 }
 
 .plan__alt {
@@ -2397,7 +2444,7 @@ main > article,
   display: grid;
   gap: 12px;
   padding: 20px 0 8px;
-  border-top: 1px solid var(--divider-dark);
+  border-top: 1px solid var(--line);
   font-weight: 500;
 }
 
@@ -2414,7 +2461,7 @@ main > article,
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: var(--signal);
+  background: var(--teal);
 }
 
 .plan__list li::after {
@@ -2424,25 +2471,25 @@ main > article,
   top: calc(0.2em + 5px);
   width: 8px;
   height: 4px;
-  border-left: 2px solid var(--white);
-  border-bottom: 2px solid var(--white);
+  border-left: 2px solid var(--on-teal);
+  border-bottom: 2px solid var(--on-teal);
   transform: rotate(-45deg);
 }
 
 .plan--plus .plan__list li::before {
-  background: var(--lime);
+  background: var(--teal);
 }
 
 .plan--plus .plan__list li::after {
-  border-color: var(--obsidian);
+  border-color: var(--on-teal);
 }
 
 .plan__status {
   padding: 14px 16px;
   border-radius: var(--r-md);
-  background: var(--obsidian);
+  background: var(--surface-muted);
   font-size: var(--fs-support);
-  color: var(--ice);
+  color: var(--ink-muted);
 }
 
 .pricing__more {
@@ -2454,7 +2501,7 @@ main > article,
   gap: 10px;
   max-width: 720px;
   margin: 40px auto 0;
-  color: var(--ice);
+  color: var(--ink-muted);
   font-size: var(--fs-support);
   text-align: center;
 }
@@ -2482,7 +2529,7 @@ main > article,
   font-size: var(--fs-sub);
   line-height: var(--lh-sub);
   font-weight: 600;
-  color: var(--lime);
+  color: var(--teal);
 }
 
 @media (max-width: 1023px) {
@@ -2522,7 +2569,7 @@ main > article,
   line-height: 0.85;
   font-weight: 600;
   letter-spacing: -0.06em;
-  color: var(--lime);
+  color: var(--teal);
 }
 
 .chapter-block .lead {
@@ -2530,13 +2577,13 @@ main > article,
   max-width: 720px;
   font-size: var(--fs-sub);
   line-height: 1.4;
-  color: var(--white);
+  color: var(--ink);
 }
 
 .chapter-block .copy {
   max-width: 680px;
   margin-inline: auto;
-  color: var(--ice);
+  color: var(--ink-muted);
   text-wrap: pretty;
 }
 
@@ -2552,7 +2599,7 @@ main > article,
 
 .big-quote em {
   font-style: normal;
-  color: var(--lime);
+  color: var(--teal);
 }
 
 /* Vision: one event, four stories spreading out as you scroll. */
@@ -2567,7 +2614,8 @@ main > article,
 .stories__event {
   padding: 18px 26px;
   border-radius: 24px 24px 6px 24px;
-  background: var(--signal);
+  background: var(--teal);
+  color: var(--on-teal);
   font-family: var(--font-display);
   font-size: clamp(22px, 2.4vw, 32px);
   font-weight: 600;
@@ -2584,8 +2632,10 @@ main > article,
 .stories__list li {
   padding: 16px 22px;
   border-radius: var(--r-pill);
-  background: var(--carbon);
-  box-shadow: inset 0 0 0 1px var(--divider-dark);
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    var(--shadow-raised);
   font-family: var(--font-display);
   font-size: 19px;
   font-weight: 500;
@@ -2609,7 +2659,7 @@ main > article,
 
 .stories__note {
   max-width: 600px;
-  color: var(--ice);
+  color: var(--ink-muted);
 }
 
 .contrast {
@@ -2648,24 +2698,27 @@ main > article,
   letter-spacing: -0.03em;
 }
 
+/* What's known: a white slab with a mint band along the top. */
 .contrast__slab--fact {
-  background: var(--carbon);
-  box-shadow: inset 0 3px 0 var(--lime);
+  background: linear-gradient(var(--mint), var(--mint)) no-repeat 0 0 / 100% 6px, var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-raised);
 }
 
 .contrast__slab--fact h3 {
-  color: var(--lime);
+  color: var(--teal);
 }
 
+/* What's guessed: a lavender tint behind a dashed edge, a little off true. */
 .contrast__slab--guess {
-  background: linear-gradient(rgba(64, 91, 255, 0.16), rgba(64, 91, 255, 0.16)), var(--obsidian);
-  outline: 2px dashed rgba(64, 91, 255, 0.7);
+  background: color-mix(in srgb, var(--lavender) 60%, var(--surface));
+  outline: 2px dashed var(--ink-faint);
   outline-offset: -2px;
   rotate: -1.2deg;
 }
 
 .contrast__slab--guess h3 {
-  color: var(--ice);
+  color: var(--ink-muted);
 }
 
 .principles {
@@ -2686,7 +2739,7 @@ main > article,
   font-family: var(--font-display);
   font-size: 18px;
   font-weight: 600;
-  color: var(--lime);
+  color: var(--teal);
 }
 
 .principles h3 {
@@ -2699,7 +2752,7 @@ main > article,
 }
 
 .principles p {
-  color: var(--ice);
+  color: var(--ink-muted);
   max-width: 52ch;
 }
 
@@ -2722,7 +2775,7 @@ main > article,
 
 .step__copy p:not(.lead):not(.step__n) {
   max-width: 60ch;
-  color: var(--ice);
+  color: var(--ink-muted);
 }
 
 .step__n {
@@ -2731,19 +2784,19 @@ main > article,
   line-height: 0.85;
   font-weight: 600;
   letter-spacing: -0.06em;
-  color: var(--lime);
+  color: var(--teal);
 }
 
 .device {
   width: 100%;
   max-width: 640px;
   border-radius: 28px;
-  background: var(--carbon);
+  background: var(--surface);
   overflow: hidden;
   text-align: left;
   box-shadow:
-    inset 0 0 0 1px var(--divider-dark),
-    0 60px 90px -40px rgba(0, 0, 0, 0.8);
+    inset 0 0 0 1px var(--line),
+    var(--shadow-lifted);
 }
 
 .device__bar {
@@ -2751,7 +2804,7 @@ main > article,
   align-items: center;
   gap: 10px;
   padding: 16px 22px;
-  background: var(--obsidian);
+  background: var(--surface-muted);
   font-weight: 600;
   font-size: 15px;
 }
@@ -2759,16 +2812,17 @@ main > article,
 .device__bar .mark {
   width: 22px;
   height: 22px;
+  color: var(--teal);
 }
 
 .device__tag {
   margin-left: auto;
   padding: 4px 10px;
   border-radius: var(--r-pill);
-  background: var(--carbon);
+  background: var(--surface);
   font-size: 12px;
   font-weight: 700;
-  color: var(--ice);
+  color: var(--ink-muted);
 }
 
 .device__body {
@@ -2790,13 +2844,15 @@ main > article,
 .bubble--guide {
   justify-self: start;
   border-bottom-left-radius: 6px;
-  background: var(--obsidian);
+  background: var(--surface-muted);
+  color: var(--ink);
 }
 
 .bubble--you {
   justify-self: end;
   border-bottom-right-radius: 6px;
-  background: var(--signal);
+  background: var(--teal);
+  color: var(--on-teal);
 }
 
 .bubble--typing {
@@ -2809,7 +2865,7 @@ main > article,
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--ice);
+  background: var(--ink-faint);
   animation: typing 1s infinite ease-in-out;
 }
 
@@ -2847,7 +2903,7 @@ main > article,
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--ice);
+  color: var(--ink-muted);
 }
 
 .tag-list {
@@ -2860,15 +2916,16 @@ main > article,
 .tag-list li {
   padding: 12px 22px;
   border-radius: var(--r-pill);
-  background: var(--lime);
-  color: var(--obsidian);
+  background: var(--butter);
+  color: var(--ink);
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 20px;
 }
 
 .tag-list--quiet li {
-  background: var(--white);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .next-steps {
@@ -2882,16 +2939,16 @@ main > article,
 .next-steps li {
   padding: 16px 22px;
   border-radius: var(--r-pill);
-  background: var(--carbon);
-  box-shadow: inset 0 0 0 1px var(--divider-dark);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
   font-family: var(--font-display);
   font-size: 19px;
   font-weight: 600;
 }
 
 .next-steps li:first-child {
-  background: var(--lime);
-  color: var(--obsidian);
+  background: var(--teal);
+  color: var(--on-teal);
   box-shadow: none;
 }
 
@@ -2930,18 +2987,20 @@ main > article,
   min-height: 44px;
   padding: 0 18px;
   border-radius: var(--r-pill);
-  border: 1px solid var(--steel);
+  border: 1px solid var(--line);
   font-size: 15px;
   font-weight: 600;
-  color: var(--white);
+  color: var(--ink);
+  background: var(--surface);
   transition:
     background-color var(--t-ui) var(--ease-out),
     border-color var(--t-ui) var(--ease-out),
+    color var(--t-ui) var(--ease-out),
     transform var(--t-button) var(--ease-out);
 }
 
 .filter:hover {
-  border-color: var(--white);
+  border-color: var(--teal);
 }
 
 .filter:active {
@@ -2949,8 +3008,9 @@ main > article,
 }
 
 .filter[aria-pressed='true'] {
-  background: var(--signal);
-  border-color: var(--signal);
+  color: var(--on-teal);
+  background: var(--teal);
+  border-color: var(--teal);
 }
 
 .journal__search {
@@ -2967,7 +3027,7 @@ main > article,
   height: 18px;
   margin-top: -9px;
   fill: none;
-  stroke: var(--ice);
+  stroke: var(--ink-muted);
   stroke-width: 2;
   stroke-linecap: round;
 }
@@ -2977,9 +3037,9 @@ main > article,
   min-height: 50px;
   padding: 0 16px 0 44px;
   border-radius: var(--r-pill);
-  border: 1px solid var(--steel);
-  background: var(--carbon);
-  color: var(--white);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
   font-size: 16px;
   transition:
     border-color var(--t-ui) var(--ease-out),
@@ -2987,13 +3047,13 @@ main > article,
 }
 
 .journal__search input::placeholder {
-  color: var(--ice);
+  color: var(--ink-muted);
 }
 
 .journal__search input:focus {
   outline: none;
-  border-color: var(--lime);
-  box-shadow: 0 0 0 3px rgba(217, 243, 106, 0.3);
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px var(--teal-soft);
 }
 
 .journal__latest {
@@ -3030,7 +3090,7 @@ main > article,
   padding: 32px 0;
   font-weight: 600;
   text-align: center;
-  color: var(--ice);
+  color: var(--ink-muted);
 }
 
 .journal__empty[hidden],
@@ -3043,9 +3103,11 @@ main > article,
   grid-template-rows: auto 1fr;
   height: 100%;
   border-radius: var(--r-lg);
-  background: var(--carbon);
+  background: var(--surface);
   overflow: hidden;
-  box-shadow: inset 0 0 0 1px var(--divider-dark);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    var(--shadow-raised);
   transition:
     transform var(--t-ui) var(--ease-out),
     box-shadow var(--t-ui) var(--ease-out);
@@ -3054,14 +3116,14 @@ main > article,
 .article-card a:hover {
   transform: translateY(-4px);
   box-shadow:
-    inset 0 0 0 1px var(--steel),
-    0 40px 60px -30px rgba(0, 0, 0, 0.7);
+    inset 0 0 0 1px var(--line),
+    var(--shadow-lifted);
 }
 
 .article-card__cover {
   display: block;
   aspect-ratio: 16 / 10;
-  background: var(--obsidian);
+  background: var(--surface-muted);
   overflow: hidden;
 }
 
@@ -3090,14 +3152,14 @@ main > article,
   align-items: center;
   font-size: 13px;
   font-weight: 700;
-  color: var(--ice);
+  color: var(--ink-muted);
 }
 
 .article-card__category {
   padding: 4px 10px;
   border-radius: var(--r-pill);
-  background: var(--lime);
-  color: var(--obsidian);
+  background: var(--teal-soft);
+  color: var(--teal);
 }
 
 .article-card h3 {
@@ -3109,7 +3171,7 @@ main > article,
 }
 
 .article-card__body > p {
-  color: var(--ice);
+  color: var(--ink-muted);
   font-size: var(--fs-support);
 }
 
@@ -3120,7 +3182,7 @@ main > article,
   margin-top: 4px;
   font-weight: 700;
   font-size: var(--fs-support);
-  color: var(--lime);
+  color: var(--teal);
 }
 
 .article-card__more::after {
@@ -3195,7 +3257,9 @@ main > article,
   aspect-ratio: 16 / 8;
   border-radius: var(--r-lg);
   overflow: hidden;
-  box-shadow: inset 0 0 0 1px var(--divider-dark);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    var(--shadow-raised);
 }
 
 .crumbs {
@@ -3205,14 +3269,14 @@ main > article,
   gap: 10px;
   font-size: var(--fs-support);
   font-weight: 600;
-  color: var(--ice);
+  color: var(--ink-muted);
 }
 
 .crumbs a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--lime);
+  color: var(--teal);
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -3223,7 +3287,7 @@ main > article,
   justify-content: center;
   gap: 8px;
   font-size: var(--fs-support);
-  color: var(--ice);
+  color: var(--ink-muted);
 }
 
 .article__layout {
@@ -3245,21 +3309,19 @@ main > article,
   max-width: 700px;
   padding: 30px;
   border-radius: var(--r-lg);
-  background: var(--carbon);
-  box-shadow:
-    inset 0 0 0 1px var(--divider-dark),
-    inset 0 3px 0 var(--lime);
+  background: var(--teal-soft);
+  box-shadow: inset 0 0 0 1px var(--line);
   text-align: center;
 }
 
 .article__cta p:not(.label) {
-  color: var(--ice);
+  color: var(--ink-muted);
 }
 
 .prose {
   font-size: var(--fs-body);
   line-height: 1.78;
-  color: var(--cloud);
+  color: var(--ink);
 }
 
 .prose > * + * {
@@ -3273,7 +3335,7 @@ main > article,
   line-height: 1.2;
   letter-spacing: -0.02em;
   font-weight: 600;
-  color: var(--white);
+  color: var(--ink);
 }
 
 .prose h3 {
@@ -3282,7 +3344,7 @@ main > article,
   font-size: 22px;
   line-height: 1.3;
   font-weight: 600;
-  color: var(--white);
+  color: var(--ink);
 }
 
 .prose ul,
@@ -3301,17 +3363,17 @@ main > article,
 }
 
 .prose li::marker {
-  color: var(--lime);
+  color: var(--teal);
   font-weight: 700;
 }
 
 .prose strong {
   font-weight: 700;
-  color: var(--white);
+  color: var(--ink);
 }
 
 .prose a {
-  color: var(--lime);
+  color: var(--teal);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -3320,9 +3382,10 @@ main > article,
 .prose blockquote {
   padding: 22px 26px;
   border-radius: var(--r-md);
-  background: var(--carbon);
-  box-shadow: inset 3px 0 0 var(--lime);
+  background: var(--surface-muted);
+  box-shadow: inset 3px 0 0 var(--teal);
   font-family: var(--font-display);
+  font-style: italic;
   font-size: 21px;
   line-height: 1.45;
 }
@@ -3355,7 +3418,7 @@ main > article,
 }
 
 .legal p {
-  color: var(--cloud);
+  color: var(--ink-muted);
 }
 
 .notice {
@@ -3363,18 +3426,21 @@ main > article,
   gap: 10px;
   padding: 26px 28px;
   border-radius: var(--r-lg);
-  background: var(--carbon);
-  box-shadow: inset 0 3px 0 var(--lime);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow:
+    inset 0 3px 0 var(--teal),
+    var(--shadow-raised);
 }
 
 .notice h2 {
   margin-top: 0;
   font-size: var(--fs-sub);
-  color: var(--lime);
+  color: var(--teal);
 }
 
 .notice p {
-  color: var(--ice);
+  color: var(--ink-muted);
 }
 
 .legal__cta {
@@ -3391,15 +3457,17 @@ main > article,
 .help-lines li {
   padding: 16px 18px;
   border-radius: var(--r-md);
-  background: var(--carbon);
-  box-shadow: inset 0 0 0 1px var(--divider-dark);
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    var(--shadow-raised);
 }
 
 .help-lines a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--lime);
+  color: var(--teal);
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -3433,13 +3501,17 @@ main > article,
 
 .faq__item {
   border-radius: var(--r-md);
-  background: var(--carbon);
-  box-shadow: inset 0 0 0 1px var(--divider-dark);
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    var(--shadow-raised);
   transition: box-shadow var(--t-ui) var(--ease-out);
 }
 
 .faq__item.is-open {
-  box-shadow: inset 0 0 0 2px var(--lime);
+  box-shadow:
+    inset 0 0 0 2px var(--teal),
+    var(--shadow-raised);
 }
 
 .faq__q {
@@ -3454,7 +3526,7 @@ main > article,
   font-size: 18px;
   font-weight: 700;
   line-height: 1.4;
-  color: var(--white);
+  color: var(--ink);
 }
 
 .faq__icon {
@@ -3463,8 +3535,8 @@ main > article,
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--signal);
-  color: var(--white);
+  background: var(--teal-soft);
+  color: var(--teal);
   transition:
     background-color var(--t-ui) var(--ease-out),
     transform var(--t-ui) var(--ease-out);
@@ -3492,8 +3564,8 @@ main > article,
 }
 
 .faq__q[aria-expanded='true'] .faq__icon {
-  background: var(--lime);
-  color: var(--obsidian);
+  background: var(--teal);
+  color: var(--on-teal);
 }
 
 .faq__q[aria-expanded='true'] .faq__icon::after {
@@ -3519,7 +3591,7 @@ main > article,
   display: grid;
   gap: 12px;
   padding: 0 22px;
-  color: var(--ice);
+  color: var(--ink-muted);
 }
 
 .faq__inner > *:last-child {
@@ -3527,8 +3599,9 @@ main > article,
 }
 
 .faq__inner .help-lines li {
-  background: var(--obsidian);
-  color: var(--white);
+  background: var(--surface-muted);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .chapter.section--flush-top {
@@ -3572,16 +3645,16 @@ body:not(.page-home) main > .chapter + .chapter {
   width: 44px;
   height: 44px;
   border-radius: var(--r-pill);
-  color: var(--white);
-  box-shadow: inset 0 0 0 1px var(--divider-dark);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
   transition:
     background-color var(--t-button) var(--ease-out),
     box-shadow var(--t-button) var(--ease-out);
 }
 
 .motion-toggle:hover {
-  background: rgba(255, 255, 255, 0.08);
-  box-shadow: inset 0 0 0 1px var(--steel);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--ink-faint);
 }
 
 .motion-toggle svg {
@@ -3610,13 +3683,15 @@ body:not(.page-home) main > .chapter + .chapter {
   left: 50%;
   padding: 6px 10px;
   border-radius: var(--r-sm, 8px);
-  background: var(--carbon);
-  box-shadow: inset 0 0 0 1px var(--divider-dark);
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    var(--shadow-floating);
   font-size: 13px;
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
-  color: var(--white);
+  color: var(--ink);
   opacity: 0;
   visibility: hidden;
   transform: translate(-50%, -4px);

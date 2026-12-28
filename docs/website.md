@@ -23,36 +23,56 @@ and the journal's articles are the places for longer text.
 ## The design: one continuous story, from a clutter of thoughts to clarity
 
 The site tells one idea: one small moment sets off a crowd of thoughts, and they gradually become
-a clearer picture. The palette and fonts are fixed by the owner's brief; the way they're applied
-is what makes the site.
+a clearer picture. It looks like the app, because it is the app's own theme: one warm, light sheet
+of paper, white things on it, one deep teal, soft pastels as light, and a soft serif for what
+matters. Someone arriving upset should find it calm, modern and private, never loud.
 
-- **One continuous background.** Every page is Obsidian from top to bottom, footer included. No
-  section paints a background of its own (no light, Carbon or blue bands); depth comes only from
-  the Thought Field's light, particles and lines. A test checks that nothing under `main` paints
-  one.
+- **One continuous background.** Every page is Paper from top to bottom, footer included. No
+  section paints a background of its own (no bands, no dark blocks); depth comes from white
+  surfaces with warm shadows and from the Thought Field's soft pastel light. A test checks that
+  nothing under `main` paints one.
 - **One centre line.** Content sits in a 1240px container (60px side padding on desktop, 36px on
   tablets, 22px on phones). Headings are centred and at most 900px wide, supporting text at most
-  720px, and every demo and visual is centred under them. There is no split hero.
-- **Colours**, exactly, in `website/src/styles/tokens.css`: Obsidian `#11151D`, Carbon `#202734`,
-  Cloud `#F2F4F5`, Pure White, Signal Blue `#405BFF`, Voltage Lime `#D9F36A`, Ice `#C7DCEC`,
-  Steel `#778391`, Divider `#D5DAE0`, Dark Divider `#343E4B`. Carbon is for solid surfaces (cards,
-  bins, plans, questions); they're opaque, so the field passes behind them, never through them.
-  Signal Blue is every primary button and every "possible reading"; Voltage Lime marks the few
-  things that matter most (a label, a next step, a known fact). Text on Obsidian is white or Ice;
-  Steel is only for the faintest, furthest thoughts and borders. The Clarity Card is the one white
-  object, and reads in Obsidian on Cloud.
-- **Type**: Space Grotesk 600 for headings and the thoughts, Inter for everything else, both
-  variable and self-hosted in `website/fonts/` (from `@fontsource-variable`, OFL).
+  720px, and every demo and visual is centred under them. There is no split hero; the session is
+  the one two-column passage, and only from 1024px.
+- **Colours**, exactly the app's (`src/presentation/theme/colors.ts`), in
+  `website/src/styles/tokens.css`: Paper `#FAF8F5`, Surface white, Surface Muted `#F1EDE7`, Line
+  `#E2DCD3`, Ink `#1F1D1A`, Ink Muted `#625C53`, Ink Faint `#8F887D` (decoration and borders
+  only), Teal `#2F6B6F` with Teal Soft `#E3EFEF` and Teal Bright `#4C9296`, the Stage `#123F43`
+  (the deep teal panel) and the pastels Peach, Mint, Lavender, Butter and Rose. Teal is every
+  primary button, every label and the "You:" message; the pastels tint what's known (mint), what's
+  guessed (lavender) and what matters (butter), and glow softly behind things; they never carry
+  text. No red or green judgment colours. Shadows are warm (`rgba(43, 33, 24, …)`), never grey.
+- **Type**: Fraunces 600 (the app's heading face, with its optical sizes) for headings, the
+  thoughts and the wordmark; Inter for everything else; both variable and self-hosted in
+  `website/fonts/` (from `@fontsource-variable`, OFL).
 - **The Untangle mark**: one thread in a knot that pulls out into a straight line, the app's own
   icon (`mark()` in `website/src/layout.mjs`, the same path as
   `src/presentation/components/untangle-mark.tsx`). It is the only logo. The favicon and touch
   icons are the app icon itself, the thread in lilac to peach on deep teal (`appIcon()`). The
-  footer sets the wordmark large in Signal Blue.
+  footer sets the wordmark large in Teal Soft.
 - **Motion**: the Thought Field's own engine for the field, GSAP and ScrollTrigger for the
   sequences, CSS transitions for everything else (160ms buttons, 240ms UI, 280ms the menu,
-  500–800ms sections). Scroll is never hijacked. On the homepage one thing is held on screen
-  (CSS sticky) while the story plays it: the Clarity Card, while it assembles. Reduced motion
-  turns every sequence off; every demo still works.
+  500–800ms sections), all eased out with no bounce. Scroll is never hijacked. On the homepage
+  two things are held on screen (CSS sticky) while the story plays them: the phone, while a
+  session plays in it, and the Clarity Card, while it assembles. Reduced motion turns every
+  sequence off; every demo still works.
+
+## The session, in the phone
+
+Right after the hero, one phone is held on screen while six moments of a Clarity Session scroll
+past it (`session()` in `website/src/components.mjs`, `website/src/styles/session.css`), each the
+app's own screen drawn in real text, never a picture: Home (a thought for today, Start a chat),
+the first message, the guide's one question, what's known on mint apart from what's guessed on
+lavender with its thinking habit, the Clarity Card, and the same conversation as a call. One
+short line beside each (`SESSION_STEPS`). Reaching a step (`data-story-mark="session-k"`, when
+its top passes the middle of the screen) swaps the phone to its screen with a fade and a small
+settle, and the screen's pieces come up in turn; earlier screens step back behind. It follows the
+story's progress, the same both ways. The phone is `aria-hidden` and takes no tap or tab stop;
+the steps carry the words. With reduced motion, or without the story, the phone shows the card
+and every step reads. On phones the phone takes the top of the screen and each step the room
+under it; from 1024px the steps run down the left and the phone holds on the right, drawn a
+little smaller on short windows so it's always whole.
 
 ## The Thought Field
 
@@ -106,7 +126,7 @@ On the homepage the field is one fixed layer behind the whole page (`aria-hidden
 tap), and the whole page tells one story with **one master controller**,
 `website/src/scripts/story.js`: a single GSAP ScrollTrigger and a single progress value, 0 at the
 top of the page and 1 when the final call to action is centred under the navigation. The Thought
-Field, the process path, the Clarity Card and the philosophy's statements all read that one value
+Field, the session in the phone, the Clarity Card and the philosophy’s statements all read that one value
 (`window.nobodyGetsMeStory`); nothing else on the homepage makes a ScrollTrigger or watches the
 scroll to drive what you see.
 
@@ -118,18 +138,17 @@ written in, and each owns its stretch of the story, whatever the screen. The val
 scroll, eased a little (the same both ways), and a load, refresh, link to a section or back and
 forward sets it straight to where the page is. Each band moves the field to its state over its
 first stretch and holds it there (`stateAt()` in `field.js`); `data-anchor` marks what the
-thoughts gather around, and `data-story-mark` the points the process and the statements are
+thoughts gather around, and `data-story-mark` the points the session’s steps and the statements are
 reached.
 
 | Progress | Chapter | The field |
 | --- | --- | --- |
-| 0–15% | One text. A hundred theories. | A quiet moment, then the thoughts arrive from the edges and from depth, crowd around the message as the camera drifts, and step back to frame the headline (about nine seconds); then they keep drifting. As the hero leaves they step back to the edges and wait there, quieter |
-| 0–15%, after the hero | Some things are easier to say than to type. (the call) | Still the hero's stretch: the thoughts wait at the edges, quiet, and keep clear of the call screen and its card |
-| 15–30% | One moment. So many possible meanings. | They gather beside the reading they feed; the situation's own three thoughts float just under the tabs and change with the situation; choosing a reading brings its thoughts forward |
-| 30–45% | What happened isn't always what you think happened. | The message becomes the demo's own message, the one thing known; the thoughts, every one a guess, line up beyond the assumptions' column |
-| 45–65% | Less going in circles. More room to think. | As each stage is reached, one thought steps out of the waiting crowd to rest beside it (beside its number from 1024px, in the gap after it on smaller screens); the path between the stages fills as you go |
-| 65–85% | Leave with a clearer picture. | The card is held on screen. 65–68% the thoughts gather beside it, each by the row it will become, and the message comes back into the empty card; 68–71% its outline; 71–74% the situation and the feeling; 74–77% what's known, and the assumption, apart and still floating; 77–80% another perspective and what matters; 80–83% the next step, last, from below; 83–85% it settles into the finished white card. Each row's thoughts go into the card with it |
-| 85–92% | You don't have to react right now (the one-minute pause). An AI that helps you think. Not one that thinks for you. | The finished card stays a moment to be read; the thoughts come back out of it and wait at the edges, far back and quiet, while you take the pause and read what the app is (its statements rise in as you reach them) |
+| 0–12% | One text. A hundred theories. | A quiet moment, then the thoughts arrive from the edges and from depth, crowd around the message as the camera drifts, and step back to frame the headline (about nine seconds); then they keep drifting. As the hero leaves they step back to the edges and wait there, quieter |
+| 12–40% | Here's what a session looks like. (the phone) | The message goes into the phone. The thoughts gather loosely either side of it and drain into it one by one over the first half of the band, as the person types them in; on narrower screens they wait at the edges |
+| 40–52% | One moment. So many possible meanings. | They gather beside the reading they feed; the situation's own three thoughts float just under the tabs and change with the situation; choosing a reading brings its thoughts forward |
+| 52–64% | What happened isn't always what you think happened. | The message becomes the demo's own message, the one thing known; the thoughts, every one a guess, line up beyond the assumptions' column |
+| 64–85% | Leave with a clearer picture. | The card is held on screen. 64–68% the thoughts gather beside it, each by the row it will become, and the message comes back into the empty card; 68–71% its outline; 71–74% the situation and the feeling; 74–77% what's known, and the assumption, apart and still floating; 77–80% another perspective and what matters; 80–83% the next step, last, from below; 83–85% it settles into the finished white card. Each row's thoughts go into the card with it |
+| 85–92% | You don't have to react right now (the one-minute pause). An AI that helps you think. Not one that thinks for you. | The finished card stays a moment to be read; the thoughts come back out of it and wait at the edges, far back and quiet, while you take the pause and read what the app is (its six statements rise in as you reach them) |
 | 92–100% | Before you react, see it from another perspective. | Six calm thoughts, in order, either side of the message, around the last call to action; pricing follows, after the story has ended |
 
 The card's hold is a runway (`clarityCard({ story: true })`): the card is `position: sticky` for
@@ -155,9 +174,6 @@ The interactive demos are DOM, so they work everywhere and stay accessible:
   it rests while you point at it). The chosen one becomes the focus and flies into its column; known
   facts sit flat and still, possible readings keep floating, dashed. Escape, or choosing it again,
   lets go of a thought; after the last one, focus moves to "Try it again". No score.
-- **The process.** One path, in segments between the four stages, fills as you read down it; each
-  stage lights as you reach it and its small demonstration plays. On the homepage it follows the
-  story's progress; where each stage is reached is measured from the page (`data-story-mark`).
 - **The Clarity Card.** Its outline appears, then each section arrives as a dark fragment from
   beside the card and becomes a row, in order (the assumption floats in and stays a little apart;
   the next step settles in last, from below), and the whole card resolves to white. On the
@@ -170,17 +186,7 @@ The interactive demos are DOM, so they work everywhere and stay accessible:
   `website/src/facts.mjs`, and the build stops if the site names a habit the app doesn't. A habit
   names a way of reading a moment, never a person.
 - **The one-minute pause**: sixty ticks around a dial; start, pause and reset are yours.
-- **The call** (`voiceCall()`), right after the hero: an example call about the hero's own
-  message, played when most of its screen is in view. Each line's words come up as they're
-  said, the voice's bars move with whoever is talking (the guide in white, you in lime), a pause
-  hands the turn over. Beside it the Clarity Card is there from the start, an outline with an
-  empty slot per row, and each row lands as the talk reaches it (the assumption with its thinking
-  habit); when the call ends it settles into the white card, its next step left open. Three short
-  lines under it say what a call is like. It has no chapter landmark of its own, so the story's bands are
-  unchanged. Its clock runs only while it's on screen, the tab is open and motion isn't held;
-  the captions move inside a window of fixed size and the replay button's place is kept, so the
-  page never changes height under the story, and the browser's scroll anchoring is off for it.
-  Nothing plays a sound. With reduced motion, or without scripts, it's the whole call, ended.
+- **The call** (`voiceCall()`) is kept for pages that want an example call played out in captions, with the Clarity Card filling as it goes; the homepage shows the call as the session's last screen instead.
 
 ## How it's built
 
@@ -189,10 +195,10 @@ There's no framework: the pages are templates in plain JavaScript, built into st
 ```
 website/src/facts.mjs       What the site may say, checked against the app (see "Keeping it true")
 website/src/layout.mjs      The head (SEO, social tags, structured data), navigation, menu, footer
-website/src/components.mjs  Thought Field, fact demo, perspective selector, Clarity Card, process, plans, pause, FAQ
+website/src/components.mjs  Thought Field, the session in the phone, fact demo, perspective selector, Clarity Card, plans, pause, FAQ
 website/src/pages/*.mjs     The pages
 website/src/content/journal/*.md   The journal's articles (front matter + Markdown)
-website/src/styles/          tokens.css, base.css, components.css
+website/src/styles/          tokens.css, base.css, components.css, session.css
 website/src/scripts/         story.js (the homepage's one scroll story), site.js (interactions), thoughts.mjs,
                              field.js and field-gl.js (the Thought Field)
 website/scripts/build.mjs    Writes the pages, CSS, scripts, vendored Three.js and GSAP, fonts,
@@ -200,7 +206,7 @@ website/scripts/build.mjs    Writes the pages, CSS, scripts, vendored Three.js a
 website/scripts/render.mjs   Renders the journal covers, Open Graph images and icons
 website/scripts/review.mjs   Screenshots of the pages for judging the design (website/review/)
 website/scripts/sequences.mjs  The eight motion experiences, each at several moments
-website/scripts/scroll-review.mjs  The homepage at 0, 15, 30, 45, 65, 75, 85, 89 and 100% of its story; with --chapters, each chapter in order
+website/scripts/scroll-review.mjs  The homepage at 0, 12, 20, 30, 40, 52, 64, 75, 85, 89 and 100% of its story; with --chapters, each chapter in order
 website/scripts/compress-video.mjs  Shrinks a review recording (Playwright's own ffmpeg, VP9)
 website/scripts/serve.mjs    Serves website/ the way Firebase Hosting does (cleanUrls)
 website/tests/site.e2e.mjs   Playwright tests at 1440, 1280, 768, 390 and 360 wide

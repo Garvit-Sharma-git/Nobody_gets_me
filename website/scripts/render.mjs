@@ -39,18 +39,25 @@ const thoughtClass = (index) => {
   return `thought thought--t${thought.tier} thought--${thought.tone}`;
 };
 
-/** The particles and lines behind a composition, as SVG in a 100 × 100 box. */
+/**
+ * The particles and lines behind a composition, as SVG in a 100 × 100 box: teal pencil marks on
+ * paper, the nearest deepest and never above 0.35, the furthest a faint tint.
+ */
+const DOT_NEAR = '#2f6b6f';
+const DOT_MID = '#4c9296';
+const DOT_FAR = '#c3dcdb';
+
 function backdrop({ seed, links, centre }) {
   const dots = points(70, seed)
     .map(
       (point) =>
-        `<circle cx="${(point.x * 100).toFixed(2)}" cy="${(point.y * 100).toFixed(2)}" r="${(0.12 + point.r * 0.28).toFixed(2)}" fill="${point.r > 0.82 ? '#D9F36A' : point.r > 0.5 ? '#C9D6E8' : '#7D8898'}" opacity="${(0.18 + point.r * 0.5).toFixed(2)}"/>`,
+        `<circle cx="${(point.x * 100).toFixed(2)}" cy="${(point.y * 100).toFixed(2)}" r="${(0.12 + point.r * 0.28).toFixed(2)}" fill="${point.r > 0.82 ? DOT_NEAR : point.r > 0.5 ? DOT_MID : DOT_FAR}" opacity="${(point.r > 0.82 ? 0.35 : 0.18 + point.r * 0.5).toFixed(2)}"/>`,
     )
     .join('');
   const lines = links
     .map(
       ([x, y]) =>
-        `<line x1="${centre[0]}" y1="${centre[1]}" x2="${x.toFixed(2)}" y2="${y.toFixed(2)}" stroke="#C9D6E8" stroke-width="0.12" opacity="0.32"/>`,
+        `<line x1="${centre[0]}" y1="${centre[1]}" x2="${x.toFixed(2)}" y2="${y.toFixed(2)}" stroke="${DOT_MID}" stroke-width="0.12" opacity="0.32"/>`,
     )
     .join('');
   return `<svg class="backdrop" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}${dots}</svg>`;
@@ -80,11 +87,15 @@ function coverPage(category) {
 <html><head><meta charset="utf-8" />
 <link rel="stylesheet" href="/assets/css/site.css" />
 <style>
-  html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: var(--obsidian); }
+  html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: var(--paper); }
   .cover-art { position: relative; width: 100vw; height: 100vh; overflow: hidden;
-    background: radial-gradient(circle at 50% 50%, rgba(64, 91, 255, 0.22) 0, rgba(32, 39, 52, 0.75) 30%, rgba(17, 21, 29, 0) 70%); }
+    background: radial-gradient(circle at 50% 50%, rgba(205, 235, 228, 0.45) 0, rgba(205, 235, 228, 0) 70%); }
   .backdrop { position: absolute; inset: 0; width: 100%; height: 100%; }
   .cover-art .thought { position: absolute; will-change: auto; white-space: nowrap; }
+  /* Prominent thoughts are a white pill on the paper; the tones (teal, ink) come from site.css. */
+  .cover-art .thought--t1 { background: var(--surface); color: var(--ink);
+    box-shadow: 0 6px 18px rgba(43, 33, 24, 0.08), inset 0 0 0 1px #e2dcd3; }
+  .cover-art .thought--blue { background: var(--teal); color: var(--on-teal); box-shadow: 0 18px 40px -20px var(--teal-glow); }
 </style></head>
 <body><div class="cover-art">${backdrop({ seed, centre: [50, 50], links: COVER_SLOTS.slice(1).map(([x, y]) => [x, y]) })}${thoughts}</div></body></html>`;
 }
@@ -112,23 +123,26 @@ function ogPage({ eyebrow, title, sub, size }) {
 <html><head><meta charset="utf-8" />
 <link rel="stylesheet" href="/assets/css/site.css" />
 <style>
-  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: var(--obsidian); }
-  .og { position: relative; width: 1200px; height: 630px; color: var(--white);
-    background: radial-gradient(circle at 870px 315px, rgba(64, 91, 255, 0.24) 0, rgba(32, 39, 52, 0.7) 24%, rgba(17, 21, 29, 0) 56%); }
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: var(--paper); }
+  .og { position: relative; width: 1200px; height: 630px; color: var(--ink);
+    background: radial-gradient(circle at 870px 315px, rgba(248, 217, 196, 0.45) 0, rgba(248, 217, 196, 0) 56%); }
   .og__art { position: absolute; inset: 0; }
   .backdrop { position: absolute; left: 560px; top: 0; width: 640px; height: 630px; }
   .og .thought { position: absolute; opacity: 1; will-change: auto; }
-  .og .thought--t1 { font-size: 22px; }
+  /* Prominent thoughts are a white pill on the paper; the tones (teal, ink) come from site.css. */
+  .og .thought--t1 { font-size: 22px; background: var(--surface); color: var(--ink);
+    box-shadow: 0 6px 18px rgba(43, 33, 24, 0.08), inset 0 0 0 1px #e2dcd3; }
   .og .thought--t2 { font-size: 17px; }
   .og .thought--t3 { font-size: 15px; }
+  .og .thought--blue { background: var(--teal); color: var(--on-teal); box-shadow: 0 18px 40px -20px var(--teal-glow); }
   .og__moment { position: absolute; left: 870px; top: 315px; transform: translate(-50%, -50%); }
   .og__copy { position: absolute; left: 72px; top: 72px; bottom: 72px; width: 520px; display: flex; flex-direction: column; }
   .og__brand { display: flex; align-items: center; gap: 12px; }
-  .og__brand .mark { width: 40px; height: 40px; color: var(--white); }
-  .og__brand span { font-family: var(--font-display); font-weight: 600; font-size: 26px; letter-spacing: -0.025em; }
-  .og__eyebrow { margin-top: auto; font-size: 16px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; color: var(--lime); }
-  .og__title { margin-top: 14px; font-family: var(--font-display); font-weight: 600; font-size: ${size}px; line-height: 1.02; letter-spacing: -0.035em; text-wrap: balance; }
-  .og__sub { margin-top: 18px; font-family: var(--font-display); font-size: 26px; color: var(--lime); }
+  .og__brand .mark { width: 40px; height: 40px; color: var(--teal); }
+  .og__brand span { font-family: var(--font-display); font-weight: 600; font-size: 26px; letter-spacing: -0.025em; color: var(--ink); }
+  .og__eyebrow { margin-top: auto; font-size: 16px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; color: var(--teal); }
+  .og__title { margin-top: 14px; font-family: var(--font-display); font-weight: 600; font-size: ${size}px; line-height: 1.02; letter-spacing: -0.035em; text-wrap: balance; color: var(--ink); }
+  .og__sub { margin-top: 18px; font-family: var(--font-display); font-size: 26px; color: var(--teal); }
 </style></head>
 <body><div class="og">
   <div class="og__art">${backdrop({

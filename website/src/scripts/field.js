@@ -25,7 +25,6 @@ import {
   MOMENT,
   RESOLVED_THOUGHTS,
   SCENARIO_THOUGHTS,
-  STAGE_THOUGHTS,
   THOUGHTS,
 } from './thoughts.mjs';
 
@@ -308,40 +307,40 @@ function factsLayout(i, ctx) {
 /** The order the thoughts line up in beside the assumptions: prominent ones in the middle. */
 const FACT_ORDER = [8, 13, 5, 10, 4, 2, 0, 1, 3, 6, 11, 9, 7, 12, 15, 14];
 
-/** Beside a stage of the process: next to its number, or, with no room, in the gap after it. */
-function stageSpot(stage, ctx) {
-  const number = ctx.anchors[`step-${stage}`];
-  if (!number) {
-    return null;
-  }
-  const side = stage % 2 === 0 ? 1 : -1;
-  if (ctx.W >= 1024) {
-    return target(number.x + side * Math.min(ctx.W * 0.3, 430), number.y, 0.3, 0, 1, 1);
-  }
-  const box = ctx.anchors[`stage-${stage}`];
-  const next = ctx.anchors[`stage-${stage + 1}`];
-  if (!box) {
-    return null;
-  }
-  const y = next ? (box.bottom + next.top) / 2 : box.bottom + 56;
-  return target(ctx.W / 2 + side * ctx.W * 0.25, y, 0.1, side * 2, 0.92, 1);
-}
-
 /**
- * The process: as each stage is reached, one thought steps out of the waiting crowd and comes
- * to rest beside it, so the thoughts move down through the four stages as you read them.
+ * A session, in the phone: the thoughts gather loosely around the phone as the person starts
+ * typing, then drain into it one by one as the session goes on (ctx.p across the band), so by
+ * the card they have all gone in; the rest of the time they wait at the edges, far back.
  */
-function processLayout(i, ctx) {
-  const waiting = edgeLayout(i, ctx, { o: 0.26, z: -5 });
-  const stage = STAGE_THOUGHTS.indexOf(i);
-  if (stage < 0) {
+function sessionLayout(i, ctx) {
+  const phone = ctx.anchors.phone;
+  const waiting = edgeLayout(i, ctx, { o: 0.24, z: -5 });
+  if (!phone || ctx.stacked) {
     return waiting;
   }
-  const spot = stageSpot(stage, ctx);
-  if (!spot) {
+  const order = FACT_ORDER.indexOf(i);
+  const side = order % 2 === 0 ? -1 : 1;
+  const row = Math.floor(order / 2);
+  const [w] = ctx.size(i);
+  const s = 0.7;
+  const x = phone.x + side * (phone.w / 2 + CLEARANCE + 24 + (w * s) / 2 + (row % 3) * 14);
+  if (x - (w * s) / 2 < 8 || x + (w * s) / 2 > ctx.W - 8) {
     return waiting;
   }
-  return mix(waiting, spot, ctx.reached?.[stage] ?? 1);
+  const beside = target(
+    x,
+    onScreen(phone.top + 40 + row * 46, ctx),
+    -2.2 - (row % 3) * 0.3,
+    THOUGHTS[i].r * 0.5,
+    s,
+    0.5,
+  );
+  // Each goes into the phone in turn over the first half of the band, where it's being typed.
+  const [from, to] = ctx.story?.BANDS.session ?? [0.12, 0.4];
+  const share = clamp(((ctx.p ?? from) - from) / ((to - from) * 0.55));
+  const gone = clamp((share * FACT_ORDER.length - order) / 2);
+  const into = target(phone.x, phone.y - phone.h * 0.1, -1, 0, 0.4, 0);
+  return mix(beside, into, easeIn(gone));
 }
 
 /**
@@ -351,7 +350,7 @@ function processLayout(i, ctx) {
 function cardLayout(i, ctx) {
   const card = ctx.anchors.card;
   if (!card) {
-    return processLayout(i, ctx);
+    return edgeLayout(i, ctx, { o: 0.26, z: -5 });
   }
   const row = ROW_OF[i];
   const side = ROW_SIDE[row];
@@ -434,9 +433,9 @@ function breathLayout(i, ctx) {
 
 const PAGE_LAYOUTS = [
   heroLayout,
+  sessionLayout,
   meaningsLayout,
   factsLayout,
-  processLayout,
   cardLayout,
   breathLayout,
   resolveLayout,
@@ -449,20 +448,17 @@ function momentLayout(state, ctx) {
   switch (state) {
     case 0:
       return target(hero.x, hero.y, 0, 0, 1, 1);
+    // The message goes into the phone, where the session is about it.
     case 1:
+      return a.phone ? target(a.phone.x, a.phone.y, -0.5, 0, 0.8, 0) : target(hero.x, hero.y);
+    case 2:
       return a.scenario ? target(a.scenario.x, a.scenario.y, 0, 0, 0.9, 0) : target(hero.x, hero.y);
     // In the next chapters the message becomes the chapter's own message, and the
     // thoughts' lines still lead to it.
-    case 2:
+    case 3:
       return a['fact-message']
         ? target(a['fact-message'].x, a['fact-message'].y, 0, 0, 0.8, 0)
         : target(hero.x, hero.y);
-    case 3:
-      return a.card
-        ? target(a.card.x, a.card.y, -0.5, 0, 0.8, 0)
-        : a['step-0']
-          ? target(a['step-0'].x, a['step-0'].y + 130, -0.2, 0, 0.72, 0)
-          : target(hero.x, hero.y);
     case 4: {
       // The message comes back into the empty card as the thoughts gather, and the card's
       // outline forms around it; it gives way as the first row comes in.
@@ -501,7 +497,7 @@ function scenarioLayout(j, state, ctx) {
         [0.32, -8],
       ];
   const [u, dy] = spots[j];
-  return target(anchor.x + u * span, anchor.y + dy, -0.2, [-3, 3, -2][j], 1, state === 1 ? 1 : 0);
+  return target(anchor.x + u * span, anchor.y + dy, -0.2, [-3, 3, -2][j], 1, state === 2 ? 1 : 0);
 }
 
 /** The gap between two boxes, 0 if they touch. */
@@ -797,13 +793,6 @@ function createEngine(
     if (fixed && anchors.moment) {
       ctx.away = easeInOut(clamp((ctx.H * 0.18 - anchors.moment.y) / (ctx.H * 0.4)));
     }
-    // How far each stage of the process has been reached, from the same progress.
-    if (story && p !== null) {
-      ctx.reached = [0, 1, 2, 3].map((k) => {
-        const mark = story.marks?.[`step-${k}`];
-        return mark ? easeInOut(clamp((p - mark.at) / 0.025)) : 1;
-      });
-    }
     if (ctx.stacked) {
       const anchor = anchors.moment;
       const key = `${ctx.W}|${anchor ? Math.round(anchor.x) + ':' + Math.round(anchor.y) : ''}|${anchors.band?.h ?? ''}`;
@@ -1096,20 +1085,20 @@ function createEngine(
  */
 export function stateAt(p) {
   const ramp = (a, b) => easeInOut(clamp((p - a) / (b - a)));
-  if (p < 0.15) {
+  if (p < 0.12) {
     return 0;
   }
-  if (p < 0.3) {
-    return ramp(0.15, 0.25);
+  if (p < 0.4) {
+    return ramp(0.12, 0.19);
   }
-  if (p < 0.45) {
-    return 1 + ramp(0.3, 0.39);
+  if (p < 0.52) {
+    return 1 + ramp(0.4, 0.46);
   }
-  if (p < 0.65) {
-    return 2 + ramp(0.45, 0.51);
+  if (p < 0.64) {
+    return 2 + ramp(0.52, 0.58);
   }
   if (p < 0.85) {
-    return 3 + ramp(0.65, 0.7);
+    return 3 + ramp(0.64, 0.69);
   }
   if (p < 0.92) {
     return 4 + ramp(0.855, 0.89);
@@ -1119,7 +1108,7 @@ export function stateAt(p) {
 
 /* What the thoughts keep clear of: the page's words, controls and cards, and the navigation. */
 const ZONE_BOXES =
-  'a, button, input, [role="tab"], .reading, .pstage__message, .pstage__next, .tile, .bin, .phone-msg, .fact-demo__choose, .clarity-card, .timer__dial, .plan, .sv, .process__n, .call__screen, .call-card';
+  'a, button, input, [role="tab"], .reading, .pstage__message, .pstage__next, .tile, .bin, .phone-msg, .fact-demo__choose, .clarity-card, .timer__dial, .plan, .sv, .process__n, .call__screen, .call-card, .phone';
 const ZONE_TEXT = 'h1, h2, h3, h4, p, dt, dd, .label, .statements strong, .statements__n';
 const ZONE_SKIP =
   '.field, .hero__moment, .resolve__moment, .perspective__echo, .pstage__anchor, .visually-hidden, [hidden]';
@@ -1169,7 +1158,8 @@ function mountPage(layer, story) {
   /*
    * Everything the thoughts keep clear of, measured against the page (sorted by where it
    * starts, so each frame only looks at what's on screen). The Clarity Card is held on screen
-   * while it assembles, so it, and anything inside it, is measured live instead.
+   * while it assembles, and the phone while its session plays, so they, and anything inside
+   * them, are measured live instead.
    */
   const main = document.querySelector('main');
   const nav = document.querySelector('[data-nav]');
@@ -1185,6 +1175,8 @@ function mountPage(layer, story) {
   };
   const measureZones = () => {
     const pin = main.querySelector('[data-story-pin]');
+    // The phone is held on screen too while its session plays: it's measured live as well.
+    const phone = main.querySelector('.phone');
     const scope = '.footer, main';
     const boxes = [...document.querySelectorAll(`:is(${scope}) :is(${ZONE_BOXES})`)];
     const texts = [...document.querySelectorAll(`:is(${scope}) :is(${ZONE_TEXT})`)].filter(
@@ -1199,6 +1191,12 @@ function mountPage(layer, story) {
       }
       if (pin && pin.contains(element)) {
         if (element.matches('.clarity-card')) {
+          live.push(element);
+        }
+        continue;
+      }
+      if (phone && phone.contains(element)) {
+        if (element === phone) {
           live.push(element);
         }
         continue;

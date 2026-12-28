@@ -146,6 +146,158 @@ export function voiceCall() {
 </div>`;
 }
 
+/**
+ * A session, in the phone. One phone is held on screen while the page scrolls past six
+ * moments of a Clarity Session, each the app's own screen: Home, the first message, the
+ * guide's one question, what's known apart from what's guessed, the Clarity Card, and the same
+ * conversation as a call. One short line beside each. The screens are real text, drawn here.
+ */
+export const SESSION_STEPS = [
+  ['Open it when something’s on your mind.', 'A thought for today, a minute to breathe, and a place to start.'],
+  ['Start with whatever it is.', 'No category, no form. Write it however it comes out.'],
+  ['One question at a time.', 'The guide asks, never presses, and waits.'],
+  ['What you know, apart from what you’re guessing.', 'And the thinking habit behind the guess, named. Never you.'],
+  ['Leave with a Clarity Card.', 'Readable in under a minute. Yours to keep, or not.'],
+  ['Or just say it out loud.', 'A call is the same conversation, spoken. It ends on a card too.'],
+];
+
+/** The session's own card: the hero's moment, taken through to a next step the person chose. */
+export const SESSION_CARD = {
+  title: 'A message left on read',
+  happened: 'I asked if we’re still meeting today. They read it and haven’t replied.',
+  feel: ['Unsure', 'A little hurt'],
+  know: ['They read my message.'],
+  assume: ['They don’t want to meet.'],
+  perspective: 'They might be busy, and not have an answer yet.',
+  matters: ['Reliability'],
+  next: ['Wait', 'Give it until this evening, then ask.'],
+};
+
+const SESSION_HABIT = 'Guessing their thoughts';
+
+const TAB_ICONS = {
+  Home: '<path d="M4 11l8-7 8 7v9H4z" /><path d="M10 20v-6h4v6" />',
+  Chat: '<path d="M4 6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H9l-5 4z" />',
+  History: '<circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" />',
+  Settings:
+    '<circle cx="12" cy="12" r="3" /><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" />',
+};
+
+function tabBar(active) {
+  return `<div class="scr__tabs">${Object.entries(TAB_ICONS)
+    .map(
+      ([name, icon]) =>
+        `<span class="scr__tab${name === active ? ' is-on' : ''}"><svg viewBox="0 0 24 24">${icon}</svg>${name}</span>`,
+    )
+    .join('')}</div>`;
+}
+
+const bubble = (who, text, i) =>
+  `<p class="scr__bubble scr__bubble--${who} scr__in" style="--i:${i}">${escape(text)}</p>`;
+
+const composer = (text = '') =>
+  `<div class="scr__composer scr__in" style="--i:0"><span class="scr__round"></span><span class="scr__box">${
+    text ? escape(text) : '<i>Type or tap the mic…</i>'
+  }</span><span class="scr__round scr__round--send"></span></div>`;
+
+function sessionScreens() {
+  const card = SESSION_CARD;
+  const chips = (words) =>
+    `<span class="scr__chips">${words.map((word) => `<span>${escape(word)}</span>`).join('')}</span>`;
+  return [
+    // Home
+    `<div class="scr scr--home">
+      <p class="scr__eyebrow scr__in" style="--i:0">${mark({ className: 'scr__mark' })}Clarity before you react.</p>
+      <p class="scr__greeting scr__in" style="--i:1">Good evening.</p>
+      <div class="scr__panel scr__in" style="--i:2"><span class="scr__over">A thought for today</span><p>Thoughts aren’t facts, especially late at night.</p><span class="scr__moon"></span></div>
+      <span class="scr__button scr__in" style="--i:3">Start a chat <span aria-hidden="true">→</span></span>
+      <div class="scr__tiles scr__in" style="--i:4"><span class="scr__tile scr__tile--mint"><b>One-minute pause</b>Breathe slowly.</span><span class="scr__tile scr__tile--lavender"><b>Talk it out loud</b>Say it, don’t type it.</span></div>
+      ${tabBar('Home')}
+    </div>`,
+    // The first message
+    `<div class="scr scr--chat">
+      <p class="scr__private scr__in" style="--i:0">Your chats are private to you.</p>
+      ${bubble('guide', 'Good evening. What’s on your mind? Take your time, and write it however it comes out.', 1)}
+      ${bubble('you', 'I asked if we’re still meeting today. Seen, and nothing since.', 2)}
+      ${composer()}
+      ${tabBar('Chat')}
+    </div>`,
+    // One question
+    `<div class="scr scr--chat">
+      ${bubble('you', 'I asked if we’re still meeting today. Seen, and nothing since.', 0)}
+      ${bubble('guide', 'That silence sounds hard. What do you know for sure?', 1)}
+      ${bubble('you', 'Just that they read it.', 2)}
+      ${composer()}
+      ${tabBar('Chat')}
+    </div>`,
+    // Known, apart from guessed
+    `<div class="scr scr--chat">
+      ${bubble('guide', 'That’s what you know. The rest might be a guess.', 0)}
+      <div class="scr__sort scr__in" style="--i:1">
+        <span class="scr__sort-row scr__sort-row--know"><span class="scr__over">What I know</span>They read my message.</span>
+        <span class="scr__sort-row scr__sort-row--assume"><span class="scr__over">What I may be assuming</span>They don’t want to meet.<span class="scr__habit">Thinking habit: ${SESSION_HABIT}</span></span>
+      </div>
+      ${bubble('guide', 'Shall I make your card?', 2)}
+      <div class="scr__choices scr__in" style="--i:3"><span class="scr__choice scr__choice--primary">Make my card</span><span class="scr__choice">Keep talking</span></div>
+      ${tabBar('Chat')}
+    </div>`,
+    // The Clarity Card
+    `<div class="scr scr--card">
+      <div class="scr__card scr__in" style="--i:0">
+        <div class="scr__card-head"><span class="scr__card-mark">${mark({ className: 'scr__mark' })}</span><span class="scr__over scr__over--teal">Clarity Card</span></div>
+        <p class="scr__card-title">${escape(card.title)}</p>
+        <div class="scr__card-body">
+          <div class="scr__row scr__in" style="--i:1"><span class="scr__over">What happened</span><p>${escape(card.happened)}</p></div>
+          <div class="scr__row scr__in" style="--i:2"><span class="scr__over">What I feel</span>${chips(card.feel)}</div>
+          <div class="scr__row scr__in" style="--i:3"><span class="scr__over">What I know</span><p>${escape(card.know[0])}</p></div>
+          <div class="scr__row scr__row--assume scr__in" style="--i:4"><span class="scr__over">What I may be assuming</span><p>${escape(card.assume[0])}</p></div>
+          <div class="scr__row scr__row--perspective scr__in" style="--i:5"><span class="scr__over">Another perspective</span><p>${escape(card.perspective)}</p></div>
+          <div class="scr__row scr__in" style="--i:6"><span class="scr__over">What matters to me</span>${chips(card.matters)}</div>
+          <div class="scr__row scr__in" style="--i:7"><span class="scr__over">My next step</span><span class="scr__next"><b>${escape(card.next[0])}</b>${escape(card.next[1])}</span></div>
+        </div>
+      </div>
+      ${tabBar('Chat')}
+    </div>`,
+    // The call
+    `<div class="scr scr--call">
+      <p class="scr__call-time scr__in" style="--i:0"><b>0:04</b>Warm voice</p>
+      <span class="scr__orb scr__in" style="--i:1">${mark({ className: 'scr__mark' })}</span>
+      <p class="scr__over scr__over--teal scr__in" style="--i:2">Speaking</p>
+      <p class="scr__call-line scr__in" style="--i:3">Hi. What’s on your mind? Take your time.</p>
+      <div class="scr__call-controls scr__in" style="--i:4"><span><i class="scr__ctl"></i>Speaker</span><span><i class="scr__ctl scr__ctl--plain"></i>Mute</span><span><i class="scr__ctl scr__ctl--end"></i>End</span></div>
+    </div>`,
+  ];
+}
+
+export function session() {
+  const screens = sessionScreens()
+    .map(
+      (screen, index) =>
+        `<div class="phone__screen" data-screen="${index}"${index === 0 ? ' data-active' : ''}>${screen}</div>`,
+    )
+    .join('');
+  const steps = SESSION_STEPS.map(
+    ([title, text], index) =>
+      `<li class="session__step" data-session-step="${index}" data-story-mark="session-${index}" data-story-line="0.5">
+        <span class="session__n" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>
+        <h3>${title}</h3>
+        <p>${text}</p>
+      </li>`,
+  ).join('');
+  return `<div class="session" data-session>
+  <div class="session__hold">
+    <div class="phone" data-anchor="phone" aria-hidden="true">
+      <div class="phone__bezel">
+        <span class="phone__island"></span>
+        <span class="phone__clock">9:41</span>
+        ${screens}
+      </div>
+    </div>
+  </div>
+  <ol class="session__steps">${steps}</ol>
+</div>`;
+}
+
 /** The fact-or-assumption demonstration, with the scenario and statements used everywhere. */
 export const FACT_DEMO = {
   scenario: 'Someone has read your message but hasn’t replied.',

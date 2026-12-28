@@ -176,7 +176,7 @@ export async function build({ quiet = false } = {}) {
   const css = compactCss(
     (
       await Promise.all(
-        ['tokens.css', 'base.css', 'components.css'].map((name) =>
+        ['tokens.css', 'base.css', 'components.css', 'session.css'].map((name) =>
           readFile(at('src', 'styles', name), 'utf8'),
         ),
       )
@@ -238,16 +238,12 @@ export async function build({ quiet = false } = {}) {
     remember(`/vendor/gsap/${name}`, code);
   }
 
-  // Fonts, variable, Latin subset.
+  // Fonts, variable, Latin subset: Fraunces with its optical sizes (the app's own heading face),
+  // and Inter.
   await write(
-    'fonts/space-grotesk-wght.woff2',
+    'fonts/fraunces-opsz-wght.woff2',
     await readFile(
-      modules(
-        '@fontsource-variable',
-        'space-grotesk',
-        'files',
-        'space-grotesk-latin-wght-normal.woff2',
-      ),
+      modules('@fontsource-variable', 'fraunces', 'files', 'fraunces-latin-opsz-normal.woff2'),
     ),
   );
   await write(
@@ -257,7 +253,7 @@ export async function build({ quiet = false } = {}) {
     ),
   );
   for (const [pkg, name] of [
-    ['space-grotesk', 'SpaceGrotesk-OFL.txt'],
+    ['fraunces', 'Fraunces-OFL.txt'],
     ['inter', 'Inter-OFL.txt'],
   ]) {
     const license = modules('@fontsource-variable', pkg, 'LICENSE');

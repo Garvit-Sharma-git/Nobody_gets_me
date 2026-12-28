@@ -1,0 +1,745 @@
+/* ========================================================================================= */
+/* A session, in the phone: one phone held on screen while six moments scroll past it         */
+/* ========================================================================================= */
+
+.session {
+  position: relative;
+  display: grid;
+  gap: 0;
+}
+
+/* The phone's hold: it stays put while its steps scroll by, then leaves with the page. */
+.session__hold {
+  position: sticky;
+  top: calc(var(--nav-h) + 8px);
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  height: calc(100svh - var(--nav-h) - 8px);
+  align-content: center;
+  pointer-events: none;
+}
+
+.phone {
+  --phone-w: 300px;
+  --phone-h: 640px;
+  --phone-r: 46px;
+  position: relative;
+  width: var(--phone-w);
+  height: var(--phone-h);
+  flex: none;
+  border-radius: var(--phone-r);
+  background: var(--ink);
+  padding: 10px;
+  box-shadow:
+    var(--shadow-lifted),
+    0 40px 80px -40px rgba(var(--shadow-ink), 0.35);
+  transform-origin: center;
+}
+
+.phone__bezel {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: calc(var(--phone-r) - 10px);
+  background: var(--paper);
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink);
+  letter-spacing: 0;
+}
+
+.phone__island {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  z-index: 3;
+  width: 86px;
+  height: 24px;
+  transform: translateX(-50%);
+  border-radius: var(--r-pill);
+  background: var(--ink);
+}
+
+.phone__clock {
+  position: absolute;
+  top: 12px;
+  left: 24px;
+  z-index: 3;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Each screen fills the phone; the one that's on fades and settles in, the last steps back. */
+.phone__screen {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  opacity: 0;
+  transform: scale(0.97) translateY(10px);
+  transition:
+    opacity var(--t-major) var(--ease-out),
+    transform var(--t-major) var(--ease-out);
+  pointer-events: none;
+}
+
+.phone__screen[data-active] {
+  opacity: 1;
+  transform: none;
+}
+
+.phone__screen.is-past {
+  transform: scale(1.02);
+}
+
+/* Inside a screen, its pieces come up in turn, as they would in the app. */
+.scr__in {
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity var(--t-reveal) var(--ease-out),
+    transform var(--t-reveal) var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 110ms + 120ms);
+}
+
+.phone__screen[data-active] .scr__in {
+  opacity: 1;
+  transform: none;
+}
+
+/* With reduced motion, or held, everything is simply there. */
+.motion-paused .phone__screen,
+.motion-paused .scr__in {
+  transition: none;
+}
+
+.scr {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 52px 16px 76px;
+  background:
+    radial-gradient(60% 40% at 92% 2%, rgba(248, 217, 196, 0.7), transparent 70%),
+    radial-gradient(50% 35% at 0% 24%, rgba(220, 213, 245, 0.6), transparent 70%),
+    radial-gradient(45% 30% at 10% 90%, rgba(205, 235, 228, 0.6), transparent 70%),
+    var(--paper);
+}
+
+.scr__over {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.scr__over--teal {
+  color: var(--teal);
+}
+
+.scr__mark {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+/* The app's tab bar: a floating white pill, the current tab on soft teal. */
+.scr__tabs {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 5px;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: var(--shadow-floating);
+}
+
+.scr__tab {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 0 5px;
+  border-radius: var(--r-pill);
+  font-size: 8.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.scr__tab svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.scr__tab.is-on {
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+
+/* Home */
+.scr__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--teal);
+}
+
+.scr__eyebrow .scr__mark {
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--teal);
+  color: var(--on-teal);
+  width: 16px;
+  height: 16px;
+}
+
+.scr__greeting {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.scr__panel {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding: 14px 14px 22px;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background:
+    radial-gradient(70% 60% at 88% 0%, var(--stage-glow), transparent 70%),
+    linear-gradient(180deg, #1c2a44 0%, #1f3a44 60%, #1b4f52 100%);
+  color: var(--on-stage);
+  box-shadow: var(--shadow-lifted);
+}
+
+.scr__panel .scr__over {
+  color: var(--on-stage-muted);
+}
+
+.scr__panel p {
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 1.25;
+  font-weight: 600;
+  max-width: 12em;
+}
+
+.scr__moon {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--butter);
+  box-shadow: 0 0 0 6px rgba(248, 235, 192, 0.18);
+}
+
+.scr__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  border-radius: var(--r-pill);
+  background: var(--teal);
+  color: var(--on-teal);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.scr__tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.scr__tile {
+  display: grid;
+  gap: 2px;
+  min-height: 92px;
+  align-content: end;
+  padding: 10px;
+  border-radius: var(--r-md);
+  font-size: 10px;
+  color: var(--ink-muted);
+}
+
+.scr__tile b {
+  font-size: 11px;
+  color: var(--ink);
+}
+
+.scr__tile--mint {
+  background: var(--mint);
+}
+
+.scr__tile--lavender {
+  background: var(--lavender);
+}
+
+/* The chat: the guide on white, the person on soft teal, as in the app. */
+.scr--chat {
+  gap: 8px;
+  padding-top: 56px;
+}
+
+.scr__private {
+  justify-self: center;
+  font-size: 10px;
+  color: var(--ink-muted);
+  padding-bottom: 6px;
+}
+
+.scr__bubble {
+  max-width: 86%;
+  padding: 10px 12px;
+  border-radius: 18px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.scr__bubble--guide {
+  justify-self: start;
+  border-bottom-left-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-raised);
+}
+
+.scr__bubble--you {
+  justify-self: end;
+  border-bottom-right-radius: 6px;
+  background: var(--teal-soft);
+  color: var(--ink);
+}
+
+.scr__composer {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 74px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.scr__box {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  min-width: 0;
+  padding: 0 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.scr__box i {
+  font-style: normal;
+}
+
+.scr__round {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--teal-soft);
+}
+
+.scr__round--send {
+  background: var(--teal);
+}
+
+/* Known, apart from guessed: a flat row on mint, a floating one on lavender. */
+.scr__sort {
+  display: grid;
+  gap: 6px;
+}
+
+.scr__sort-row {
+  display: grid;
+  gap: 2px;
+  padding: 9px 12px;
+  border-radius: var(--r-md);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.scr__sort-row--know {
+  background: var(--mint);
+}
+
+.scr__sort-row--assume {
+  background: rgba(220, 213, 245, 0.6);
+  border: 1px dashed var(--ink-faint);
+}
+
+.scr__habit {
+  justify-self: start;
+  margin-top: 4px;
+  padding: 3px 8px;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--teal);
+}
+
+.scr__choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.scr__choice {
+  display: grid;
+  place-items: center;
+  min-height: 36px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.scr__choice--primary {
+  background: var(--teal);
+  color: var(--on-teal);
+  border-color: transparent;
+}
+
+/* The Clarity Card, as the app draws it. */
+.scr--card {
+  padding-top: 48px;
+}
+
+.scr__card {
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: var(--shadow-lifted);
+}
+
+.scr__card-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 12px 0;
+  background: var(--teal-soft);
+}
+
+.scr__card-mark {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--teal);
+  color: var(--on-teal);
+}
+
+.scr__card-mark .scr__mark {
+  width: 11px;
+  height: 11px;
+}
+
+.scr__card-title {
+  padding: 4px 12px 12px;
+  background: var(--teal-soft);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.scr__card-body {
+  display: grid;
+  gap: 9px;
+  padding: 12px;
+}
+
+.scr__row {
+  display: grid;
+  gap: 3px;
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.scr__row--assume {
+  padding: 7px 9px;
+  border-radius: var(--r-sm);
+  background: rgba(220, 213, 245, 0.5);
+  border: 1px dashed var(--ink-faint);
+}
+
+.scr__row--perspective p {
+  padding-left: 8px;
+  border-left: 2px solid var(--teal);
+  font-style: italic;
+}
+
+.scr__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.scr__chips span {
+  padding: 3px 8px;
+  border-radius: var(--r-pill);
+  background: var(--surface-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.scr__next {
+  display: grid;
+  gap: 1px;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: var(--teal-soft);
+}
+
+.scr__next b {
+  color: var(--teal);
+  font-size: 11px;
+}
+
+/* The call: three controls, as on any phone call. */
+.scr--call {
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  text-align: center;
+  padding-bottom: 120px;
+}
+
+.scr__call-time {
+  display: grid;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.scr__call-time b {
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.scr__orb {
+  display: grid;
+  place-items: center;
+  width: 108px;
+  height: 108px;
+  margin-block: 18px 6px;
+  border-radius: 50%;
+  background: var(--teal);
+  color: var(--on-teal);
+  box-shadow: 0 0 0 18px rgba(47, 107, 111, 0.08);
+}
+
+.scr__orb .scr__mark {
+  width: 34px;
+  height: 34px;
+}
+
+.scr__call-line {
+  font-size: 14px;
+  font-weight: 600;
+  max-width: 15em;
+}
+
+.scr__call-controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 28px;
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+  font-size: 10px;
+  color: var(--ink-muted);
+}
+
+.scr__call-controls span {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+}
+
+.scr__ctl {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--teal-soft);
+}
+
+.scr__ctl--plain {
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+}
+
+.scr__ctl--end {
+  background: #b3261e;
+}
+
+/* The steps beside the phone: one line each, reached one at a time. */
+.session__steps {
+  position: relative;
+  z-index: 1;
+  display: grid;
+}
+
+.session__step {
+  display: grid;
+  gap: 10px;
+  align-content: center;
+  justify-items: center;
+  min-height: 56svh;
+  max-width: 520px;
+  margin-inline: auto;
+  padding-block: 24px;
+  text-align: center;
+  opacity: 0.3;
+  transition: opacity var(--t-reveal) var(--ease-out);
+}
+
+.session__step.is-on {
+  opacity: 1;
+}
+
+.session__n {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--teal);
+}
+
+.session__step h3 {
+  font-family: var(--font-display);
+  font-size: var(--fs-sub);
+  line-height: var(--lh-sub);
+  letter-spacing: var(--track-sub);
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.session__step p {
+  color: var(--ink-muted);
+  text-wrap: pretty;
+}
+
+/* Phones: the phone takes the top of the screen, and each step the room under it. */
+@media (max-width: 1023px) {
+  /* The hold is paper itself, so what scrolls under the phone passes out of sight. */
+  .session__hold {
+    height: auto;
+    align-content: start;
+    padding-top: 6px;
+    padding-bottom: 12px;
+    background: var(--paper);
+  }
+
+  .session__hold::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 28px;
+    background: linear-gradient(var(--paper), transparent);
+  }
+
+  .phone {
+    --phone-w: 236px;
+    --phone-h: 500px;
+    --phone-r: 38px;
+  }
+
+  .session__step {
+    min-height: max(190px, calc(100svh - var(--nav-h) - 500px - 26px));
+  }
+
+  .session__step:first-child {
+    margin-top: 0;
+  }
+}
+
+/* Larger screens: the steps on the left, the phone held on the right. */
+@media (min-width: 1024px) {
+  .session {
+    grid-template-columns: minmax(0, 1fr) 420px;
+    gap: 48px;
+    align-items: start;
+  }
+
+  .session__hold {
+    order: 2;
+  }
+
+  /* The first step waits until the phone has settled into its hold before it's reached. */
+  .session__steps {
+    order: 1;
+    padding-block: 42svh 10svh;
+  }
+
+  .session__step {
+    min-height: 80svh;
+    justify-items: start;
+    text-align: left;
+    margin-inline: 0;
+  }
+}
+
+/* A short window: the phone is drawn a little smaller, so it's always whole. */
+@media (min-width: 1024px) and (max-height: 780px) {
+  .phone {
+    scale: 0.86;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 680px) {
+  .phone {
+    scale: 0.74;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone__screen,
+  .scr__in {
+    transition: none;
+  }
+
+  .session__step {
+    opacity: 1;
+  }
+}
+
+/* Under the hero's buttons: what it costs, and what it isn't, in one quiet line. */
+.hero__note {
+  font-size: var(--fs-support);
+  color: var(--ink-muted);
+}

@@ -10,11 +10,11 @@
  * the screen), and between landmarks the progress follows the scroll evenly. So the chapters
  * stay in the order they're written, and each one owns its stretch of the story:
  *
- *    0–15%  hero: the quiet message becomes surrounded by thoughts; then the call, as they wait
- *   15–30%  the clutter develops into possible interpretations
- *   30–45%  thoughts separate into facts and assumptions
- *   45–65%  thoughts move through the four stages of a Clarity Session
- *   65–85%  the fragments form the Clarity Card, held on screen while they do
+ *    0–12%  hero: the quiet message becomes surrounded by thoughts
+ *   12–40%  a session, in the phone: the thoughts wait at the edges while the app is shown
+ *   40–52%  the clutter develops into possible interpretations
+ *   52–64%  thoughts separate into facts and assumptions
+ *   64–85%  the fragments form the Clarity Card, held on screen while they do
  *   85–92%  a pause, and what the app is (the thoughts step back)
  *   92–100% the final call to action, and a resolved composition around it
  *
@@ -40,18 +40,18 @@
 
   /** The story's bands, as shares of its progress. */
   const BANDS = Object.freeze({
-    hero: [0, 0.15],
-    meanings: [0.15, 0.3],
-    facts: [0.3, 0.45],
-    process: [0.45, 0.65],
-    card: [0.65, 0.85],
+    hero: [0, 0.12],
+    session: [0.12, 0.4],
+    meanings: [0.4, 0.52],
+    facts: [0.52, 0.64],
+    card: [0.64, 0.85],
     pause: [0.85, 0.92],
     resolve: [0.92, 1],
   });
 
   /** The Clarity Card, step by step, inside its band. */
   const CARD = Object.freeze({
-    prepare: [0.65, 0.68],
+    prepare: [0.64, 0.68],
     outline: [0.68, 0.71],
     situation: [0.71, 0.74],
     facts: [0.74, 0.77],

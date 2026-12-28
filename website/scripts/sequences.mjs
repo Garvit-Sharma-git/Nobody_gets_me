@@ -3,7 +3,7 @@
  * moments as it plays:
  *
  *   1 the hero's thoughts forming            5 sorting a thought into what you know
- *   2 the thoughts' ambient movement         6 the clarity process, along its path
+ *   2 the thoughts' ambient movement         6 the session, in the phone
  *   3 the readings separating on a change    7 the Clarity Card assembling from fragments
  *   4 one reading looked at on its own       8 the resolution, around the last call to action
  *
@@ -136,19 +136,24 @@ async function main() {
     await wait(1400);
     await shot('5-sort-c-settled');
 
-    // 6. The clarity process: the path fills and each stage lights as you reach it, and a
-    // thought steps out beside it. Captured just after the story reaches each stage.
-    const marks = await page.evaluate(() =>
-      Object.values(window.nobodyGetsMeStory.marks).map((mark) => mark.at),
+    // 6. The session, in the phone: each screen as its step is reached, the phone held while
+    // the steps pass. Captured just after the story reaches each step.
+    const sessionMarks = await page.evaluate(() =>
+      Object.entries(window.nobodyGetsMeStory.marks)
+        .filter(([name]) => name.startsWith('session-'))
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([, mark]) => mark.at),
     );
     for (const [index, name] of [
-      [0, 'a-story'],
-      [1, 'b-untangle'],
-      [2, 'c-perspective'],
-      [3, 'd-next-step'],
+      [0, 'a-home'],
+      [1, 'b-first-message'],
+      [2, 'c-one-question'],
+      [3, 'd-known-and-guessed'],
+      [4, 'e-card'],
+      [5, 'f-call'],
     ]) {
-      await story(marks[index] + 0.012, 1100);
-      await shot(`6-process-${name}`);
+      await story(sessionMarks[index] + 0.012, 1300);
+      await shot(`6-session-${name}`);
     }
 
     // 7. The card, held on screen through its band: the thoughts gather beside it and the

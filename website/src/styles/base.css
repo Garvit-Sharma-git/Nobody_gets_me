@@ -1,10 +1,10 @@
-/* Fonts, self-hosted, variable. */
+/* Fonts, self-hosted, variable. Fraunces carries its optical sizes, so small text stays sturdy. */
 @font-face {
-  font-family: 'Space Grotesk';
+  font-family: 'Fraunces';
   src:
-    url('/fonts/space-grotesk-wght.woff2') format('woff2-variations'),
-    url('/fonts/space-grotesk-wght.woff2') format('woff2');
-  font-weight: 300 700;
+    url('/fonts/fraunces-opsz-wght.woff2') format('woff2-variations'),
+    url('/fonts/fraunces-opsz-wght.woff2') format('woff2');
+  font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
@@ -31,15 +31,15 @@ html {
   scroll-padding-top: calc(var(--nav-h) + 16px);
 }
 
-/* One continuous Obsidian environment on every page. */
+/* One continuous sheet of warm paper on every page. */
 html {
-  background: var(--obsidian);
+  background: var(--paper);
 }
 
 body {
   margin: 0;
-  background: var(--obsidian);
-  color: var(--white);
+  background: var(--paper);
+  color: var(--ink);
   font-family: var(--font-body);
   font-size: var(--fs-body);
   line-height: var(--lh-body);
@@ -99,14 +99,14 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--lime);
+  outline: 2px solid var(--teal);
   outline-offset: 3px;
   border-radius: 4px;
 }
 
-/* Inside the blue-tinted column, the focus ring is white. */
-.bin--assume :focus-visible {
-  outline-color: var(--white);
+/* On the stage's deep teal, the focus ring is white. */
+.on-stage :focus-visible {
+  outline-color: var(--on-stage);
 }
 
 [hidden] {
@@ -130,8 +130,8 @@ button {
   z-index: 100;
   padding: 12px 18px;
   border-radius: var(--r-pill);
-  background: var(--white);
-  color: var(--obsidian);
+  background: var(--teal);
+  color: var(--on-teal);
   font-weight: 600;
   transform: translateY(-160%);
   transition: transform var(--t-ui) var(--ease-out);
@@ -149,6 +149,7 @@ button {
 .h-statement {
   font-family: var(--font-display);
   font-weight: 600;
+  font-optical-sizing: auto;
   text-wrap: balance;
 }
 
@@ -180,35 +181,26 @@ button {
 .lead {
   font-size: var(--fs-body);
   line-height: var(--lh-body);
-  color: var(--ice);
+  color: var(--ink-muted);
   max-width: 46ch;
   text-wrap: pretty;
 }
 
-/* Labels: a short bar and small capitals, in lime. */
+/* Labels: small capitals in teal, as the app's overlines. */
 .label {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-size: 13px;
+  font-size: 12px;
   line-height: var(--lh-label);
   letter-spacing: var(--track-label);
   text-transform: uppercase;
-  font-weight: 700;
-  color: var(--lime);
+  font-weight: 600;
+  color: var(--teal);
 }
 
-.label::before {
-  content: '';
-  width: 22px;
-  height: 3px;
-  border-radius: 2px;
-  background: currentColor;
-}
-
-/* Signal Blue is too dark for small text on Obsidian; labels use Ice instead. */
-.label--blue {
-  color: var(--ice);
+.label--muted {
+  color: var(--ink-muted);
 }
 
 /* A link on its own line: a full-size touch target. */
@@ -216,7 +208,7 @@ button {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--lime);
+  color: var(--teal);
   font-weight: 600;
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -245,7 +237,7 @@ button {
   padding-top: 0;
 }
 
-/* Buttons */
+/* Buttons: the app's pills. Pressing one scales it down a touch, at once. */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -275,32 +267,42 @@ button {
 }
 
 .btn--primary {
-  background: var(--signal);
-  color: var(--white);
+  background: var(--teal);
+  color: var(--on-teal);
+  box-shadow: 0 8px 20px -10px var(--teal-glow);
 }
 
 .btn--primary:hover {
-  box-shadow: 0 0 0 4px rgba(64, 91, 255, 0.24);
+  background: var(--teal-bright);
+  box-shadow: 0 10px 24px -8px var(--teal-glow);
 }
 
 .btn--ghost {
-  border: 2px solid var(--white);
-  color: var(--white);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-raised);
 }
 
 .btn--ghost:hover {
-  background: var(--white);
-  color: var(--obsidian);
+  border-color: var(--teal);
+  color: var(--teal);
 }
 
-/* A light solid button, for choices on dark surfaces. */
+/* A soft teal button, for a choice beside a primary one. */
 .btn--light {
-  background: var(--white);
-  color: var(--obsidian);
+  background: var(--teal-soft);
+  color: var(--teal);
 }
 
 .btn--light:hover {
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.3);
+  box-shadow: 0 0 0 4px rgba(47, 107, 111, 0.14);
+}
+
+/* White on the stage's deep teal. */
+.btn--on-stage {
+  background: var(--on-stage);
+  color: var(--stage);
 }
 
 .btn--xl {
@@ -344,13 +346,18 @@ button {
   align-items: center;
   gap: 10px;
   min-height: 44px;
+  color: var(--ink);
+}
+
+.brand .mark {
+  color: var(--teal);
 }
 
 .brand__word {
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 19px;
-  letter-spacing: -0.025em;
+  font-size: 20px;
+  letter-spacing: -0.015em;
   line-height: 1;
   white-space: nowrap;
 }
@@ -361,7 +368,7 @@ button {
   inset: 0 0 auto;
   z-index: 50;
   height: var(--nav-h);
-  color: var(--white);
+  color: var(--ink);
   border-bottom: 1px solid transparent;
   transition:
     background-color var(--t-nav) var(--ease-out),
@@ -372,7 +379,7 @@ button {
 
 .nav.is-scrolled {
   background: var(--glass-nav);
-  border-bottom-color: var(--divider-dark);
+  border-bottom-color: var(--glass-edge);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
@@ -406,7 +413,7 @@ button {
 
 .nav__toggle:hover,
 .menu__close:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(31, 29, 26, 0.06);
 }
 
 .nav__toggle svg,
@@ -438,7 +445,7 @@ button {
     padding: 0 14px;
     font-size: 15px;
     font-weight: 500;
-    color: rgba(255, 255, 255, 0.78);
+    color: var(--ink-muted);
     transition: color var(--t-nav) var(--ease-out);
   }
 
@@ -450,7 +457,7 @@ button {
     bottom: 8px;
     height: 2px;
     border-radius: 2px;
-    background: var(--lime);
+    background: var(--teal);
     transform: scaleX(0);
     transform-origin: left;
     transition: transform var(--t-nav) var(--ease-out);
@@ -458,7 +465,7 @@ button {
 
   .nav__links a:hover,
   .nav__links a[aria-current='page'] {
-    color: var(--white);
+    color: var(--ink);
   }
 
   .nav__links a:hover::after,
@@ -480,12 +487,12 @@ button {
     padding: 0 14px;
     font-size: 15px;
     font-weight: 500;
-    color: rgba(255, 255, 255, 0.78);
+    color: var(--ink-muted);
     transition: color var(--t-nav) var(--ease-out);
   }
 
   .nav__login:hover {
-    color: var(--white);
+    color: var(--ink);
   }
 
   .nav__toggle {
@@ -501,8 +508,8 @@ button {
   display: flex;
   flex-direction: column;
   padding: 0 var(--pad) calc(24px + env(safe-area-inset-bottom));
-  background: var(--obsidian);
-  color: var(--white);
+  background: var(--paper);
+  color: var(--ink);
   opacity: 0;
   transform: translateY(-12px);
   transition:
@@ -541,8 +548,8 @@ button {
   font-family: var(--font-display);
   font-size: 36px;
   font-weight: 500;
-  letter-spacing: -0.03em;
-  border-bottom: var(--line-dark);
+  letter-spacing: -0.02em;
+  border-bottom: var(--line-rule);
   opacity: 0;
   transform: translateY(8px);
   transition:
@@ -573,14 +580,14 @@ button {
 }
 
 .menu__links a[aria-current='page'] {
-  color: var(--lime);
+  color: var(--teal);
 }
 
 .menu__links .menu__login {
   font-family: var(--font-body);
   font-size: 18px;
   letter-spacing: 0;
-  color: var(--steel);
+  color: var(--ink-muted);
   border-bottom: 0;
 }
 
@@ -593,12 +600,12 @@ button {
 .footer {
   position: relative;
   background: none;
-  color: var(--white);
+  color: var(--ink);
   padding-top: calc(var(--section-y) * 0.75);
   overflow: hidden;
 }
 
-/* The wordmark fills the container, centred, at any width. */
+/* The wordmark fills the container, centred, at any width: a quiet teal tint on the paper. */
 .footer__word {
   margin-top: 64px;
   font-family: var(--font-display);
@@ -606,9 +613,9 @@ button {
   text-align: center;
   line-height: 0.86;
   font-weight: 600;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.03em;
   white-space: nowrap;
-  color: var(--signal);
+  color: var(--teal-soft);
 }
 
 .footer__inner {
@@ -623,9 +630,10 @@ button {
 }
 
 .footer__brand p {
-  color: var(--lime);
+  color: var(--teal);
+  font-family: var(--font-display);
   font-weight: 600;
-  font-size: var(--fs-support);
+  font-size: 18px;
 }
 
 .footer__ctas {
@@ -647,7 +655,7 @@ button {
   letter-spacing: var(--track-label);
   text-transform: uppercase;
   font-weight: 600;
-  color: var(--steel);
+  color: var(--ink-muted);
 }
 
 .footer__cols a {
@@ -655,12 +663,12 @@ button {
   align-items: center;
   min-height: 44px;
   font-size: var(--fs-support);
-  color: rgba(255, 255, 255, 0.84);
+  color: var(--ink);
   transition: color var(--t-nav) var(--ease-out);
 }
 
 .footer__cols a:hover {
-  color: var(--white);
+  color: var(--teal);
 }
 
 .footer__base {
@@ -668,9 +676,9 @@ button {
   gap: 8px;
   margin-top: 56px;
   padding-block: 24px calc(24px + env(safe-area-inset-bottom));
-  border-top: var(--line-dark);
+  border-top: var(--line-rule);
   font-size: 14px;
-  color: var(--steel);
+  color: var(--ink-muted);
 }
 
 @media (min-width: 768px) {

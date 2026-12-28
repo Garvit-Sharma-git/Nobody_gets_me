@@ -162,7 +162,7 @@ export function page({
 <title>${escape(fullTitle)}</title>
 <meta name="description" content="${escape(description)}" />
 ${noindex ? '<meta name="robots" content="noindex" />' : `<link rel="canonical" href="${url}" />`}
-<meta name="theme-color" content="#11151D" />
+<meta name="theme-color" content="#FAF8F5" />
 <meta name="app-url" content="${FACTS.appUrl}" />
 <meta property="og:site_name" content="${FACTS.name}" />
 <meta property="og:title" content="${escape(title)}" />
@@ -177,7 +177,7 @@ ${noindex ? '<meta name="robots" content="noindex" />' : `<link rel="canonical" 
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="icon" href="/favicon.png" sizes="32x32" type="image/png" />
 <link rel="apple-touch-icon" href="/assets/brand/icon-180.png" />
-<link rel="preload" href="/fonts/space-grotesk-wght.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="/fonts/fraunces-opsz-wght.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="/fonts/inter-wght.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="${asset('/assets/css/site.css')}" />
 ${

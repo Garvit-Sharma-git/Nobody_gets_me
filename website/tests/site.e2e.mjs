@@ -239,9 +239,10 @@ test.describe('calls to action', () => {
       .evaluateAll((links) => links.map((link) => link.href))) {
       expect(href).toMatch(/\/auth\/log-in$/);
     }
-    await expect(
-      page.locator('.hero').getByRole('link', { name: 'See How It Works' }),
-    ).toHaveAttribute('href', '/how-it-works');
+    await expect(page.locator('.hero').getByRole('link', { name: 'See a session' })).toHaveAttribute(
+      'href',
+      '#session',
+    );
     // No store badges, no email addresses, no purchase buttons.
     await expect(page.locator('a[href*="apps.apple.com"], a[href*="play.google.com"]')).toHaveCount(
       0,
@@ -281,10 +282,9 @@ test.describe('the homepage', () => {
     const headings = await page.locator('main h1, main h2').allTextContents();
     expect(headings.map((text) => text.replace(/\s+/g, ' ').trim())).toEqual([
       'One text.A hundred theories.',
-      'Some things are easier to say than to type.',
+      'Here’s what a session looks like.',
       'One moment. So many possible meanings.',
       'What happened isn’t always what you think happened.',
-      'Less going in circles. More room to think.',
       'Leave with a clearer picture.',
       'You don’t have to react right now.',
       'An AI that helps you think. Not one that thinks for you.',
@@ -297,10 +297,9 @@ test.describe('the homepage', () => {
     );
     expect(sections).toEqual([
       'hero-title',
-      'call-title',
+      'session-title',
       'meanings-title',
       'facts-title',
-      'process-title',
       'card-title',
       'pause-title',
       'philosophy-title',
@@ -322,10 +321,10 @@ test.describe('the homepage', () => {
     const timer = page.locator('[data-timer]');
     await expect(timer.getByRole('button')).toHaveText(['Start', 'Pause', 'Reset']);
     await expect(page.locator('main audio, main video')).toHaveCount(0);
-    await expect(page.locator('.statements li')).toHaveCount(5);
+    await expect(page.locator('.statements li')).toHaveCount(6);
     await expect(page.locator('.statements li strong').first()).toHaveText('Not therapy.');
     await expect(page.locator('.hero__sub')).toHaveText('Clarity before you react.');
-    await expect(page.locator('.hero__ctas a')).toHaveText(['Start Free', 'See How It Works']);
+    await expect(page.locator('.hero__ctas a')).toHaveText(['Start Free', 'See a session']);
     await expect(page.locator('.hero .moment')).toContainText('Seen 8:42 PM');
     await expect(page.locator('.hero .moment')).toContainText(
       'You: Hey, are we still meeting today?',
@@ -335,76 +334,62 @@ test.describe('the homepage', () => {
     );
   });
 
-  test('a call plays out loud in captions, ends in a Clarity Card, and plays again', async ({
-    page,
-  }) => {
-    test.setTimeout(120000);
+  test('a session in the phone: six screens, in order, as you scroll', async ({ page }) => {
+    test.setTimeout(240000);
     await page.goto('/');
-    const call = page.locator('[data-call]');
-    await expect(call).toHaveAttribute('role', 'group');
-    await expect(call).toHaveAttribute('aria-label', 'Illustrative call');
-    // The whole call is there for screen readers: six turns, and the card it ends with.
-    await expect(call.locator('.call-line')).toHaveCount(6);
-    await expect(call.locator('.call-line__who')).toHaveText([
-      'Guide',
-      'You',
-      'Guide',
-      'You',
-      'Guide',
-      'You',
+    const session = page.locator('[data-session]');
+    await expect(session.locator('[data-session-step] h3')).toHaveText([
+      'Open it when something’s on your mind.',
+      'Start with whatever it is.',
+      'One question at a time.',
+      'What you know, apart from what you’re guessing.',
+      'Leave with a Clarity Card.',
+      'Or just say it out loud.',
     ]);
-    await expect(call.locator('.call__control')).toHaveText(['Speaker', 'Mute', 'End']);
-    await expect(call.locator('.call-card dt')).toHaveText([
-      'What I know',
-      'What I am assuming',
-      'Another perspective',
-    ]);
-    // Nothing plays a sound, and the next step is left to the person.
-    await expect(page.locator('main audio, main video')).toHaveCount(0);
-    await expect(call.locator('.call-card__next')).toHaveText('Your next step is yours to choose.');
-    // It waits until it's seen, then plays: the card is hidden until the call ends.
-    await expect(call).toHaveClass(/is-live/);
-    await expect(call.locator('[data-call-time]')).toHaveText('0:00');
-    await call
-      .locator('.call__screen')
-      .evaluate((element) => element.scrollIntoView({ block: 'center' }));
-    await expect(call.locator('.call-line.is-on').first()).toBeVisible();
-    // The card is there from the start, an outline that fills in as the talk reaches each row,
-    // so nothing beside the call is ever empty.
-    await expect(call.locator('.call-card')).toBeVisible();
-    await expect(call.locator('.call-card')).toHaveCSS('opacity', '1');
-    await expect(call).not.toHaveClass(/is-carded/);
-    await expect(call.locator('[data-call-card-state]')).toHaveText('Filling in');
-    await expect(call.locator('.call-card__row--know')).toHaveClass(/is-in/, { timeout: 30000 });
-    await expect(call.locator('.call-card__row--perspective')).not.toHaveClass(/is-in/);
-    await expect(call.locator('.call-card__habit')).toHaveText(
+    await expect(session.locator('[data-screen]')).toHaveCount(6);
+    // The phone is decoration to a screen reader; the steps beside it carry the words.
+    await expect(session.locator('.phone')).toHaveAttribute('aria-hidden', 'true');
+    // Its screens are real text, never pictures: the card's rows read.
+    await expect(session.locator('[data-screen="4"]')).toContainText('What I may be assuming');
+    await expect(session.locator('[data-screen="3"]')).toContainText(
       'Thinking habit: Guessing their thoughts',
     );
-    // The page keeps its height when the call ends (the replay's place is kept), so the story
-    // never moves under the reader.
-    const height = await page.evaluate(() => document.documentElement.scrollHeight);
-    await expect(call).toHaveAttribute('data-played', 'true', { timeout: 60000 });
-    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
-    await expect(call.locator('[data-call-status]')).toHaveText('Call ended');
-    await expect(call).toHaveClass(/is-carded/);
-    await expect(call.locator('[data-call-card-state]')).toHaveText('Ready');
-    await expect(call.locator('[data-call-row].is-in')).toHaveCount(4);
-    const events = await page.evaluate(() =>
-      window.nobodyGetsMeEvents.filter((event) => event.demo === 'voice-call').map((e) => e.name),
+    // Each step is a mark on the story, inside the session's band, in order.
+    const marks = await page.evaluate(() =>
+      Object.entries(window.nobodyGetsMeStory.marks)
+        .filter(([name]) => name.startsWith('session-'))
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([, mark]) => mark.at),
     );
-    expect(events).toEqual(['demo_start', 'demo_completion']);
-    // Again, and the pause control holds it where it is.
-    await call.getByRole('button', { name: 'Play the call again' }).click();
-    await expect(call).toHaveAttribute('data-played', 'false');
-    await expect(call.locator('[data-call-status]')).not.toHaveText('Call ended');
-    await expect(call.locator('.call__screen')).toBeInViewport({ ratio: 0.45 });
-    await expect(call.locator('[data-call-time]')).not.toHaveText('0:00');
-    await page.locator('[data-motion-toggle]:visible').click();
-    const held = await call.locator('[data-call-time]').textContent();
-    await page.waitForTimeout(1500);
-    await expect(call.locator('[data-call-time]')).toHaveText(held);
-    await page.locator('[data-motion-toggle]:visible').click();
-    await expect(call.locator('[data-call-time]')).not.toHaveText(held);
+    expect(marks).toHaveLength(6);
+    for (let i = 0; i < marks.length; i++) {
+      expect(marks[i]).toBeGreaterThanOrEqual(0.12);
+      expect(marks[i]).toBeLessThan(0.4);
+      if (i > 0) {
+        expect(marks[i]).toBeGreaterThan(marks[i - 1]);
+      }
+    }
+    // Reaching a step shows its screen in the phone, and lights that step alone; the phone is
+    // whole on screen the whole way.
+    for (let i = 0; i < marks.length; i++) {
+      await storyAt(page, marks[i] + 0.004);
+      await expect(session).toHaveAttribute('data-step', String(i));
+      await expect(session.locator('[data-screen][data-active]')).toHaveAttribute(
+        'data-screen',
+        String(i),
+      );
+      await expect(session.locator('[data-session-step].is-on')).toHaveCount(1);
+      await expect(session.locator('[data-session-step].is-on')).toHaveAttribute(
+        'data-session-step',
+        String(i),
+      );
+      await expect(session.locator('.phone')).toBeInViewport({ ratio: 0.95 });
+    }
+    // The same both ways: back up, and it's the first message again.
+    await storyAt(page, marks[1] + 0.004);
+    await expect(session).toHaveAttribute('data-step', '1');
+    // Nothing in the phone takes a tap or a tab stop.
+    await expect(session.locator('.phone a, .phone button, .phone [tabindex]')).toHaveCount(0);
   });
 
   test('facts and assumptions: sort, move, finish and replay, with no score', async ({ page }) => {
@@ -597,39 +582,6 @@ test.describe('the homepage', () => {
     await expect(reading).toHaveAttribute('aria-pressed', 'false');
   });
 
-  test('the process lights each stage as you reach it', async ({ page }) => {
-    await page.goto('/');
-    const steps = page.locator('[data-process-step]');
-    await expect(steps).toHaveCount(4);
-    await expect(page.locator('.process__step h3')).toHaveText([
-      'Tell the story',
-      'Untangle your thoughts',
-      'Consider another perspective',
-      'Find your next step',
-    ]);
-    const reduced = await page.evaluate(
-      () => matchMedia('(prefers-reduced-motion: reduce)').matches,
-    );
-    if (!reduced) {
-      await page.locator('.process').scrollIntoViewIfNeeded();
-      await expect(steps.nth(3)).not.toHaveClass(/is-on/);
-    }
-    await steps
-      .nth(3)
-      .evaluate((element) =>
-        window.scrollTo(
-          0,
-          element.getBoundingClientRect().top + window.scrollY - innerHeight * 0.4,
-        ),
-      );
-    for (let i = 0; i < 4; i++) {
-      await expect(steps.nth(i)).toHaveClass(/is-on/);
-    }
-    await expect
-      .poll(() => steps.first().evaluate((element) => element.style.getPropertyValue('--seg')))
-      .toBe('1.000');
-  });
-
   test('the Clarity Card comes together from loose fragments, and can again', async ({ page }) => {
     await page.goto('/');
     const clarity = page.locator('[data-clarity]').first();
@@ -733,7 +685,7 @@ test.describe('the homepage', () => {
   test('one continuous background, with nothing painted behind a chapter', async ({ page }) => {
     for (const route of PAGES) {
       await page.goto(route);
-      await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(17, 21, 29)');
+      await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(250, 248, 245)');
       const painted = await page.evaluate(() =>
         [...document.querySelectorAll('main > *, main > * > .wrap, .footer, .chapter, .section')]
           .filter((element) => !element.matches('[data-field]'))
@@ -765,7 +717,6 @@ test.describe('the homepage', () => {
         '.chapter__head',
         '.perspective__tabs',
         '.fact-demo',
-        '.process__n',
         '.clarity-card',
         '.timer__dial',
         '.philosophy__title',
@@ -944,17 +895,17 @@ test.describe('the Thought Field', () => {
     // One ScrollTrigger on the whole page, and nothing else reads the scroll for itself.
     expect(await page.evaluate(() => window.nobodyGetsMeStory.triggers)).toBe(1);
     expect(await page.evaluate(() => window.ScrollTrigger.getAll().length)).toBe(1);
-    // The brief's map: 0–15% forms, 15–30% readings, 30–45% facts, 45–65% the process,
-    // 65–85% the card, 85–100% resolved. Each band brings its state in and holds it.
+    // The map: 0–12% forms, 12–40% the session, 40–52% readings, 52–64% facts, 64–85% the
+    // card, 85–100% resolved. Each band brings its state in and holds it.
     const expected = [
       [0, 0, 0],
-      [0.15, 0, 0.05],
-      [0.25, 0.97, 1],
-      [0.3, 1, 1.02],
-      [0.4, 1.97, 2],
-      [0.45, 2, 2.02],
-      [0.55, 3, 3],
-      [0.65, 3, 3.05],
+      [0.12, 0, 0.05],
+      [0.3, 0.97, 1],
+      [0.4, 1, 1.02],
+      [0.5, 1.97, 2],
+      [0.52, 2, 2.02],
+      [0.62, 3, 3],
+      [0.64, 3, 3.05],
       [0.75, 4, 4],
       [0.85, 4, 4.02],
       [0.89, 4.99, 5],
@@ -972,13 +923,13 @@ test.describe('the Thought Field', () => {
     for (let i = 1; i < states.length; i++) {
       expect(states[i]).toBeGreaterThanOrEqual(states[i - 1]);
     }
-    // The same both ways: back up to the facts, and it's the facts again.
-    await storyAt(page, 0.4);
+    // The same both ways: back up to the readings, and it's the readings again.
+    await storyAt(page, 0.5);
     expect(await settledState(page)).toBeCloseTo(2, 1);
     // The story's landmarks, in order: each chapter's place on the timeline, and the card's.
     const knots = await page.evaluate(() => window.nobodyGetsMeStory.knots);
     expect(knots.map(([, progress]) => progress)).toEqual([
-      0, 0.15, 0.3, 0.45, 0.65, 0.675, 0.85, 0.92, 1,
+      0, 0.12, 0.4, 0.52, 0.64, 0.675, 0.85, 0.92, 1,
     ]);
     for (let i = 1; i < knots.length; i++) {
       expect(knots[i][0]).toBeGreaterThan(knots[i - 1][0]);
@@ -993,8 +944,8 @@ test.describe('the Thought Field', () => {
       return {
         meanings: at('[data-perspective] .perspective__stage'),
         facts: at('[data-fact-demo]'),
-        steps: Object.entries(story.marks)
-          .filter(([name]) => name.startsWith('step-'))
+        session: Object.entries(story.marks)
+          .filter(([name]) => name.startsWith('session-'))
           .map(([, mark]) => mark.at),
         pause: at('.pause'),
         philosophy: at('.philosophy'),
@@ -1006,15 +957,15 @@ test.describe('the Thought Field', () => {
         ),
       };
     });
-    expect(centres.meanings).toBeGreaterThan(0.2);
-    expect(centres.meanings).toBeLessThan(0.3);
-    expect(centres.facts).toBeGreaterThan(0.33);
-    expect(centres.facts).toBeLessThan(0.45);
-    expect(centres.steps).toHaveLength(4);
-    for (const mark of centres.steps) {
-      expect(mark).toBeGreaterThanOrEqual(0.45);
-      expect(mark).toBeLessThanOrEqual(0.65);
+    expect(centres.session).toHaveLength(6);
+    for (const mark of centres.session) {
+      expect(mark).toBeGreaterThanOrEqual(0.12);
+      expect(mark).toBeLessThanOrEqual(0.4);
     }
+    expect(centres.meanings).toBeGreaterThan(0.43);
+    expect(centres.meanings).toBeLessThan(0.52);
+    expect(centres.facts).toBeGreaterThan(0.54);
+    expect(centres.facts).toBeLessThan(0.64);
     // The pause and the philosophy take the stretch after the card, then the final call.
     expect(centres.pause).toBeGreaterThan(0.85);
     expect(centres.pause).toBeLessThan(0.92);
@@ -1029,25 +980,26 @@ test.describe('the Thought Field', () => {
         .filter(([name]) => name.startsWith('statement-'))
         .map(([, mark]) => mark.at),
     );
-    expect(statements).toHaveLength(5);
+    expect(statements).toHaveLength(6);
     for (const mark of statements) {
       expect(mark).toBeGreaterThan(0.85);
       expect(mark).toBeLessThan(0.92);
     }
     await storyAt(page, Math.max(...statements) + 0.002);
-    await expect(page.locator('.statements li.is-in')).toHaveCount(5);
+    await expect(page.locator('.statements li.is-in')).toHaveCount(6);
     await storyAt(page, Math.min(...statements) - 0.004);
     await expect(page.locator('.statements li.is-in')).toHaveCount(0);
-    // One thing is held on screen, and only while it assembles: the Clarity Card.
+    // Two things are held on screen: the phone while its session plays, and the Clarity Card
+    // while it assembles.
     const pinned = await page.evaluate(() =>
       [...document.querySelectorAll('main *')]
         .filter((element) => getComputedStyle(element).position === 'sticky')
         .map((element) => element.className),
     );
-    expect(pinned).toEqual(['runway__pin']);
+    expect(pinned).toEqual(['session__hold', 'runway__pin']);
   });
 
-  test('the Clarity Card assembles inside 65–85% of the story, held on screen', async ({
+  test('the Clarity Card assembles inside 64–85% of the story, held on screen', async ({
     page,
   }) => {
     test.setTimeout(240000);
@@ -1211,7 +1163,7 @@ test.describe('the Thought Field', () => {
         const skip = '.field, .hero__moment, .resolve__moment, .visually-hidden, [hidden]';
         const boxes = [
           ...document.querySelectorAll(
-            'main a, main button, main [role="tab"], main .reading, main .pstage__message, main .pstage__next, main .tile, main .bin, main .clarity-card, main .plan, main .timer__dial, main .process__n',
+            'main a, main button, main [role="tab"], main .reading, main .pstage__message, main .pstage__next, main .tile, main .bin, main .clarity-card, main .plan, main .timer__dial, main .phone',
           ),
         ];
         const text = [
@@ -1513,16 +1465,14 @@ test.describe('the Thought Field', () => {
     const a = await positions(page);
     await page.waitForTimeout(1000);
     expect(moved(a, await positions(page))).toBe(0);
-    // The card is simply there, not held, the process is lit, and the demos work.
+    // The card is simply there, not held, every step of the session reads, and the demos work.
     expect(await page.evaluate(() => window.nobodyGetsMeStory.still)).toBe(true);
     await expect(page.locator('[data-story-space]')).toHaveCSS('height', '0px');
     await expect(page.locator('[data-clarity]').first()).not.toHaveClass(/is-ready/);
     await expect(page.locator('[data-clarity]').first()).toHaveAttribute('data-assembled', 'true');
-    await expect(page.locator('[data-process-step].is-on')).toHaveCount(4);
-    // The call is simply the whole call, ended, with its card.
-    await expect(page.locator('[data-call]')).not.toHaveClass(/is-live/);
-    await expect(page.locator('[data-call-status]')).toHaveText('Call ended');
-    await expect(page.locator('.call-card')).toHaveCSS('opacity', '1');
+    await expect(page.locator('[data-session-step].is-on')).toHaveCount(6);
+    // The phone shows the Clarity Card, the session's end.
+    await expect(page.locator('[data-session]')).toHaveAttribute('data-step', '4');
     const demo = page.locator('#home-facts');
     await demo.getByRole('button', { name: '“They have read the message.”' }).click();
     await demo.getByRole('button', { name: 'What I know', exact: true }).click();
@@ -1609,7 +1559,7 @@ test.describe('the Thought Field', () => {
       await page.$$eval('.statements li', (items) =>
         items.map((item) => Number(getComputedStyle(item).opacity)),
       ),
-    ).toEqual([1, 1, 1, 1, 1]);
+    ).toEqual([1, 1, 1, 1, 1, 1]);
     // Escape puts the control's name away without moving focus.
     await toggle.focus();
     await page.keyboard.press('Escape');

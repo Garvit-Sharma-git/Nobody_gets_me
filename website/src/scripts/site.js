@@ -1356,6 +1356,61 @@
     story.onRefresh(() => show(story.progress));
   });
 
+  // A session, in the phone: as each step is reached the phone shows its screen and the step
+  // beside it lights; the earlier screens step back behind it. It follows the story's progress,
+  // through the steps' marks, the same both ways. With reduced motion, or without the story,
+  // the phone shows the Clarity Card and every step reads.
+  document.querySelectorAll('[data-session]').forEach((sessionBlock) => {
+    const steps = [...sessionBlock.querySelectorAll('[data-session-step]')];
+    const screens = [...sessionBlock.querySelectorAll('[data-screen]')];
+    const CARD_SCREEN = 4;
+    const showScreen = (index) => {
+      screens.forEach((screen, i) => {
+        screen.toggleAttribute('data-active', i === index);
+        screen.classList.toggle('is-past', i < index);
+      });
+      sessionBlock.dataset.step = String(index);
+    };
+    if (!inStory(sessionBlock) || story.still) {
+      steps.forEach((step) => step.classList.add('is-on'));
+      showScreen(CARD_SCREEN);
+      return;
+    }
+    // Where a step counts as reached: as its top passes the middle of the screen beside the
+    // phone, or, on narrower screens where the step is read under the phone, as it comes
+    // into the room below it.
+    const beside = window.matchMedia('(min-width: 1024px)');
+    const setLines = () => {
+      steps.forEach((step) => {
+        step.dataset.storyLine = beside.matches ? '0.5' : '0.8';
+      });
+    };
+    setLines();
+    beside.addEventListener?.('change', () => {
+      setLines();
+      window.ScrollTrigger?.refresh();
+    });
+    let current = -1;
+    const show = (p) => {
+      const marks = story.marks;
+      let index = 0;
+      steps.forEach((step, i) => {
+        const mark = marks[`session-${i}`];
+        if (mark && p >= mark.at) {
+          index = i;
+        }
+      });
+      if (index === current) {
+        return;
+      }
+      current = index;
+      steps.forEach((step, i) => step.classList.toggle('is-on', i === index));
+      showScreen(index);
+    };
+    story.subscribe(show);
+    story.onRefresh(() => show(story.progress));
+  });
+
   // Vision: one event, and the four stories it can turn into, spreading out as you scroll.
   // The pause control holds them where they are; they ease on from there when it's let go.
   document.querySelectorAll('[data-stories]').forEach((stories) => {
