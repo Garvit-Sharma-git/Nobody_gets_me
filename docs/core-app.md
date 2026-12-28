@@ -203,7 +203,7 @@ call screen.
   seconds up to 15 minutes. A forgotten PIN can't be read back, so "Forgot your PIN?" logs out and
   clears the phone. If the keystore can't be read, a phone with a lock set stays locked. The PIN is
   kept only as a salted scrypt hash (`src/infrastructure/storage/pin-hash.ts`), in the keystore on a
-  phone. A lock set before scrypt is upgraded the next time the app opens, with the same PIN. The
+  phone and the encrypted storage in a browser. A lock set before scrypt is upgraded the next time the app opens, with the same PIN. The
   lock keeps out someone holding the phone; four digits can't stop someone who can copy the hash.
 - **Android never backs the app up** or copies its data to a new phone
   (`plugins/with-no-android-backup.js`), so what people save stays on the one phone. Saved cards and
