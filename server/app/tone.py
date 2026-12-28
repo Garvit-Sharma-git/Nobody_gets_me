@@ -13,7 +13,7 @@ LABELS = re.compile(
     re.IGNORECASE,
 )
 VERDICTS = re.compile(
-    r"\b(over-?react\w*|(too|over-?|overly )sensitive|(being|so|too) (dramatic|irrational|paranoid)"
+    r"\b(over-?react\w*|(too |so |overly |over-?)sensitive|(being|so|too) (dramatic|irrational|paranoid)"
     r"|you (should(n['’]t)?|must|need to|have to|ought to)|as an ai)\b",
     re.IGNORECASE,
 )

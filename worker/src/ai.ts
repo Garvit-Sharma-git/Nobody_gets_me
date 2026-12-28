@@ -16,9 +16,9 @@ export type Effort = 'low' | 'medium' | 'high';
 export const DEFAULT_MODEL = 'claude-haiku-4-5';
 
 /** Haiku 4.5 and Sonnet 4.5 reject the effort setting; newer models take it. */
-const takesEffort = (model: string) => !/haiku-4-5|sonnet-4-5/.test(model);
+export const takesEffort = (model: string) => !/haiku-4-5|sonnet-4-5/.test(model);
 /** The server-side refusal fallback is for Claude Opus 5 and newer, and Claude Fable. */
-const takesFallbacks = (model: string) => /^claude-(opus-5|fable)/.test(model);
+export const takesFallbacks = (model: string) => /^claude-(opus-5|fable)/.test(model);
 
 let client: Anthropic | null = null;
 
