@@ -84,7 +84,7 @@ One pixel lotus and one brain tell it, as you scroll:
    with sneakers. It lands waving on a polaroid of a call: a looping pixel picture drawn at ten
    frames a second like a GIF (the voice's light pulsing, bars moving with whoever talks, Speaker,
    Mute and End), never captions, questions or a card. Three reasons beside it (`CALL_POINTS`):
-   faster than typing, no one taking sides, hearing your own patterns. "Calls are in the free plan.
+   "Am I wrong, or is everyone around me?", no one taking sides, and hearing your own patterns. "Free sessions work by chat or call.
    The audio is never kept."
 3. **Sound familiar?** ("Some thoughts never *get finished.*"): five scraps (`FAMILIAR`), each a
    thought, never a person: a foggy head, not being able to pick a way, blunt thoughts, a thought

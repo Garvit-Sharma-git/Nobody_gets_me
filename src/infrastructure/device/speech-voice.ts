@@ -204,7 +204,8 @@ export function voiceMap(available: Speech.Voice[], language: string): VoiceMap 
       identifier: (pool[index] ?? pool[0])?.identifier,
       matched,
     });
-    return { calm: at(0), warm: at(1), clear: at(2) };
+    // Clear is the one offered now, so it gets the best voice; calm and warm only replay old calls.
+    return { calm: at(1), warm: at(2), clear: at(0) };
   };
 
   return { female: forGender('female'), male: forGender('male') };

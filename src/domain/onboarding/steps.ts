@@ -1,4 +1,5 @@
 import type { AccountSetup, AppStatus, OnboardingData } from '@/domain/onboarding/types';
+import { noticeAtLeast } from '@/domain/privacy/notice';
 
 /**
  * Before an account, on the way to signing up: the hook, the age check, and a quick exercise
@@ -49,18 +50,23 @@ export const initialOnboardingData: OnboardingData = {
   supportMode: null,
 };
 
-/** True once everything the promise step records is on file for the current notice. */
-export function isPromiseKept(data: OnboardingData, noticeVersion: string): boolean {
+/**
+ * True once everything the promise step records is on file, for a notice whose agreement still
+ * counts: `validFrom` or any later one (CONSENT_STILL_VALID_FROM in domain/privacy/notice.ts).
+ */
+export function isPromiseKept(data: OnboardingData, validFrom: string): boolean {
+  const agreed = data.privacyConsent?.version;
   return (
     data.adultConfirmedAt !== null &&
-    data.privacyConsent?.version === noticeVersion &&
+    agreed !== undefined &&
+    noticeAtLeast(agreed, validFrom) &&
     data.safetyAcknowledgedAt !== null
   );
 }
 
 export function getAppStatus(
   data: OnboardingData,
-  noticeVersion: string,
+  validFrom: string,
   signedIn: boolean,
 ): AppStatus {
   if (data.ageBlockedAt !== null) {
@@ -69,18 +75,16 @@ export function getAppStatus(
   if (!signedIn) {
     return 'signed-out';
   }
-  return data.completedAt !== null && isPromiseKept(data, noticeVersion) ? 'ready' : 'onboarding';
+  return data.completedAt !== null && isPromiseKept(data, validFrom) ? 'ready' : 'onboarding';
 }
 
 /**
- * Where onboarding should open. Someone who finished before, for example before a new privacy
- * notice was published, goes straight to the promise step to agree again; someone who agreed and
- * then closed the app picks up at the questions.
+ * Where onboarding should open. Someone who finished before, but agreed only to a notice that no
+ * longer counts, goes straight to the promise step to agree again; someone who agreed and then
+ * closed the app picks up at the questions.
  */
-export function resumeStep(data: OnboardingData, noticeVersion: string): OnboardingStep {
-  return data.completedAt === null && isPromiseKept(data, noticeVersion)
-    ? 'preferences'
-    : 'promise';
+export function resumeStep(data: OnboardingData, validFrom: string): OnboardingStep {
+  return data.completedAt === null && isPromiseKept(data, validFrom) ? 'preferences' : 'promise';
 }
 
 /**

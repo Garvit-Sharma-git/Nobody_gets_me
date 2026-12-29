@@ -346,7 +346,7 @@ test.describe('the homepage', () => {
     await expect(page.locator('.zhero__note')).toContainText('Not therapy');
     // Three reasons a call helps, and five ways a thought gets stuck.
     await expect(page.locator('.points h3')).toHaveText([
-      'Faster than typing.',
+      'Am I wrong, or is everyone around me?',
       'No one taking sides.',
       'Hear your own patterns.',
     ]);

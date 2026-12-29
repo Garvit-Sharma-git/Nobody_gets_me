@@ -1,4 +1,12 @@
-import { type ReactNode, type Ref, useEffect, useState } from 'react';
+import {
+  type ComponentRef,
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   Platform,
   StyleSheet,
@@ -28,6 +36,10 @@ import { haptic } from '@/presentation/lib/haptics';
 import { minTouchTarget, radius, spacing, typography } from '@/presentation/theme/tokens';
 
 const MAX_LENGTH = 2000;
+const INPUT_PADDING = spacing.sm;
+// Up to seven lines show before the box scrolls, so a longer message can be read back and changed.
+const VISIBLE_LINES = 7;
+const MAX_INPUT_HEIGHT = typography.callout.lineHeight * VISIBLE_LINES + INPUT_PADDING * 2;
 const TOOL_SIZE = 34;
 // The photo and mic buttons look small, but a finger gets the full minimum touch target.
 const TOOL_HIT_SLOP = (minTouchTarget - TOOL_SIZE) / 2;
@@ -150,6 +162,26 @@ export function ChatComposer({
   const [note, setNote] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
   const dictation = useDictation({ value, onChange, onNote: setNote });
+
+  // What holds the box, so the web can size the box inside it.
+  const bar = useRef<ComponentRef<typeof View> | null>(null);
+
+  // Phones grow a multiline box as it fills; a browser's doesn't, so it's sized to its words here,
+  // up to seven lines, and scrolls after that.
+  useLayoutEffect(() => {
+    if (Platform.OS !== 'web') {
+      return;
+    }
+    const holder = bar.current as unknown as HTMLElement | null;
+    const element = holder?.querySelector?.('textarea');
+    if (!element) {
+      return;
+    }
+    element.style.height = 'auto';
+    const height = Math.min(element.scrollHeight, MAX_INPUT_HEIGHT);
+    element.style.height = `${height}px`;
+    element.style.overflowY = element.scrollHeight > MAX_INPUT_HEIGHT ? 'auto' : 'hidden';
+  }, [value]);
   const busy = disabled || reading;
   const canSend = !busy && value.trim().length > 0;
 
@@ -232,6 +264,7 @@ export function ChatComposer({
           onPress={() => void addPhoto()}
         />
         <View
+          ref={bar}
           style={[
             styles.bar,
             {
@@ -251,7 +284,7 @@ export function ChatComposer({
             placeholderTextColor={colors.textMuted}
             selectionColor={colors.primary}
             multiline
-            // Phones start a box like this at one line and grow it; the web starts it at two.
+            // One line to start; it grows with what's written (see above for the web).
             rows={Platform.OS === 'web' ? 1 : undefined}
             maxLength={MAX_LENGTH}
             editable={!busy}
@@ -330,11 +363,11 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    maxHeight: 132,
+    maxHeight: MAX_INPUT_HEIGHT,
     minHeight: 40,
-    paddingBottom: spacing.sm,
+    paddingBottom: INPUT_PADDING,
     paddingHorizontal: spacing.xs,
-    paddingTop: spacing.sm,
+    paddingTop: INPUT_PADDING,
   },
   // React Native's types don't model 'none'; this style only ever applies on web.
   noOutline: { outlineStyle: 'none' } as unknown as TextStyle,

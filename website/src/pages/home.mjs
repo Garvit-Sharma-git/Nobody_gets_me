@@ -111,7 +111,10 @@ const spot = (name, className, pose) =>
 const tape = (className = '') => `<span class="tape ${className}" aria-hidden="true"></span>`;
 
 export const CALL_POINTS = [
-  ['Faster than typing.', 'Say it the way it comes out. No drafting, no deleting.'],
+  [
+    'Am I wrong, or is everyone around me?',
+    'Talk it through, and see what you know apart from what you might be guessing.',
+  ],
   ['No one taking sides.', 'It doesn’t judge or decide for you. One question at a time.'],
   ['Hear your own patterns.', 'Out loud, you start to notice the habits behind your thoughts.'],
 ];
@@ -213,7 +216,7 @@ export const home = {
       ).join('')}</ol>
       <div class="zcall__start">
         ${appLink({ path: FACTS.signUpPath, label: 'Try a call free', className: 'btn btn--primary btn--lg' })}
-        <p class="zfine">Try a call free. The audio is never kept.</p>
+        <p class="zfine">Free sessions work by chat or call. The audio is never kept.</p>
       </div>
     </div>
   </div>

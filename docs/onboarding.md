@@ -91,8 +91,11 @@ guide how new Clarity Sessions begin. They won't change conversations you've alr
 - **Closed or refreshed mid-way:** before agreeing, they come back to the consent step; after it,
   to the questions with their picks. On the web, a refresh stays on the same step.
 - **Updated privacy notice or withdrawn consent:** bump `PRIVACY_NOTICE_VERSION` when the meaning
-  changes. Returning people see "Before you continue", agree once (and aren't asked again for that
-  version), or delete their data instead, which clears how the account set up the app and this
+  changes; that's the version people agree to from then on. Someone who already agreed isn't asked
+  again for that alone (the owner's decision): an agreement counts while its version is
+  `CONSENT_STILL_VALID_FROM` or later (`src/domain/privacy/notice.ts`, now the first published
+  policy, `2026-12-28.1`). Only a real update to the policy or terms moves it up. Then returning
+  people see "Before you continue" once after they log in, agree once, or delete their data instead, which clears how the account set up the app and this
   phone, and starts onboarding again. If the account can't be reached, nothing is deleted and it
   says so. Withdrawing in Settings reaches the account first, so another phone can't go on without
   it. Onboarding's first route shows these steps in place, because the route guards swap the

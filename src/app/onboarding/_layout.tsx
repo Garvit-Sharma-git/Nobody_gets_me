@@ -5,13 +5,13 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { useOnboardingStore } from '@/composition/stores';
 import { ENABLE_PLUS_PURCHASES } from '@/config/features';
 import { isPromiseKept } from '@/domain/onboarding/steps';
-import { PRIVACY_NOTICE_VERSION } from '@/domain/privacy/notice';
+import { CONSENT_STILL_VALID_FROM } from '@/domain/privacy/notice';
 import { useTheme } from '@/presentation/hooks/use-theme';
 
 export default function OnboardingLayout() {
   const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
-  const promiseKept = useOnboardingStore((state) => isPromiseKept(state, PRIVACY_NOTICE_VERSION));
+  const promiseKept = useOnboardingStore((state) => isPromiseKept(state, CONSENT_STILL_VALID_FROM));
 
   return (
     <Stack

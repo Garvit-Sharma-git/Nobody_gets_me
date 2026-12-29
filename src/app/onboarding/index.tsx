@@ -6,7 +6,7 @@ import { auth } from '@/composition/auth';
 import { useOnboardingStore } from '@/composition/stores';
 import { onboarding } from '@/composition/use-cases';
 import { resumeStep } from '@/domain/onboarding/steps';
-import { PRIVACY_NOTICE_VERSION } from '@/domain/privacy/notice';
+import { CONSENT_STILL_VALID_FROM } from '@/domain/privacy/notice';
 import { AgeStep } from '@/presentation/features/account/components/age-step';
 import { useSave } from '@/presentation/features/onboarding/use-save';
 import { useAuthUser } from '@/presentation/hooks/use-auth';
@@ -22,7 +22,7 @@ import { useAuthUser } from '@/presentation/hooks/use-auth';
  */
 export default function OnboardingStart() {
   const [startAt] = useState(() =>
-    resumeStep(useOnboardingStore.getState(), PRIVACY_NOTICE_VERSION),
+    resumeStep(useOnboardingStore.getState(), CONSENT_STILL_VALID_FROM),
   );
   const user = useAuthUser();
   const ageKnown =

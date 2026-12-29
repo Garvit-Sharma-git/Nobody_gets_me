@@ -11,6 +11,11 @@ import {
 } from '@/domain/account/account';
 import { getAppStatus, initialOnboardingData, resumeStep } from '@/domain/onboarding/steps';
 import type { OnboardingData } from '@/domain/onboarding/types';
+import {
+  CONSENT_STILL_VALID_FROM,
+  noticeAtLeast,
+  PRIVACY_NOTICE_VERSION,
+} from '@/domain/privacy/notice';
 
 const at = '2026-12-13T10:00:00.000Z';
 const promised: OnboardingData = {
@@ -36,9 +41,39 @@ describe('onboarding status', () => {
     expect(getAppStatus(done, 'v2', true)).toBe('ready');
   });
 
-  test('a new privacy notice sends a returning person back to the promise step', () => {
+  test('only a notice that no longer counts sends a returning person back to the promise step', () => {
     expect(getAppStatus(done, 'v3', true)).toBe('onboarding');
     expect(resumeStep(done, 'v3')).toBe('promise');
+  });
+
+  test('a returning person who agreed to a notice that still counts goes straight in', () => {
+    const agreed = (version: string): OnboardingData => ({
+      ...done,
+      privacyConsent: { version, acceptedAt: at },
+    });
+    // The current notice, and the published one before it: no asking again for every change.
+    for (const version of [PRIVACY_NOTICE_VERSION, CONSENT_STILL_VALID_FROM]) {
+      expect(getAppStatus(agreed(version), CONSENT_STILL_VALID_FROM, true)).toBe('ready');
+    }
+    // A draft from before the policy was published asks once more.
+    for (const version of ['2026-12-24.1-draft', '2026-12-25.1-draft']) {
+      expect(getAppStatus(agreed(version), CONSENT_STILL_VALID_FROM, true)).toBe('onboarding');
+      expect(resumeStep(agreed(version), CONSENT_STILL_VALID_FROM)).toBe('promise');
+    }
+  });
+
+  test('notice versions go by date, then number, and a draft comes before its published one', () => {
+    expect(noticeAtLeast('2026-12-29.1', '2026-12-28.1')).toBe(true);
+    expect(noticeAtLeast('2026-12-28.1', '2026-12-28.1')).toBe(true);
+    expect(noticeAtLeast('2026-12-28.10', '2026-12-28.2')).toBe(true);
+    expect(noticeAtLeast('2026-12-28.1-draft', '2026-12-28.1')).toBe(false);
+    expect(noticeAtLeast('2026-12-28.1', '2026-12-28.1-draft')).toBe(true);
+    expect(noticeAtLeast('2026-12-25.1-draft', '2026-12-28.1')).toBe(false);
+    expect(noticeAtLeast('2027-01-02.1', '2026-12-28.1')).toBe(true);
+  });
+
+  test('the notice people agree to now still counts', () => {
+    expect(noticeAtLeast(PRIVACY_NOTICE_VERSION, CONSENT_STILL_VALID_FROM)).toBe(true);
   });
 
   test('nobody gets past the start without signing in, except to the under-18 screen', () => {

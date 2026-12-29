@@ -9,8 +9,9 @@ import type { CallVoice, VoiceGender } from '@/domain/calls/types';
 import {
   DEFAULT_VOICE,
   GENDER_ORDER,
+  OFFERED_STYLE,
+  offeredVoice,
   VOICE_GENDERS,
-  VOICE_ORDER,
   VOICE_SAMPLE,
   VOICE_STYLES,
 } from '@/domain/calls/voices';
@@ -44,8 +45,8 @@ export const VOICE_SHEET_OPTIONS =
       } as const);
 
 /**
- * Which voice should calls be spoken in? Female and male voices sit on two tabs, each in three
- * styles that can be heard first. Opens before the first call, and from Settings.
+ * Which voice should calls be spoken in? A clear female or male voice, on two tabs, that can be
+ * heard first. Opens before the first call, and from Settings.
  */
 export function VoiceSheet({
   actionLabel,
@@ -68,7 +69,9 @@ export function VoiceSheet({
   const insets = useSafeAreaInsets();
   const saved = usePreferencesStore((state) => state.callVoice);
   const setCallVoice = usePreferencesStore((state) => state.setCallVoice);
-  const [voice, setVoice] = useState<CallVoice>(saved ?? DEFAULT_VOICE);
+  const [voice, setVoice] = useState<CallVoice>(saved ? offeredVoice(saved.gender) : DEFAULT_VOICE);
+  const offered = VOICE_STYLES[OFFERED_STYLE];
+  const kind = VOICE_GENDERS[voice.gender].label.toLowerCase();
   const [listening, setListening] = useState<boolean | null>(null);
   const web = Platform.OS === 'web';
 
@@ -124,7 +127,10 @@ export function VoiceSheet({
       <SegmentedTabs<VoiceGender>
         label="Kind of voice"
         value={voice.gender}
-        onChange={(gender) => setVoice({ gender, style: voice.style })}
+        onChange={(gender) => {
+          haptic('selection');
+          setVoice(offeredVoice(gender));
+        }}
         options={GENDER_ORDER.map((gender) => ({
           id: gender,
           label: VOICE_GENDERS[gender].label,
@@ -133,69 +139,25 @@ export function VoiceSheet({
       />
 
       <View
-        accessibilityRole="radiogroup"
-        accessibilityLabel={`${VOICE_GENDERS[voice.gender].label} voices`}
-        style={styles.list}>
-        {VOICE_ORDER.map((style) => {
-          const option = VOICE_STYLES[style];
-          const selected = voice.style === style;
-          const kind = VOICE_GENDERS[voice.gender].label.toLowerCase();
-          return (
-            <View
-              key={style}
-              style={[
-                styles.option,
-                {
-                  backgroundColor: selected ? colors.primarySoft : colors.surface,
-                  borderColor: selected ? colors.primary : colors.border,
-                },
-              ]}>
-              <PressableScale
-                testID={`voice-${style}`}
-                accessibilityRole="radio"
-                accessibilityLabel={`${option.label} ${kind} voice. ${option.line}`}
-                accessibilityState={{ checked: selected }}
-                pressedScale={0.98}
-                onPress={() => {
-                  if (!selected) {
-                    haptic('selection');
-                    setVoice({ gender: voice.gender, style });
-                  }
-                }}
-                style={styles.choose}>
-                <View
-                  style={[
-                    styles.radio,
-                    { borderColor: selected ? colors.primary : colors.border },
-                    selected && { backgroundColor: colors.primary },
-                  ]}>
-                  {selected ? <Icon name="checkmark" size={14} color="onPrimary" /> : null}
-                </View>
-                <View style={styles.flex}>
-                  <ThemedText variant="label" color={selected ? 'primary' : 'text'}>
-                    {option.label}
-                  </ThemedText>
-                  <ThemedText variant="caption" color="textMuted">
-                    {option.line}
-                  </ThemedText>
-                </View>
-              </PressableScale>
-              <PressableScale
-                testID={`hear-${style}`}
-                accessibilityRole="button"
-                accessibilityLabel={`Hear the ${option.label.toLowerCase()} ${kind} voice`}
-                hitSlop={8}
-                pressedScale={0.9}
-                onPress={() => hear({ gender: voice.gender, style })}
-                style={[
-                  styles.play,
-                  { backgroundColor: colors.surface, borderColor: colors.border },
-                ]}>
-                <Icon name="play" size={18} color="primary" />
-              </PressableScale>
-            </View>
-          );
-        })}
+        style={[styles.option, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View testID={`voice-${OFFERED_STYLE}`} style={styles.choose}>
+          <View style={styles.flex}>
+            <ThemedText variant="label">{offered.label}</ThemedText>
+            <ThemedText variant="caption" color="textMuted">
+              {offered.line}
+            </ThemedText>
+          </View>
+        </View>
+        <PressableScale
+          testID={`hear-${OFFERED_STYLE}`}
+          accessibilityRole="button"
+          accessibilityLabel={`Hear the ${offered.label.toLowerCase()} ${kind} voice`}
+          hitSlop={8}
+          pressedScale={0.9}
+          onPress={() => hear(voice)}
+          style={[styles.play, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Icon name="play" size={18} color="primary" />
+        </PressableScale>
       </View>
 
       {beforeCall ? (
@@ -265,9 +227,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.md,
   },
-  list: {
-    gap: spacing.sm,
-  },
   option: {
     alignItems: 'center',
     borderRadius: radius.lg,
@@ -284,14 +243,6 @@ const styles = StyleSheet.create({
     minHeight: 60,
     paddingLeft: spacing.md,
     paddingVertical: spacing.sm,
-  },
-  radio: {
-    alignItems: 'center',
-    borderRadius: radius.pill,
-    borderWidth: 1.5,
-    height: 22,
-    justifyContent: 'center',
-    width: 22,
   },
   play: {
     alignItems: 'center',

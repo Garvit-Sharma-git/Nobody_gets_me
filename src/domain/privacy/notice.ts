@@ -4,10 +4,39 @@ import { PRIVACY_CONTACT_EMAIL } from '@/domain/privacy/contact';
  * The in-app privacy notice, the short form of the privacy policy published at
  * nobodygetsmee.com/privacy (effective December 27, 2026); keep the two saying the same thing.
  * It describes the product as built, for the US and the UK, and should still be reviewed by a
- * lawyer (US state privacy and consumer health data laws, UK GDPR). Bump PRIVACY_NOTICE_VERSION
- * whenever the meaning changes: everyone is then asked to agree again.
+ * lawyer (US state privacy and consumer health data laws, UK GDPR).
+ *
+ * Bump PRIVACY_NOTICE_VERSION whenever the meaning changes: it's the version people agree to from
+ * then on. Someone who already agreed isn't asked again for that alone (the owner's decision);
+ * only moving CONSENT_STILL_VALID_FROM up, for a real update to the policy or the terms, asks
+ * everyone who agreed to an older one to agree again, once, after they log in.
  */
 export const PRIVACY_NOTICE_VERSION = '2026-12-29.1';
+
+/** The oldest notice whose agreement still counts: the first published policy. */
+export const CONSENT_STILL_VALID_FROM = '2026-12-28.1';
+
+const VERSION = /^(\d{4}-\d{2}-\d{2})\.(\d+)(-draft)?$/;
+
+/**
+ * Whether `version` is `minimum` or a later notice. Versions are a date, a number for that day,
+ * and "-draft" for one that was never published, which comes before the published one.
+ */
+export function noticeAtLeast(version: string, minimum: string): boolean {
+  const a = VERSION.exec(version);
+  const b = VERSION.exec(minimum);
+  if (!a || !b) {
+    // Not a version the app writes: it counts only as exactly that notice.
+    return version === minimum;
+  }
+  if (a[1] !== b[1]) {
+    return a[1] > b[1];
+  }
+  if (a[2] !== b[2]) {
+    return Number(a[2]) > Number(b[2]);
+  }
+  return !a[3] || Boolean(b[3]);
+}
 
 export type NoticeSection = { title: string; paragraphs: string[] };
 

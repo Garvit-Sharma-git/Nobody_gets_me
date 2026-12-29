@@ -92,8 +92,11 @@ no analysis. Abuse or control is named plainly with the right lines first.
 ## Calls
 
 The first time, the call button (top right on the tabs) opens **Choose a voice** as a sheet from
-the bottom: Female and Male tabs, each with Calm, Warm and Clear, described by how they sound and
-backed by a Cartesia voice (or one of the phone's own without the Worker), with a sample to hear. Phones don't say whether a voice
+the bottom: Female and Male tabs, each with one voice, Clear (the owner's decision), described by how
+it sounds and backed by a Cartesia voice (or the phone's best voice of that kind without the
+Worker), with a sample to hear. A voice picked before, Calm or Warm, becomes the clear voice of the
+same kind (`offeredVoice` in `src/domain/calls/voices.ts`); old calls still say which voice they
+were in. Phones don't say whether a voice
 is female or male, so `src/infrastructure/device/speech-voice.ts` reads it from the voice's name,
 and moves a neutral voice's pitch where the phone has none of that kind. The choice is saved, so
 later calls start straight away; Settings → Call voice opens the same sheet to change it. Then

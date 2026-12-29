@@ -89,7 +89,7 @@ export const CALL_CARD = [
 
 /** What a call is like, and what's left when it ends. Each line is true of the app today. */
 export const CALL_AFTER = [
-  ['Pick a voice by how it sounds.', 'Calm, warm or clear. Change it any time.'],
+  ['Pick a voice by how it sounds.', 'A clear female or male voice. Change it any time.'],
   ['Just talk. It asks one thing at a time.', 'A pause hands the turn back. Nothing to hold down.'],
   [
     'Hang up with a Clarity Card.',
@@ -135,7 +135,7 @@ export function voiceCall() {
   return `<div class="call" role="group" aria-label="Illustrative call" data-call>
   <div class="call__screen">
     <div class="call__top">
-      <span class="call__voice">Warm voice</span>
+      <span class="call__voice">Clear voice</span>
       <span class="call__time" data-call-time aria-hidden="true">0:00</span>
       <span class="call__tag">Illustrative example</span>
     </div>
@@ -205,7 +205,7 @@ export function heroCall() {
       <span class="phone__island"></span>
       <span class="phone__clock">9:41</span>
       <div class="hc">
-        <p class="hc__time"><b data-hc-time>0:04</b>Warm voice</p>
+        <p class="hc__time"><b data-hc-time>0:04</b>Clear voice</p>
         <span class="hc__orb">${mark({ className: 'scr__mark' })}</span>
         <p class="hc__status" data-hc-status>${who === 'guide' ? 'Speaking' : 'Listening'}</p>
         <p class="hc__line" data-hc-line>${words}</p>
@@ -344,7 +344,7 @@ function sessionScreens() {
     </div>`,
     // The call
     `<div class="scr scr--call">
-      <p class="scr__call-time scr__in" style="--i:0"><b>0:04</b>Warm voice</p>
+      <p class="scr__call-time scr__in" style="--i:0"><b>0:04</b>Clear voice</p>
       <span class="scr__orb scr__in" style="--i:1">${mark({ className: 'scr__mark' })}</span>
       <p class="scr__over scr__over--teal scr__in" style="--i:2">Speaking</p>
       <p class="scr__call-line scr__in" style="--i:3">Hi. What’s on your mind? Take your time.</p>

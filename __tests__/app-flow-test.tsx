@@ -878,14 +878,15 @@ describe('calls', () => {
     await fireEvent.press(await screen.findByTestId('call-button'));
 
     expect(await screen.findByText('Choose a voice')).toBeTruthy();
-    expect(screen.getByTestId('voice-warm').props.accessibilityState).toMatchObject({
-      checked: true,
-    });
-    await fireEvent.press(screen.getByTestId('hear-calm'));
+    // One voice for each kind: the clear one. No calm or warm to choose between.
+    expect(screen.getByTestId('voice-clear')).toBeTruthy();
+    expect(screen.queryByTestId('voice-calm')).toBeNull();
+    expect(screen.queryByTestId('voice-warm')).toBeNull();
+    await fireEvent.press(screen.getByTestId('hear-clear'));
     await waitFor(() =>
       expect(speech().speak).toHaveBeenCalledWith(
         VOICE_SAMPLE,
-        expect.objectContaining({ voice: 'en-us-1', rate: 0.9, pitch: 0.96 }),
+        expect.objectContaining({ voice: 'en-us-1', rate: 1.02, pitch: 1.06 }),
       ),
     );
     await fireEvent.press(screen.getByTestId('call-start'));
@@ -897,7 +898,7 @@ describe('calls', () => {
     expect(screen.getByLabelText('End call')).toBeTruthy();
     expect(speech().speak).toHaveBeenCalledWith(
       OPENER.spoken,
-      expect.objectContaining({ rate: 0.9 }),
+      expect.objectContaining({ rate: 1.02 }),
     );
 
     await say('I texted my friend Sam', false);
@@ -924,8 +925,8 @@ describe('calls', () => {
       await screen.findByText('Your Clarity Card is ready', {}, { timeout: 6000 }),
     ).toBeTruthy();
     const [call] = useCallsStore.getState().calls;
-    expect(call).toMatchObject({ voice: 'calm', gender: 'female', input: 'voice', concern: null });
-    expect(usePreferencesStore.getState().callVoice).toEqual({ gender: 'female', style: 'calm' });
+    expect(call).toMatchObject({ voice: 'clear', gender: 'female', input: 'voice', concern: null });
+    expect(usePreferencesStore.getState().callVoice).toEqual({ gender: 'female', style: 'clear' });
     expect(call.endedAt).not.toBeNull();
     expect(call.lines.filter((line) => line.speaker === 'you').map((line) => line.text)).toEqual([
       SEEN,
@@ -1059,21 +1060,19 @@ describe('calls', () => {
       selected: true,
     });
 
-    // The male tab keeps the style, in a male voice.
+    // The male tab: the clear voice, in a male voice.
     await fireEvent.press(screen.getByTestId('voice-tab-male'));
-    expect(screen.getByTestId('voice-warm').props.accessibilityState).toMatchObject({
-      checked: true,
-    });
-    await fireEvent.press(screen.getByTestId('hear-warm'));
+    expect(screen.getByTestId('voice-clear')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('hear-clear'));
     await waitFor(() =>
       expect(speech().speak).toHaveBeenCalledWith(
         VOICE_SAMPLE,
-        expect.objectContaining({ voice: 'en-gb-1', rate: 0.96, pitch: 1 }),
+        expect.objectContaining({ voice: 'en-gb-1', rate: 1.02, pitch: 1.06 }),
       ),
     );
     await fireEvent.press(screen.getByTestId('call-start'));
     expect(await screen.findByText('LISTENING')).toBeTruthy();
-    expect(screen.getByText('Warm male voice')).toBeTruthy();
+    expect(screen.getByText('Clear male voice')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('call-end'));
     expect(await screen.findByText(/CALL ENDED/)).toBeTruthy();
 
@@ -1082,7 +1081,7 @@ describe('calls', () => {
     await fireEvent.press(await screen.findByTestId('call-button'));
     expect(await screen.findByText('LISTENING')).toBeTruthy();
     expect(screen.queryByText('Choose a voice')).toBeNull();
-    expect(useCallsStore.getState().calls[0]).toMatchObject({ voice: 'warm', gender: 'male' });
+    expect(useCallsStore.getState().calls[0]).toMatchObject({ voice: 'clear', gender: 'male' });
   });
 
   test('the evening call rings from its notification, and answering asks how the day went', async () => {
@@ -1148,10 +1147,12 @@ describe('calls', () => {
   });
 
   test('Settings changes the call voice', async () => {
+    // A voice picked before there was only one style is the clear voice of the same kind.
     usePreferencesStore.getState().setCallVoice({ gender: 'male', style: 'calm' });
+    expect(usePreferencesStore.getState().callVoice).toEqual({ gender: 'male', style: 'clear' });
     await renderRouter(routes, { initialUrl: '/settings' });
     const row = await screen.findByTestId('open-call-voice');
-    expect(within(row).getByText('Calm male voice')).toBeTruthy();
+    expect(within(row).getByText('Clear male voice')).toBeTruthy();
     await fireEvent.press(row);
 
     expect(await screen.findByText('Choose a voice')).toBeTruthy();
@@ -1159,7 +1160,6 @@ describe('calls', () => {
       selected: true,
     });
     await fireEvent.press(screen.getByTestId('voice-tab-female'));
-    await fireEvent.press(screen.getByTestId('voice-clear'));
     await fireEvent.press(screen.getByTestId('voice-save'));
 
     expect(await screen.findByText('Clear female voice')).toBeTruthy();
