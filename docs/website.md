@@ -248,8 +248,9 @@ The site says only what the product does today. `website/src/facts.mjs` records 
   `/request-plus`, which notes the request with the account (`plusRequestedAt`, see
   `docs/accounts.md`) and goes on to sign-up; the event is `plus_request_click`. It says "More Clarity Sessions", not
   "unlimited"; the app's own list says unlimited, so settle that before Plus goes on sale.
-- **The privacy policy and terms are published** (`/privacy`, `/terms`), effective December 29,
-  2026 (`legalEffective` in `facts.mjs`). Every claim in them rests on the code and the in-app
+- **The privacy policy and terms are published** (`/privacy`, `/terms`), effective January 1, 2027
+  and December 29, 2026 (`privacyEffective` and `termsEffective` in `facts.mjs`). Every claim in
+  them rests on the code and the in-app
   notice (`src/domain/privacy/notice.ts`); when the product changes what it collects, keeps or
   sends, change them with it, and the date. They still want a lawyer's review (US state privacy
   and consumer health data laws, UK GDPR), and they name no governing law or jurisdiction and no
@@ -271,10 +272,20 @@ The site says only what the product does today. `website/src/facts.mjs` records 
   training, the site says only what the in-app notice says: Anthropic's commercial terms don't
   allow it to train on what's sent.
 - **No store badges** until the apps are in the App Store and Google Play.
-- **No analytics.** `window.nobodyGetsMe.track()` in `site.js` records a fixed list of event names
-  (page view, hero and navigation clicks, the demo starting and finishing, pricing views and clicks,
-  journal opens, sign-up starts) on the page only, with the path and never anything a visitor typed
-  or chose. Connect it to a provider only after the owner chooses one and the privacy notice says so.
+- **Analytics, only with a yes** (the owner's decision). The website counts visits with Google
+  Analytics once `analyticsId` in `website/src/facts.mjs` holds the measurement ID; while it's
+  empty there's no bar and nothing from Google. A visitor is asked once, in a small bar with two
+  equal answers, "No thanks" and "Allow". Nothing is loaded from Google, and no cookie is set,
+  until Allow; a browser sending Global Privacy Control has answered no. The answer is kept only in
+  that browser (`analytics-choice` in its storage), and "Analytics choices" in the footer changes
+  it: No thanks stops the counting and clears Analytics' cookies. Advertising features and Google
+  signals are off. `window.nobodyGetsMe.track()` in `site.js` still records its fixed list of event
+  names (hero and navigation clicks, the demo starting and finishing, pricing views and clicks,
+  journal opens, sign-up starts) with the path and never anything a visitor typed or chose in a
+  demo, and passes them on only while counting. The privacy policy says all of this under
+  `#analytics`; change the two together. In Google Analytics, keep data retention at 2 months, as
+  the policy says. The browser tests answer "No thanks" before each test
+  (`website/playwright.config.mjs`), so the bar is tested only where a test asks for it.
 
 ## Security headers
 
@@ -285,7 +296,8 @@ break fails there first.
 
 - **Scripts** run only from the site's own address. The web app also allows `apis.google.com`, which
   Firebase loads for Google sign-in. The website's one inline script is allowed by its hash; the
-  build stops if another is added, or if it changes.
+  build stops if another is added, or if it changes. The website also allows Google's tag
+  and Analytics addresses, for visitors who allowed analytics.
 - **Styles** may be inline, because React Native for Web and the website both write them that way.
 - **The web app may reach** only Firebase, its AI Worker and itself. After changing
   `EXPO_PUBLIC_AI_URL` or `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN`, change `connect-src` or `frame-src`

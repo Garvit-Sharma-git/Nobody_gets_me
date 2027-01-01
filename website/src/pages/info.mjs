@@ -9,7 +9,7 @@ import { FACTS } from '../facts.mjs';
 const EMAIL = `<a href="mailto:${FACTS.contactEmail}">${FACTS.contactEmail}</a>`;
 
 /** The effective date, under each legal page's headline. */
-const effective = () => `<p class="hero__body">Effective ${FACTS.legalEffective}.</p>`;
+const effective = (date) => `<p class="hero__body">Effective ${date}.</p>`;
 
 /** One section of a legal page: a heading, an optional line, and a short list. */
 const section = (title, items, lead = '') => `<section class="legal__section">
@@ -164,7 +164,7 @@ export const faqPage = {
 const PRIVACY = [
   section('The short version', [
     'What you write is used only to help you think it through. Our server passes it on to the AI without keeping it.',
-    'We don’t sell or rent your information, and there are no ads, analytics or tracking tools, on this website or in the app.',
+    'We don’t sell or rent your information, and there are no ads. The app has no analytics or tracking tools. This website counts visits with Google Analytics, only if you allow it.',
     'Your saved chats and calls stay on your device, encrypted, unless you turn on your history on every device. Then they’re encrypted on your device before they’re stored with your account.',
     'You can delete any of it, or your whole account, in Settings.',
   ]),
@@ -186,10 +186,11 @@ const PRIVACY = [
     '<strong>Saved chats and calls.</strong> Cards you save, with the conversation each came from, call transcripts, and any feedback you leave on a response. These stay on your device, encrypted: on a phone in its secure storage, and in the web app in your browser, under a key made there that can’t be taken out of it. Logging out removes them from that device.',
     '<strong>History on every device, only if you turn it on.</strong> Your saved chats and calls, encrypted on your device, stored with your account so your other devices can open them.',
     '<strong>Usage counts.</strong> Linked to your account ID: how many free sessions you’ve used, how many replies each free session has had, a random ID for each session, and how many requests you’ve made recently and in all. We use these to run the free trial and keep the service from being misused. They never include what you write.',
+    '<strong id="analytics">Visits to this website, only if you allow it.</strong> The website asks before it counts your visit. If you choose Allow, Google Analytics sets cookies in your browser and tells us which pages were opened, which buttons and examples were used, roughly where visitors are (country and city, from an IP address Google doesn’t keep), and the kind of browser and device. It never includes anything you type, and the app isn’t counted at all. If you choose No thanks, nothing is loaded from Google. Your answer is kept only in your browser, and “Analytics choices” at the foot of every page changes it at any time.',
     '<strong>Technical details.</strong> Like any online service, our providers handle details such as your IP address and browser or device type to deliver and protect the service. When something goes wrong, our server logs only the kind of problem, never what you wrote.',
   ]),
   section('What we don’t collect', [
-    'No analytics, advertising or tracking tools, on this website or in the app.',
+    'No analytics or tracking tools in the app, and no advertising anywhere. This website counts visits only if you allow it.',
     'No birth date, only whether you’re 18 or older.',
     'No recordings. Your voice is never recorded or kept, by the app or by our server.',
     'Nothing you write is kept on our server. It’s passed to the AI and let go.',
@@ -201,6 +202,7 @@ const PRIVACY = [
       '<strong>Google Firebase</strong> runs accounts and sign-in, keeps your account’s record, and stores your encrypted history if you turn it on.',
       '<strong>Cloudflare</strong> runs our server, which checks your sign-in, keeps the usage counts, and passes your words on to the AI.',
       '<strong>Anthropic</strong>, the company that makes the Claude AI models, writes the guide’s replies and your Clarity Card. It processes what you write under its commercial terms, which don’t allow it to train its models on your words. It normally deletes them within 30 days, but can keep them for up to two years if its safety checks flag them.',
+      '<strong>Google Analytics</strong> counts visits to this website, only for visitors who allow it. Its advertising features are switched off.',
       'We’ve also set up Cartesia, a speech company, for calls and voice typing, but it’s switched off: nothing you say is sent to it. If we turn it on, we’ll update this policy and the app will ask you to agree again.',
     ],
     'Each handles what it receives under its own terms. These companies are based in the United States, and your information is processed there and wherever they run their services.',
@@ -208,6 +210,7 @@ const PRIVACY = [
   section('Our lawful bases (UK)', [
     '<strong>Contract:</strong> to give you the account and the service you asked for.',
     '<strong>Explicit consent:</strong> for anything you share about your feelings or wellbeing. You give it when you agree to the privacy notice, and you can withdraw it at any time in Settings. The app can’t start new sessions without it.',
+    '<strong>Consent:</strong> for counting your visit to this website with Google Analytics. You give it with Allow, and withdraw it with “Analytics choices” at the foot of any page.',
     '<strong>Legitimate interests:</strong> to keep the service secure and working, such as request limits and the free trial’s counts.',
   ]),
   section('How long we keep it', [
@@ -216,6 +219,7 @@ const PRIVACY = [
     'History on every device is kept until you turn it off, choose Delete everything, or delete your account. When you delete one entry, only an unreadable name is left, so your other devices know it’s gone.',
     'Your account and its record are kept until you delete your account. Delete everything clears your setup, settings and any request for Plus from it, and keeps only whether you’re 18 or older.',
     'The free trial’s counts are kept until you delete your account, because the trial is once per account. The reply count for each trial session goes after 30 days, the list of other counted sessions after 30 days, and counts of recent requests within about a day.',
+    'If you allow analytics on this website, Google Analytics keeps what it counted about your visits for 2 months, and its cookies last up to two years unless you choose No thanks or clear them.',
     'Backups our providers make can hold what was deleted a little longer: up to 7 days for our server’s counts, and up to 180 days for sign-in details.',
   ]),
   section('Your choices and rights', [
@@ -272,7 +276,7 @@ export const privacyPage = {
   <div class="wrap">
     ${label('Privacy policy')}
     <h1 class="h-page" id="privacy-title">Your thoughts deserve to be handled with care.</h1>
-    ${effective()}
+    ${effective(FACTS.privacyEffective)}
   </div>
 </section>
 <section class="chapter section--flush-top">
@@ -366,7 +370,7 @@ export const termsPage = {
   <div class="wrap">
     ${label('Terms')}
     <h1 class="h-page" id="terms-title">Terms of service.</h1>
-    ${effective()}
+    ${effective(FACTS.termsEffective)}
   </div>
 </section>
 <section class="chapter section--flush-top">

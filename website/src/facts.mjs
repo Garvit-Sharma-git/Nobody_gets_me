@@ -14,8 +14,10 @@
  * - History on every device (opt-in) is end to end encrypted on the device before it's stored with
  *   the account (src/infrastructure/sync/history-keys.ts), on the web too: claimed.
  * - Plus can't be bought: no payment provider is connected.
- * - The privacy policy and terms are published, effective 27 December 2026, and still want a
- *   lawyer's review; the contact address is the owner's choice.
+ * - The privacy policy (effective 1 January 2027) and terms (29 December 2026) are published,
+ *   and still want a lawyer's review; the contact address is the owner's choice.
+ * - The website counts visits with Google Analytics, only for visitors who allow it (the owner's
+ *   choice). The app has none.
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -114,9 +116,15 @@ export const FACTS = {
   /** No payment provider is connected, so Plus can't be bought yet. */
   plusPurchasable: false,
   /** When the published privacy policy and terms took effect. Both still want a lawyer's review. */
-  legalEffective: 'December 29, 2026',
+  privacyEffective: 'January 1, 2027',
+  termsEffective: 'December 29, 2026',
   /** The address the owner chose, set once in src/domain/privacy/contact.ts. */
   contactEmail: contact[1] ?? null,
+  /**
+   * The Google Analytics measurement ID for this website (G-XXXXXXXXXX), the owner's choice. While
+   * it's empty the site has no analytics at all: no consent bar, and nothing loaded from Google.
+   */
+  analyticsId: 'G-W3TREDGBZ8',
   /** The phone apps aren't published in either store. */
   storeListings: { appStore: null, googlePlay: null },
 };

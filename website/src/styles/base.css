@@ -700,6 +700,82 @@ button {
   color: var(--teal);
 }
 
+/* "Analytics choices", a button that reads as one of the footer's links. */
+.footer__choice {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-support);
+  color: var(--ink);
+  cursor: pointer;
+  transition: color var(--t-nav) var(--ease-out);
+}
+
+.footer__choice:hover {
+  color: var(--teal);
+}
+
+/* The analytics question: one quiet bar at the bottom, until it's answered. */
+.consent {
+  position: fixed;
+  z-index: 55;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 24px;
+  width: min(720px, calc(100% - 2 * var(--pad)));
+  padding: 14px 16px 14px 22px;
+  border: var(--line-rule);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-floating);
+}
+
+.consent[hidden] {
+  display: none;
+}
+
+.consent__text {
+  flex: 1 1 260px;
+  font-size: var(--fs-support);
+  line-height: var(--lh-support);
+  color: var(--ink-muted);
+}
+
+.consent__text strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.consent__text a {
+  color: var(--teal);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.consent__actions {
+  display: flex;
+  gap: 10px;
+}
+
+@media (max-width: 479px) {
+  .consent__actions {
+    flex: 1 1 100%;
+  }
+
+  .consent__actions .btn {
+    flex: 1;
+  }
+}
+
 .footer__base {
   display: grid;
   gap: 8px;
