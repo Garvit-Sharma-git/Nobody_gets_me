@@ -11,6 +11,7 @@ Spark plan. A port of the FastAPI server in `server/`.
 | `POST /speak` | `{ text, voice: { gender, style }, language? }`: one of the guide's lines, spoken by Cartesia, as an MP3 stream. Names and other personal details are taken out first. |
 | `POST /listen/ticket` | `{ ticket, expiresIn }`: opens `/listen` once, within 30 seconds. D1 keeps only its SHA-256 (`src/tickets.ts`). |
 | `GET /listen` | A WebSocket (`?sample_rate=16000&language=en`) handed straight to Cartesia's streaming speech to text, with the key added. The phone sends 16-bit mono sound and gets Cartesia's `transcript` and `done` messages back. |
+| `POST /admin/accounts` | The owner's list of accounts, for the admin page (`src/admin.ts`): each account's email, when it was made and last signed in, its age outcome, whether onboarding is finished, when it asked for Plus, its plan and sessions used, with totals. It only reads. Anyone who isn't an admin gets the same 404 as for an address that doesn't exist. |
 
 All need the person's Firebase ID token as `Authorization: Bearer <token>`, except `/listen`, which
 takes only a ticket: `Authorization: Ticket <ticket>` from a phone, or the protocol
@@ -60,6 +61,21 @@ confirmed in 30 days, and deletes them only if `UNCONFIRMED_ACCOUNTS` is `delete
 on, step by step, is in `docs/privacy-requests.md`. `npm test` runs it all in Cloudflare's own
 runtime, with Google stood in for. Apply the migrations before deploying.
 
+## The admin page
+
+`POST /admin/accounts` answers only an admin: someone signed in whose confirmed email is in the
+`ADMIN_EMAILS` secret (one or more, separated by commas). It's a secret, not a setting, so no
+address is ever in the code. With none set, nobody is an admin.
+
+Firebase lets only a Google service account list accounts, so the list needs its own key,
+`FIREBASE_ADMIN_KEY`, apart from the upkeep's, which can delete. Give it a custom role with only
+`firebaseauth.users.get`, `datastore.entities.get` and `datastore.entities.list`: it can read
+accounts and their records, and change nothing. Setting it up, step by step, is in
+`docs/privacy-requests.md`. A key for another project is never used.
+
+The answer lists at most 2,000 accounts and says when there were more. A failure logs
+`admin: accounts failed` with a status or an error's kind, never an address.
+
 ## What it logs
 
 Checked against Cloudflare's docs on 2026-12-27. A request that goes well logs nothing.
@@ -98,6 +114,8 @@ none of it is logged.
 | 502 | `voice_unavailable` | Cartesia failed. The call pauses with Try again. |
 | 503 | `voice_off` | `CLOUD_VOICE` isn't "on". |
 | 503 | `voice_not_configured` | No `CARTESIA_API_KEY`, or `CARTESIA_VOICES` is out of shape. |
+| 503 | `admin_not_set_up` | An admin asked, but there's no `FIREBASE_ADMIN_KEY`. |
+| 502 | `admin_unavailable` | Google refused or couldn't be reached while listing the accounts. |
 
 ## Deploy (free plan)
 

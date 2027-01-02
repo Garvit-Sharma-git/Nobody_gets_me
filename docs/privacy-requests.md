@@ -52,6 +52,46 @@ An account goes only if its email isn't confirmed, a password is its only way in
 it, logged in or kept it open for 30 days. Disabled accounts stay. Someone deleted this way can
 sign up again with the same email.
 
+## The admin page
+
+For the owner only: `/admin` in the web app lists every account, with totals. Nothing in the app
+links to it. It shows what Firebase's console and D1 already show, in one place, and nothing more:
+
+- the account's email, whether it's confirmed, how they sign in, when it was made, when they last
+  signed in and when the app was last open and signed in (Firebase Auth);
+- the age outcome, whether onboarding is finished, and when they asked for Plus (Firestore
+  `users/{uid}`; no other field is asked for);
+- the plan and the free sessions used (D1 `usage`).
+
+"Active" means the app was open and signed in within 7 days. Nobody's "logged in right now" is
+kept anywhere, so it can't be shown. "Subscribers" stays empty until Plus can be bought. Chats,
+cards and calls are never on a server in a readable form, so they can't be there. The page keeps
+nothing: it asks again each time it opens, and the answer is never cached.
+
+The AI Worker decides who sees it (`worker/src/admin.ts`, `signedInAdmin` in `worker/src/auth.ts`).
+Everyone else, signed in or not, is told the page doesn't exist. To turn it on, in each
+environment that should have it:
+
+1. In Google Cloud's console for the Firebase project, make a custom role with only
+   `firebaseauth.users.get`, `datastore.entities.get` and `datastore.entities.list`. It can't
+   change or delete anything.
+2. Make a service account with only that role, and a JSON key for it.
+3. In `worker/`, `npx wrangler secret put FIREBASE_ADMIN_KEY --env production` and paste the whole
+   JSON. Then delete the downloaded file.
+4. `npx wrangler secret put ADMIN_EMAILS --env production` and type the admin's email, or several
+   separated by commas. The account has to exist in the app, with its email confirmed.
+5. Run `npm run deploy:production` in `worker/`, log in to the web app as that account and open
+   `/admin`.
+
+For development, leave out `--env production` and use the development project's key. To turn it
+off, delete either secret (`npx wrangler secret delete ADMIN_EMAILS --env production`).
+
+Treat the page as personal data: don't share a screen or a screenshot of it, and use it to answer
+a request only for the person who wrote (below). If an admin's own account is deleted, it stops
+being an admin until it's made again with the same email. A lawyer should confirm the privacy
+notice covers the owner reading account details this way; it names what's kept, not who at the
+company can read it.
+
 ## Answering a request
 
 Most people can do it themselves: Settings → Download my data, or Delete my account. When someone

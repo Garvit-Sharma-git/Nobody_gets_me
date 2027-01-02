@@ -6,6 +6,8 @@
  * - `POST /speak`: one of the guide's lines, spoken by Cartesia, as MP3.
  * - `POST /listen/ticket`: a single-use ticket for opening `/listen`.
  * - `GET /listen`: a WebSocket to Cartesia's speech to text, for calls and voice typing.
+ * - `POST /admin/accounts`: the owner's list of accounts (admin.ts). Anyone who isn't an admin is
+ *   told there's nothing there.
  * All need the person's Firebase ID token as `Authorization: Bearer <token>`, except `/listen`,
  * which takes only a ticket, and all but `/forget` and `/my-data` an account that confirmed being
  * 18 or older (age.ts), checked for `/listen` when its ticket is given. The three voice routes
@@ -13,9 +15,10 @@
  *
  * Every hour it also deletes what's no longer needed (upkeep.ts).
  */
+import { adminAccounts, adminEmails, type AdminEnv } from './admin.js';
 import { DEFAULT_MODEL } from './ai.js';
 import { forgetAge, requireAdult } from './age.js';
-import { signedIn, signedInAnyAge } from './auth.js';
+import { signedIn, signedInAdmin, signedInAnyAge } from './auth.js';
 import { requestSchema } from './contract.js';
 import { ApiError, invalidRequest } from './errors.js';
 import { kindOf, report } from './log.js';
@@ -26,17 +29,18 @@ import { upkeep } from './upkeep.js';
 import { forget, held, isPlus, limitRequests, useFreeVoice } from './usage.js';
 import { listen, requireVoiceOn, speak, speakSchema, type VoiceEnv } from './voice.js';
 
-type Env = VoiceEnv & {
-  DB: D1Database;
-  ANTHROPIC_API_KEY?: string;
-  FIREBASE_PROJECT_ID: string;
-  ALLOWED_ORIGINS: string;
-  AI_MODEL?: string;
-  /** "delete" to delete accounts whose email was never confirmed; anything else only counts them. */
-  UNCONFIRMED_ACCOUNTS?: string;
-  /** A Google service account's key, as JSON, that may only list and delete accounts. */
-  FIREBASE_UPKEEP_KEY?: string;
-};
+type Env = VoiceEnv &
+  AdminEnv & {
+    DB: D1Database;
+    ANTHROPIC_API_KEY?: string;
+    FIREBASE_PROJECT_ID: string;
+    ALLOWED_ORIGINS: string;
+    AI_MODEL?: string;
+    /** "delete" to delete accounts whose email was never confirmed; anything else only counts them. */
+    UNCONFIRMED_ACCOUNTS?: string;
+    /** A Google service account's key, as JSON, that may only list and delete accounts. */
+    FIREBASE_UPKEEP_KEY?: string;
+  };
 
 const MAX_BODY_BYTES = 256 * 1024;
 
@@ -157,6 +161,14 @@ export default {
         await forget(env.DB, uid);
         forgetAge(uid);
         return json(200, { forgotten: true }, cors);
+      }
+      if (path === '/admin/accounts' && request.method === 'POST') {
+        // Whoever isn't an admin gets the same answer as for an address that doesn't exist.
+        const admin = await signedInAdmin(request, env.FIREBASE_PROJECT_ID, adminEmails(env));
+        if (admin) {
+          await limitRequests(env.DB, admin);
+          return json(200, await adminAccounts(env), cors);
+        }
       }
       return json(404, { error: { code: 'not_found', message: 'Nothing here.' } }, cors);
     } catch (error) {

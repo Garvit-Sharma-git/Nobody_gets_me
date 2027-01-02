@@ -73,3 +73,6 @@ existing accounts. Deploy the Worker once people have had time to update and ope
 `.env.production.local` has the same names as `.env.example`, with the live values. Keep the live
 Claude and Cartesia keys only in the live Worker (`npx wrangler secret put <name> --env production`),
 never in a file.
+
+The admin page's two secrets, `ADMIN_EMAILS` and `FIREBASE_ADMIN_KEY`, are set the same way, each
+environment with its own project's key (`docs/privacy-requests.md`). Without them the page is off.
