@@ -9,6 +9,7 @@ export type LogEvent =
   | 'AI answer unusable'
   | 'AI request failed'
   | 'AI stopped early'
+  | 'admin: accounts failed'
   | 'age: record not readable'
   | 'listen: cartesia refused'
   | 'reflect: request out of shape'

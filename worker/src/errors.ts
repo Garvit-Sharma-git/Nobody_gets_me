@@ -43,3 +43,8 @@ export const aiNotConfigured = () =>
   new ApiError(503, 'ai_not_configured', 'Set the ANTHROPIC_API_KEY secret.');
 export const invalidRequest = () =>
   new ApiError(400, 'invalid_request', 'That request is out of shape.');
+/** Said only to an admin: everyone else is told there's nothing at that address. */
+export const adminNotSetUp = () =>
+  new ApiError(503, 'admin_not_set_up', 'Set the FIREBASE_ADMIN_KEY secret.');
+export const adminUnavailable = () =>
+  new ApiError(502, 'admin_unavailable', 'Couldn’t read the accounts right now. Try again.');

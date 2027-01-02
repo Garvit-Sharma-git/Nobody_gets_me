@@ -114,6 +114,8 @@ export default function RootLayout() {
             <Stack.Screen name="your-data" options={{ presentation: 'modal' }} />
             {/* The website's Request for Plus: notes it, then goes on to sign-up or Home. */}
             <Stack.Screen name="request-plus" options={{ animation: 'none' }} />
+            {/* The owner's list of accounts, opened by its address. The AI Worker decides who sees it. */}
+            <Stack.Screen name="admin" />
           </Stack>
           <LockGate />
           <StatusBar style="dark" />

@@ -67,7 +67,7 @@ export function isAbandoned(account: StoredAccount, now: number): boolean {
   return Number.isFinite(latest) && now - latest > UNCONFIRMED_DAYS * 86_400_000;
 }
 
-type ServiceKey = { project_id?: string; client_email: string; private_key: string };
+export type ServiceKey = { project_id?: string; client_email: string; private_key: string };
 
 /** Google answered with an error. Its words are never kept: they can name an account. */
 export class GoogleRefused extends Error {
@@ -76,7 +76,7 @@ export class GoogleRefused extends Error {
   }
 }
 
-async function ask<T>(url: string, init: RequestInit): Promise<T> {
+export async function ask<T>(url: string, init: RequestInit): Promise<T> {
   const response = await fetch(url, { ...init, signal: AbortSignal.timeout(ANSWER_WITHIN_MS) });
   if (!response.ok) {
     throw new GoogleRefused(response.status);
@@ -84,7 +84,8 @@ async function ask<T>(url: string, init: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
-async function accessToken(key: ServiceKey): Promise<string> {
+/** A short-lived Google token for this service account. Shared with admin.ts. */
+export async function accessToken(key: ServiceKey): Promise<string> {
   const audience = 'https://oauth2.googleapis.com/token';
   const assertion = await new SignJWT({
     scope: 'https://www.googleapis.com/auth/firebase https://www.googleapis.com/auth/datastore',
