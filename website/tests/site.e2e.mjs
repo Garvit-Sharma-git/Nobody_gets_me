@@ -1,6 +1,8 @@
 // The website in a real browser, at every designed size. Run with: npm run website:test
 import { expect, test } from '@playwright/test';
 
+import { FACTS } from '../src/facts.mjs';
+
 const PAGES = [
   '/',
   '/vision',
@@ -579,6 +581,131 @@ test.describe('the Thought Field', () => {
   });
 });
 
+test.describe('analytics, only with a yes', () => {
+  // A visitor who hasn't answered yet.
+  test.use({ storageState: { cookies: [], origins: [] } });
+  test.skip(!FACTS.analyticsId, 'the website has no measurement ID yet');
+
+  /** Stands in for Google, and notes every request that would have gone there. */
+  async function google(page) {
+    const asked = [];
+    await page.route(/google(tagmanager|-analytics)\.com|analytics\.google\.com/, (route) => {
+      asked.push(route.request().url());
+      return route.fulfill({ contentType: 'text/javascript', body: '' });
+    });
+    return asked;
+  }
+  const sent = (page) =>
+    page.evaluate(() => (window.dataLayer ?? []).map((entry) => Array.from(entry)));
+
+  test('nothing reaches Google before an answer, or after No thanks', async ({ page }) => {
+    const problems = watch(page);
+    const asked = await google(page);
+    await page.goto('/');
+    const bar = page.getByRole('region', { name: 'Analytics' });
+    await expect(bar).toBeVisible();
+    await expect(bar.getByRole('link', { name: 'Details' })).toHaveAttribute(
+      'href',
+      '/privacy#analytics',
+    );
+    const no = bar.getByRole('button', { name: 'No thanks' });
+    const yes = bar.getByRole('button', { name: 'Allow' });
+    // Two equal answers: the same size, side by side.
+    const [a, b] = [await no.boundingBox(), await yes.boundingBox()];
+    expect(a.height).toBe(b.height);
+    expect(Math.abs(a.y - b.y)).toBeLessThan(1);
+    const box = await bar.boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width);
+    expect(asked).toEqual([]);
+    expect(await page.evaluate(() => document.cookie)).toBe('');
+
+    await no.click();
+    await expect(bar).toBeHidden();
+    expect(await page.evaluate(() => localStorage.getItem('analytics-choice'))).toBe('no');
+    await page.reload();
+    await expect(page.locator('[data-consent]')).toBeHidden();
+    expect(asked).toEqual([]);
+    expect(await page.evaluate(() => window.dataLayer)).toBeUndefined();
+    expect(problems).toEqual([]);
+  });
+
+  test('Allow starts the count, and Analytics choices stops it', async ({ page }) => {
+    const problems = watch(page);
+    const asked = await google(page);
+    await page.goto('/pricing');
+    const bar = page.getByRole('region', { name: 'Analytics' });
+    await bar.getByRole('button', { name: 'Allow' }).click();
+    await expect(bar).toBeHidden();
+    await expect
+      .poll(() => asked)
+      .toEqual([`https://www.googletagmanager.com/gtag/js?id=${FACTS.analyticsId}`]);
+    const first = await sent(page);
+    expect(first[0]).toEqual([
+      'consent',
+      'default',
+      {
+        analytics_storage: 'granted',
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+      },
+    ]);
+    expect(first.find(([kind]) => kind === 'config')).toEqual([
+      'config',
+      FACTS.analyticsId,
+      { allow_google_signals: false, allow_ad_personalization_signals: false },
+    ]);
+    // What happened before the answer is counted too, except the page view Analytics counts itself.
+    const names = first.filter(([kind]) => kind === 'event').map(([, name]) => name);
+    expect(names).not.toContain('page_view');
+
+    // The answer holds on the next page, with no bar.
+    await page.goto('/journal');
+    await expect(page.locator('[data-consent]')).toBeHidden();
+    await expect.poll(() => asked.length).toBe(2);
+    await page.evaluate(() => {
+      document
+        .querySelectorAll('a')
+        .forEach((link) => link.addEventListener('click', (event) => event.preventDefault()));
+    });
+    await page.locator('a[data-track="journal_article_open"]').first().click();
+    const opened = (await sent(page)).find(([kind]) => kind === 'event');
+    expect(opened[1]).toBe('journal_article_open');
+    expect(Object.keys(opened[2]).sort()).toEqual(['slug', 'target']);
+
+    // Changing the answer stops the count and clears Analytics' cookies.
+    await page.evaluate(() => {
+      document.cookie = '_ga=GA1.1.1.1; path=/';
+      document.cookie = '_ga_TEST=GS1.1.1; path=/';
+    });
+    const choices = page.getByRole('button', { name: 'Analytics choices' });
+    await choices.click();
+    await expect(bar).toBeVisible();
+    await expect(bar.getByRole('button', { name: 'No thanks' })).toBeFocused();
+    await bar.getByRole('button', { name: 'No thanks' }).click();
+    await expect(bar).toBeHidden();
+    await expect(choices).toBeFocused();
+    expect(await page.evaluate((id) => window[`ga-disable-${id}`], FACTS.analyticsId)).toBe(true);
+    expect(await page.evaluate(() => document.cookie)).toBe('');
+    const before = (await sent(page)).length;
+    await page.locator('a[data-track="journal_article_open"]').first().click();
+    expect((await sent(page)).length).toBe(before);
+    expect(problems).toEqual([]);
+  });
+
+  test('Global Privacy Control answers no without asking', async ({ page }) => {
+    const asked = await google(page);
+    await page.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', { get: () => true });
+    });
+    await page.goto('/');
+    await expect(page.locator('[data-consent]')).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Analytics choices' })).toBeVisible();
+    expect(asked).toEqual([]);
+  });
+});
+
 test.describe('other pages', () => {
   test('How It Works: the perspective selector’s cards never overlap', async ({ page }) => {
     await page.goto('/how-it-works');
@@ -704,12 +831,15 @@ test.describe('other pages', () => {
     const email = 'g3034422@gmail.com';
     await page.goto('/privacy');
     await expect(page.locator('h1')).toHaveText('Your thoughts deserve to be handled with care.');
-    await expect(page.locator('.page-hero')).toContainText('Effective December 29, 2026.');
+    await expect(page.locator('.page-hero')).toContainText('Effective January 1, 2027.');
     await expect(page.locator('.notice')).toHaveCount(0);
     const privacy = page.locator('main');
     for (const provider of ['Anthropic', 'Cartesia', 'Cloudflare', 'Google Firebase']) {
       await expect(privacy).toContainText(provider);
     }
+    // Analytics is said plainly: only this website, only with a yes, and never the app.
+    await expect(privacy.locator('#analytics')).toContainText('only if you allow it');
+    await expect(privacy).toContainText('The app has no analytics or tracking tools.');
     await expect(privacy).toContainText('Information Commissioner’s Office');
     await expect(privacy.locator(`a[href="mailto:${email}"]`).first()).toBeVisible();
     // Encryption is claimed only for history on every device, which is end to end encrypted.

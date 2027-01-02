@@ -1,7 +1,7 @@
 /*
  * The website's interactions: links into the app, the navigation, the demos, the pause, the FAQ
- * and the journal. Nothing here sends anything anywhere: the event interface below only records
- * events on the page, ready to be connected to an analytics service later, if one is chosen.
+ * and the journal. The event interface below records a fixed list of events on the page; they go
+ * to Google Analytics only for a visitor who allowed it, and nothing is loaded from Google before.
  */
 (() => {
   const root = document.documentElement;
@@ -48,6 +48,129 @@
       recorded.shift();
     }
     window.dispatchEvent(new CustomEvent('nobodygetsme:event', { detail: event }));
+    send(event);
+  }
+
+  /*
+   * Google Analytics, only after "Allow". Until then nothing is loaded from Google and no cookie
+   * is set; the only thing kept is the answer itself, in this browser. A browser that sends Global
+   * Privacy Control has already answered no. Advertising features stay off either way.
+   */
+  const analyticsId = document.querySelector('meta[name="analytics-id"]')?.content ?? '';
+  const CHOICE = 'analytics-choice';
+  let counting = false;
+  let loaded = false;
+
+  function choice() {
+    try {
+      const saved = localStorage.getItem(CHOICE);
+      if (saved === 'yes' || saved === 'no') {
+        return saved;
+      }
+    } catch {
+      return 'no';
+    }
+    return navigator.globalPrivacyControl ? 'no' : null;
+  }
+
+  function send(event) {
+    // Analytics counts the page view itself.
+    if (!counting || event.name === 'page_view') {
+      return;
+    }
+    const details = {};
+    for (const key of DETAILS) {
+      if (event[key]) {
+        details[key] = event[key];
+      }
+    }
+    window.gtag('event', event.name, details);
+  }
+
+  function startCounting() {
+    if (!analyticsId || counting) {
+      return;
+    }
+    window[`ga-disable-${analyticsId}`] = false;
+    if (!loaded) {
+      loaded = true;
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function gtag() {
+        window.dataLayer.push(arguments);
+      };
+      window.gtag('consent', 'default', {
+        analytics_storage: 'granted',
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+      });
+      window.gtag('js', new Date());
+      window.gtag('config', analyticsId, {
+        allow_google_signals: false,
+        allow_ad_personalization_signals: false,
+      });
+      const script = document.createElement('script');
+      script.async = true;
+      script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(analyticsId)}`;
+      document.head.append(script);
+    }
+    counting = true;
+    recorded.forEach(send);
+  }
+
+  function stopCounting() {
+    counting = false;
+    if (!analyticsId) {
+      return;
+    }
+    window[`ga-disable-${analyticsId}`] = true;
+    // Analytics keeps its cookies (_ga and _ga_<id>) on the widest domain it can: clear each.
+    const parts = location.hostname.split('.');
+    const domains = parts.map((_, i) => parts.slice(i).join('.')).filter((d) => d.includes('.'));
+    for (const cookie of document.cookie.split('; ')) {
+      const name = cookie.split('=')[0];
+      if (name.startsWith('_ga')) {
+        document.cookie = `${name}=; Max-Age=0; path=/`;
+        for (const domain of domains) {
+          document.cookie = `${name}=; Max-Age=0; path=/; domain=.${domain}`;
+        }
+      }
+    }
+  }
+
+  const consent = document.querySelector('[data-consent]');
+  const reopen = document.querySelector('[data-consent-open]');
+  if (analyticsId && consent) {
+    let asker = null;
+    const answer = (value) => {
+      try {
+        localStorage.setItem(CHOICE, value);
+      } catch {
+        // Nowhere to keep the answer: it holds for this page.
+      }
+      consent.hidden = true;
+      if (value === 'yes') {
+        startCounting();
+      } else {
+        stopCounting();
+      }
+      asker?.focus();
+      asker = null;
+    };
+    consent.querySelectorAll('[data-consent-choice]').forEach((button) => {
+      button.addEventListener('click', () => answer(button.dataset.consentChoice));
+    });
+    reopen?.addEventListener('click', () => {
+      asker = reopen;
+      consent.hidden = false;
+      consent.querySelector('[data-consent-choice]').focus();
+    });
+    const saved = choice();
+    if (saved === 'yes') {
+      startCounting();
+    } else if (saved === null) {
+      consent.hidden = false;
+    }
   }
 
   window.nobodyGetsMe = Object.freeze({ track });

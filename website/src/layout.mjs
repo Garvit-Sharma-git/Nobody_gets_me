@@ -80,6 +80,21 @@ function header(path) {
 </div>`;
 }
 
+/**
+ * Asks before Google Analytics counts a visit. It's on the page only when the site has a
+ * measurement ID, and stays hidden until site.js finds no answer yet. Both answers weigh the same.
+ */
+const consentBar = () =>
+  FACTS.analyticsId
+    ? `<section class="consent" aria-label="Analytics" hidden data-consent>
+  <p class="consent__text"><strong>Count your visit?</strong> Google Analytics, with cookies. <a href="/privacy#analytics">Details</a></p>
+  <div class="consent__actions">
+    <button class="btn btn--ghost btn--sm" type="button" data-consent-choice="no">No thanks</button>
+    <button class="btn btn--light btn--sm" type="button" data-consent-choice="yes">Allow</button>
+  </div>
+</section>`
+    : '';
+
 function footer() {
   const year = new Date().getFullYear();
   return `<footer class="footer">
@@ -92,7 +107,11 @@ function footer() {
     <nav class="footer__cols" aria-label="Footer">
       <div><h2>Product</h2><a href="/how-it-works">How It Works</a><a href="/pricing">Pricing</a><a href="/faq">FAQ</a></div>
       <div><h2>Explore</h2><a href="/vision">Vision</a><a href="/about">About</a><a href="/journal">Journal</a></div>
-      <div><h2>Trust</h2><a href="/privacy">Privacy</a><a href="/privacy#delete-your-account">Delete your account</a><a href="/terms">Terms</a><a href="/contact">Contact</a></div>
+      <div><h2>Trust</h2><a href="/privacy">Privacy</a><a href="/privacy#delete-your-account">Delete your account</a><a href="/terms">Terms</a><a href="/contact">Contact</a>${
+        FACTS.analyticsId
+          ? '<button class="footer__choice" type="button" data-consent-open>Analytics choices</button>'
+          : ''
+      }</div>
     </nav>
   </div>
   <div class="wrap footer__word" aria-hidden="true">Nobody Gets Me</div>
@@ -150,7 +169,9 @@ export function page({
 <meta name="description" content="${escape(description)}" />
 ${noindex ? '<meta name="robots" content="noindex" />' : `<link rel="canonical" href="${url}" />`}
 <meta name="theme-color" content="#FAF8F5" />
-<meta name="app-url" content="${FACTS.appUrl}" />
+<meta name="app-url" content="${FACTS.appUrl}" />${
+    FACTS.analyticsId ? `\n<meta name="analytics-id" content="${FACTS.analyticsId}" />` : ''
+  }
 <meta property="og:site_name" content="${FACTS.name}" />
 <meta property="og:title" content="${escape(title)}" />
 <meta property="og:description" content="${escape(description)}" />
@@ -172,6 +193,7 @@ ${ld.map((item) => `<script type="application/ld+json">${JSON.stringify(item).re
 </head>
 <body class="${bodyClass}">
 ${header(path)}
+${consentBar()}
 ${
   bodyClass.includes('page-zine')
     ? ''

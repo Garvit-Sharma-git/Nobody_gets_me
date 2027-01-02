@@ -22,6 +22,17 @@ export default defineConfig({
   reporter: [['list']],
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
+    // Every test starts as a visitor who answered "No thanks" to analytics, so the bar is out of
+    // the way and nothing reaches Google. The analytics tests start with no answer instead.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: `http://127.0.0.1:${PORT}`,
+          localStorage: [{ name: 'analytics-choice', value: 'no' }],
+        },
+      ],
+    },
     channel: 'chrome',
     launchOptions: {
       args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'],
